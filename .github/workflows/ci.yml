@@ -3,7 +3,12 @@
 # of every flavor on 8.4 and 8.5), each built with a PGO training corpus
 # that is itself a build input.
 #
-# Three modes, chosen by the event and the ref:
+# Three modes, chosen by the event and the ref. A change that touches only
+# documentation (ci/docs_only.py: top-level *.md, docs/, LICENSE, .gitignore,
+# renovate.json; none of it is in the inputs hash or the build context) builds
+# nothing: a push starts no run (paths-ignore on `on.push` below), and a pull
+# request runs `preflight` and `plan` only, with `images` and the rest skipped
+# and `pr-gate` green. Schedule and dispatch always build.
 #
 #   pull request (to main or develop)  `images` builds, tests and Trivy-gates a
 #     small subset on amd64 without publishing. The aggregate `pr-gate` is the one
@@ -136,6 +141,18 @@ on:
     branches: [main, develop]
   push:
     branches: [main, develop]
+    # Documentation-only pushes start no run at all, so they neither build, nor
+    # publish, nor cancel a develop run in flight. Keep in step with
+    # ci/docs_only.py (ci/test_docs_only.py checks it). Not on pull_request: a
+    # required check that never starts blocks the merge; `plan` recognizes a
+    # documentation-only pull request instead. Schedule and dispatch are not
+    # filtered.
+    paths-ignore:
+      - "*.md"
+      - "docs/**"
+      - LICENSE
+      - .gitignore
+      - renovate.json
   workflow_dispatch:
     inputs:
       rebuild:
@@ -291,9 +308,14 @@ jobs:
       mode: ${{ steps.reuse.outputs.mode }}
       ci-hash: ${{ steps.hash.outputs.ci-hash }}
       promote: ${{ steps.promote.outputs.promote }}
+      docs-only: ${{ steps.docs.outputs.docs-only }}
     steps:
+      # A pull request's merge ref and both its parents, which is all the
+      # docs-only diff below reads.
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
 
       - name: Install Cosign
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
@@ -363,6 +385,24 @@ jobs:
             promote=true
           fi
           echo "promote=$promote" >> "$GITHUB_OUTPUT"
+
+      # A pull request whose merge ref differs from its base only in documentation
+      # (ci/docs_only.py): `sources`, `images` and `promote-check` are skipped and
+      # `pr-gate` accepts the skipped `images`. Pushes never get here with such a
+      # change (`on.push.paths-ignore`); schedule and dispatch never set it.
+      - name: Recognize a documentation-only pull request
+        id: docs
+        if: ${{ github.event_name == 'pull_request' }}
+        run: |
+          set -euo pipefail
+          docs_only=false
+          if git rev-parse --verify --quiet 'HEAD^2' >/dev/null; then
+            docs_only="$(git -c core.quotepath=off diff --name-only --no-renames HEAD^1 HEAD | python3 ci/docs_only.py)"
+          fi
+          echo "docs-only=$docs_only" >> "$GITHUB_OUTPUT"
+          if [ "$docs_only" = true ]; then
+            printf '### Images: skipped\n\nThis pull request changes only documentation: nothing is built.\n' >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       # The toolchain layers (and with them the registry cache scope) turn over
       # weekly; CACHE_WEEK is the epoch without a forced-refresh `.N` suffix.
@@ -608,7 +648,7 @@ jobs:
   # skips it.
   sources:
     needs: [plan, release-source, promote-check]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.mode != 'reuse' && needs.release-source.outputs.mode != 'copy' && (needs.plan.outputs.promote != 'true' || (needs.promote-check.result == 'success' && needs.promote-check.outputs.copy == 'false')) }}
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.docs-only != 'true' && needs.plan.outputs.mode != 'reuse' && needs.release-source.outputs.mode != 'copy' && (needs.plan.outputs.promote != 'true' || (needs.promote-check.result == 'success' && needs.promote-check.outputs.copy == 'false')) }}
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     permissions:
@@ -696,7 +736,7 @@ jobs:
   # steps after the test run unless the run was canceled) and fails the job.
   images:
     needs: [plan, release-source, promote-check, corpus-merge, trivy-db, sources]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.trivy-db.result == 'success' && needs.release-source.outputs.mode != 'copy' && (needs.plan.outputs.promote != 'true' || (needs.promote-check.result == 'success' && needs.promote-check.outputs.copy == 'false')) && (github.event_name == 'pull_request' || github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main') }}
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.docs-only != 'true' && needs.trivy-db.result == 'success' && needs.release-source.outputs.mode != 'copy' && (needs.plan.outputs.promote != 'true' || (needs.promote-check.result == 'success' && needs.promote-check.outputs.copy == 'false')) && (github.event_name == 'pull_request' || github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main') }}
     name: images ${{ matrix.job.name }}
     strategy:
       fail-fast: false
@@ -1256,8 +1296,9 @@ jobs:
       PROMOTE_CHECK: ${{ needs.promote-check.result }}
       COPY: ${{ needs.promote-check.outputs.copy }}
       PROMOTE: ${{ needs.plan.outputs.promote }}
+      DOCS_ONLY: ${{ needs.plan.outputs.docs-only }}
     steps:
-      - name: Require preflight, plan and the images (for the promote PR, the promote check, and the images unless main will copy)
+      - name: Require preflight, plan and the images (for the promote PR, the promote check, and the images unless main will copy or the change is documentation only)
         run: |
           echo "preflight:      $PREFLIGHT"
           echo "plan:           $PLAN"
@@ -1265,7 +1306,10 @@ jobs:
           echo "promote-check:  $PROMOTE_CHECK (copy: ${COPY:-n/a})"
           [ "$PREFLIGHT" = "success" ] || { echo "FAIL: preflight did not succeed" >&2; exit 1; }
           [ "$PLAN" = "success" ] || { echo "FAIL: plan did not succeed" >&2; exit 1; }
-          if [ "$PROMOTE" = "true" ]; then
+          if [ "$DOCS_ONLY" = "true" ]; then
+            [ "$IMAGES" = "skipped" ] || { echo "FAIL: a documentation-only change ran the images" >&2; exit 1; }
+            echo "ok: preflight and plan succeeded; the change is documentation only, nothing to build"
+          elif [ "$PROMOTE" = "true" ]; then
             [ "$PROMOTE_CHECK" = "success" ] || { echo "FAIL: promote-check did not succeed" >&2; exit 1; }
             if [ "$COPY" = "true" ]; then
               echo "ok: preflight, plan and promote-check succeeded; main will copy, nothing to build"
@@ -1303,7 +1347,7 @@ jobs:
   # for the PR: `release-source` re-derives it on the merge commit.
   promote-check:
     needs: plan
-    if: ${{ needs.plan.outputs.promote == 'true' }}
+    if: ${{ needs.plan.outputs.promote == 'true' && needs.plan.outputs.docs-only != 'true' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:

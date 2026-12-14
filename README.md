@@ -910,7 +910,9 @@ runners through `gh workflow run extended.yml --ref develop` (inputs `sha`, `onl
 ## Releases
 
 Work lands on `develop` through pull requests. A pull request builds, tests and Trivy-gates a subset
-on amd64 without publishing. A push to `develop` builds and tests every image on native amd64 and
+on amd64 without publishing. A change that touches only documentation (top-level `*.md`, `docs/`,
+`LICENSE`, `.gitignore`, `renovate.json`) builds and publishes nothing: a push starts no run, and a pull
+request runs only `preflight` and `plan`. A push to `develop` builds and tests every image on native amd64 and
 arm64 runners, pushes every image by digest (SBOM and provenance attached) to
 `ghcr.io/lotuswebagency/php/dev`, tests it from there and tags the ones that pass as unsigned test
 builds (pruned after 14 days by `dev-prune.yml`); it never touches Docker Hub. When the push changes

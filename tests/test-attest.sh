@@ -67,7 +67,7 @@ export COSIGN REGCTL
 # Digest-pinned and pulled anonymously from mirrors, never from Docker Hub with
 # anyone's credentials. BUILDKIT_IMAGE is ci.yml's env when CI runs this.
 REGISTRY_IMAGE="mirror.gcr.io/library/registry:3.1.2@sha256:82f6ff4a7f982960c8aa51617fea3aabc485df6e55cce80d22deb1de36f1bc3c"
-ZOT_IMAGE="ghcr.io/project-zot/zot-minimal:v2.1.23@sha256:59cb5740832970818903c5ce104425762664c7880835ee566506aad397cd3458"
+ZOT_IMAGE="ghcr.io/project-zot/zot-minimal:v2.1.24@sha256:a28ce4b659c680e367de58595122805028b6d73b5487fb48c7219b46f6a82430"
 HTPASSWD_IMAGE="mirror.gcr.io/library/httpd:2.4.71-alpine@sha256:32bd0639bcc4917ef1fd9363a1d9dd2dd9c498565118b062a10d51e43a5c3a24"
 BUILDKIT_IMAGE="${BUILDKIT_IMAGE:-docker.io/moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c}"
 

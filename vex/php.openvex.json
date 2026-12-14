@@ -2,9 +2,49 @@
   "@context": "https://openvex.dev/ns/v0.2.0",
   "@id": "https://github.com/LotusWebAgency/php/blob/main/vex/php.openvex.json",
   "author": "Lotus Web Agency",
-  "timestamp": "2026-12-06T00:00:00Z",
-  "version": 6,
+  "timestamp": "2026-12-14T00:00:00Z",
+  "version": 7,
   "statements": [
+    {
+      "vulnerability": {
+        "name": "CVE-2026-140118",
+        "description": "node-tar: uncapped linkpath drives quadratic getDirs in async path reservation, causing uncatchable out-of-memory denial of service"
+      },
+      "timestamp": "2026-12-14T00:00:00Z",
+      "products": [
+        {
+          "@id": "pkg:oci/php?repository_url=index.docker.io/lotuswebagency/php&flavor=cli-builder",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/tar@7.5.22"
+            }
+          ]
+        }
+      ],
+      "status": "affected",
+      "status_notes": "review-by: 2026-12-24. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
+      "action_statement": "Move to an npm release that bundles tar 8.0.2 or later (for semantic-release, through the npm it depends on) and drop this statement. Revisit when npm ships tar >= 8.0.2. Re-checked on the review-by date."
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-140119",
+        "description": "node-tar: deep symlink linkpath on async extract reaches quadratic getDirs, causing uncatchable heap-exhaustion denial of service"
+      },
+      "timestamp": "2026-12-14T00:00:00Z",
+      "products": [
+        {
+          "@id": "pkg:oci/php?repository_url=index.docker.io/lotuswebagency/php&flavor=cli-builder",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/tar@7.5.22"
+            }
+          ]
+        }
+      ],
+      "status": "affected",
+      "status_notes": "review-by: 2026-12-24. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
+      "action_statement": "Move to an npm release that bundles tar 8.0.2 or later (for semantic-release, through the npm it depends on) and drop this statement. Revisit when npm ships tar >= 8.0.2. Re-checked on the review-by date."
+    },
     {
       "vulnerability": {
         "name": "CVE-2026-140229",
@@ -22,7 +62,7 @@
         }
       ],
       "status": "affected",
-      "status_notes": "review-by: 2026-12-17. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
+      "status_notes": "review-by: 2026-12-24. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
       "action_statement": "Move to an npm release that bundles tar 8.0.2 or later (for semantic-release, through the npm it depends on) and drop this statement. CVE-2026-140242 is also fixed in tar 7.5.24, which the next npm release on tar 7 may carry. Revisit when npm ships tar >= 8.0.2. Re-checked on the review-by date."
     },
     {
@@ -42,7 +82,7 @@
         }
       ],
       "status": "affected",
-      "status_notes": "review-by: 2026-12-17. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
+      "status_notes": "review-by: 2026-12-24. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
       "action_statement": "Move to an npm release that bundles tar 8.0.2 or later (for semantic-release, through the npm it depends on) and drop this statement. CVE-2026-140242 is also fixed in tar 7.5.24, which the next npm release on tar 7 may carry. Revisit when npm ships tar >= 8.0.2. Re-checked on the review-by date."
     },
     {
@@ -62,7 +102,7 @@
         }
       ],
       "status": "affected",
-      "status_notes": "review-by: 2026-12-17. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
+      "status_notes": "review-by: 2026-12-24. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
       "action_statement": "Move to an npm release that bundles tar 8.0.2 or later (for semantic-release, through the npm it depends on) and drop this statement. CVE-2026-140242 is also fixed in tar 7.5.24, which the next npm release on tar 7 may carry. Revisit when npm ships tar >= 8.0.2. Re-checked on the review-by date."
     },
     {
@@ -82,7 +122,7 @@
         }
       ],
       "status": "affected",
-      "status_notes": "review-by: 2026-12-17. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
+      "status_notes": "review-by: 2026-12-24. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
       "action_statement": "Move to an npm release that bundles tar 8.0.2 or later (for semantic-release, through the npm it depends on) and drop this statement. CVE-2026-140242 is also fixed in tar 7.5.24, which the next npm release on tar 7 may carry. Revisit when npm ships tar >= 8.0.2. Re-checked on the review-by date."
     },
     {
@@ -102,7 +142,7 @@
         }
       ],
       "status": "affected",
-      "status_notes": "review-by: 2026-12-17. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
+      "status_notes": "review-by: 2026-12-24. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
       "action_statement": "Move to an npm release that bundles tar 8.0.2 or later (for semantic-release, through the npm it depends on) and drop this statement. CVE-2026-140242 is also fixed in tar 7.5.24, which the next npm release on tar 7 may carry. Revisit when npm ships tar >= 8.0.2. Re-checked on the review-by date."
     },
     {
@@ -122,7 +162,7 @@
         }
       ],
       "status": "affected",
-      "status_notes": "review-by: 2026-12-17. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
+      "status_notes": "review-by: 2026-12-24. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
       "action_statement": "Move to an npm release that bundles tar 8.0.2 or later (for semantic-release, through the npm it depends on) and drop this statement. CVE-2026-140242 is also fixed in tar 7.5.24, which the next npm release on tar 7 may carry. Revisit when npm ships tar >= 8.0.2. Re-checked on the review-by date."
     },
     {
@@ -142,7 +182,7 @@
         }
       ],
       "status": "affected",
-      "status_notes": "review-by: 2026-12-17. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
+      "status_notes": "review-by: 2026-12-24. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
       "action_statement": "Move to an npm release that bundles tar 8.0.2 or later (for semantic-release, through the npm it depends on) and drop this statement. CVE-2026-140242 is also fixed in tar 7.5.24, which the next npm release on tar 7 may carry. Revisit when npm ships tar >= 8.0.2. Re-checked on the review-by date."
     },
     {
@@ -162,7 +202,7 @@
         }
       ],
       "status": "affected",
-      "status_notes": "review-by: 2026-12-17. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
+      "status_notes": "review-by: 2026-12-24. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
       "action_statement": "Move to an npm release that bundles tar 8.0.2 or later (for semantic-release, through the npm it depends on) and drop this statement. CVE-2026-140242 is also fixed in tar 7.5.24, which the next npm release on tar 7 may carry. Revisit when npm ships tar >= 8.0.2. Re-checked on the review-by date."
     },
     {
@@ -182,7 +222,7 @@
         }
       ],
       "status": "affected",
-      "status_notes": "review-by: 2026-12-17. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
+      "status_notes": "review-by: 2026-12-24. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
       "action_statement": "Move to an npm release that bundles tar 8.0.2 or later (for semantic-release, through the npm it depends on) and drop this statement. CVE-2026-140242 is also fixed in tar 7.5.24, which the next npm release on tar 7 may carry. Revisit when npm ships tar >= 8.0.2. Re-checked on the review-by date."
     },
     {
@@ -202,7 +242,7 @@
         }
       ],
       "status": "affected",
-      "status_notes": "review-by: 2026-12-17. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
+      "status_notes": "review-by: 2026-12-24. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
       "action_statement": "Move to an npm release that bundles tar 8.0.2 or later (for semantic-release, through the npm it depends on) and drop this statement. CVE-2026-140242 is also fixed in tar 7.5.24, which the next npm release on tar 7 may carry. Revisit when npm ships tar >= 8.0.2. Re-checked on the review-by date."
     },
     {
@@ -222,7 +262,7 @@
         }
       ],
       "status": "affected",
-      "status_notes": "review-by: 2026-12-17. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
+      "status_notes": "review-by: 2026-12-24. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
       "action_statement": "Move to an npm release that bundles tar 8.0.2 or later (for semantic-release, through the npm it depends on) and drop this statement. CVE-2026-140242 is also fixed in tar 7.5.24, which the next npm release on tar 7 may carry. Revisit when npm ships tar >= 8.0.2. Re-checked on the review-by date."
     },
     {
@@ -242,7 +282,7 @@
         }
       ],
       "status": "affected",
-      "status_notes": "review-by: 2026-12-17. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
+      "status_notes": "review-by: 2026-12-24. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
       "action_statement": "Move to an npm release that bundles tar 8.0.2 or later (for semantic-release, through the npm it depends on) and drop this statement. CVE-2026-140242 is also fixed in tar 7.5.24, which the next npm release on tar 7 may carry. Revisit when npm ships tar >= 8.0.2. Re-checked on the review-by date."
     },
     {
@@ -262,7 +302,7 @@
         }
       ],
       "status": "affected",
-      "status_notes": "review-by: 2026-12-17. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
+      "status_notes": "review-by: 2026-12-24. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
       "action_statement": "Move to an npm release that bundles tar 8.0.2 or later (for semantic-release, through the npm it depends on) and drop this statement. CVE-2026-140242 is also fixed in tar 7.5.24, which the next npm release on tar 7 may carry. Revisit when npm ships tar >= 8.0.2. Re-checked on the review-by date."
     },
     {
@@ -282,7 +322,7 @@
         }
       ],
       "status": "affected",
-      "status_notes": "review-by: 2026-12-17. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
+      "status_notes": "review-by: 2026-12-24. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
       "action_statement": "Move to an npm release that bundles tar 8.0.2 or later (for semantic-release, through the npm it depends on) and drop this statement. CVE-2026-140242 is also fixed in tar 7.5.24, which the next npm release on tar 7 may carry. Revisit when npm ships tar >= 8.0.2. Re-checked on the review-by date."
     },
     {
@@ -302,7 +342,7 @@
         }
       ],
       "status": "affected",
-      "status_notes": "review-by: 2026-12-17. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
+      "status_notes": "review-by: 2026-12-24. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
       "action_statement": "Move to an npm release that bundles tar 8.0.2 or later (for semantic-release, through the npm it depends on) and drop this statement. CVE-2026-140242 is also fixed in tar 7.5.24, which the next npm release on tar 7 may carry. Revisit when npm ships tar >= 8.0.2. Re-checked on the review-by date."
     },
     {
@@ -322,7 +362,7 @@
         }
       ],
       "status": "affected",
-      "status_notes": "review-by: 2026-12-17. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
+      "status_notes": "review-by: 2026-12-24. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
       "action_statement": "Move to an npm release that bundles tar 8.0.2 or later (for semantic-release, through the npm it depends on) and drop this statement. CVE-2026-140242 is also fixed in tar 7.5.24, which the next npm release on tar 7 may carry. Revisit when npm ships tar >= 8.0.2. Re-checked on the review-by date."
     },
     {
@@ -342,7 +382,7 @@
         }
       ],
       "status": "affected",
-      "status_notes": "review-by: 2026-12-17. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
+      "status_notes": "review-by: 2026-12-24. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
       "action_statement": "Move to an npm release that bundles tar 8.0.2 or later (for semantic-release, through the npm it depends on) and drop this statement. CVE-2026-140242 is also fixed in tar 7.5.24, which the next npm release on tar 7 may carry. Revisit when npm ships tar >= 8.0.2. Re-checked on the review-by date."
     },
     {
@@ -362,7 +402,7 @@
         }
       ],
       "status": "affected",
-      "status_notes": "review-by: 2026-12-17. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
+      "status_notes": "review-by: 2026-12-24. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
       "action_statement": "Move to an npm release that bundles tar 8.0.2 or later (for semantic-release, through the npm it depends on) and drop this statement. CVE-2026-140242 is also fixed in tar 7.5.24, which the next npm release on tar 7 may carry. Revisit when npm ships tar >= 8.0.2. Re-checked on the review-by date."
     },
     {
@@ -382,7 +422,7 @@
         }
       ],
       "status": "affected",
-      "status_notes": "review-by: 2026-12-17. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
+      "status_notes": "review-by: 2026-12-24. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
       "action_statement": "Move to an npm release that bundles tar 8.0.2 or later (for semantic-release, through the npm it depends on) and drop this statement. CVE-2026-140242 is also fixed in tar 7.5.24, which the next npm release on tar 7 may carry. Revisit when npm ships tar >= 8.0.2. Re-checked on the review-by date."
     },
     {
@@ -402,7 +442,7 @@
         }
       ],
       "status": "affected",
-      "status_notes": "review-by: 2026-12-17. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
+      "status_notes": "review-by: 2026-12-24. Found in cli-builder only, in two npm trees that both bundle tar 7.5.22: the pinned npm (/usr/local/lib/node_modules/npm/node_modules/tar) and the npm nested in semantic-release's tree. Builder-only tooling: npm unpacks registry tarballs with tar during npm install, which runs only while a cli-builder user installs packages; fpm, cli and ext-builder carry no npm. The fixes are in tar 8.0.0, 8.0.2 and, for CVE-2026-140242 alone, 7.5.24, but no npm release bundles tar 8 yet (npm 12.2.3, the latest, depends on tar ^7.5.22). Accepted as a build-time tool, not shown unreachable; the npm trees are not patched by hand.",
       "action_statement": "Move to an npm release that bundles tar 8.0.2 or later (for semantic-release, through the npm it depends on) and drop this statement. CVE-2026-140242 is also fixed in tar 7.5.24, which the next npm release on tar 7 may carry. Revisit when npm ships tar >= 8.0.2. Re-checked on the review-by date."
     }
   ]

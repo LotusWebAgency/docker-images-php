@@ -391,7 +391,7 @@ done
 
 # ------------------------------------------------- 11. one wolfi-base digest
 section "11/13 every wolfi-base digest pin is identical"
-# Renovate bumps all of them in one PR; a hand edit that misses one leaves
+# A release pass bumps all of them in one commit; an edit that misses one leaves
 # ci/sources.sh (it pulls the Dockerfile's default) on another base than bake.
 wolfi_pins="$(git grep -n -I --untracked -oE 'cgr\.dev/chainguard/wolfi-base(:[^@" ]+)?@sha256:[a-f0-9]{64}' \
   -- . ':!tests/preflight.sh')" || [ "$?" -eq 1 ] || fail "git grep for wolfi-base pins failed"

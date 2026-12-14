@@ -30,8 +30,9 @@ fails on any fixable CRITICAL or HIGH finding before an image can be published.
 
 The gate scans every flavor for fixable CRITICAL and HIGH findings and reports none. The accepted
 findings are node-tar 7.5.22 in `cli-builder`, which both its npm and the npm inside semantic-release
-bundle: nineteen HIGH CVEs, CVE-2026-140230, CVE-2026-140231 and CVE-2026-140234 to
-CVE-2026-140252 except CVE-2026-140237 and CVE-2026-140243. They are fixed in tar 8.0.0 and later (CVE-2026-140242 also in 7.5.24), but no npm
+bundle: twenty-two HIGH CVEs, CVE-2026-140118, CVE-2026-140119 and CVE-2026-140229 to
+CVE-2026-140252 except CVE-2026-140232, CVE-2026-140233, CVE-2026-140237 and CVE-2026-140243. All
+are fixed in tar 8.0.2 (CVE-2026-140242 also in 7.5.24), but no npm
 release bundles tar 8 yet; see [Accepted findings](#accepted-findings). They are suppressed through
 the `.trivyignore` generated from `vex/php.openvex.json`, so a scan without that file shows them.
 

@@ -36,10 +36,10 @@ come from `matrix.json` and are carried on every image as the `com.lotuswebagenc
 | `7.4` | 7.4.33 | gcc | no | end-of-life | 2022-11-28 |
 | `8.0` | 8.0.30 | gcc | no | end-of-life | 2023-11-26 |
 | `8.1` | 8.1.34 | gcc | no | end-of-life | 2025-12-31 |
-| `8.2` | 8.2.36 | gcc | no | security | 2026-12-31 |
-| `8.3` | 8.3.37 | gcc | no | security | 2027-12-31 |
-| `8.4` | 8.4.28 | gcc | yes | active | 2028-12-31 |
-| `8.5` | 8.5.13 | clang | yes | active | 2029-12-31 |
+| `8.2` | 8.2.37 | gcc | no | security | 2026-12-31 |
+| `8.3` | 8.3.38 | gcc | no | security | 2027-12-31 |
+| `8.4` | 8.4.29 | gcc | yes | active | 2028-12-31 |
+| `8.5` | 8.5.14 | clang | yes | active | 2029-12-31 |
 
 End-of-life tags are still published and rebuilt weekly for base-image and package updates. The PHP
 interpreter in them gets no upstream fixes. See [SUPPORT.md](SUPPORT.md) and
@@ -50,7 +50,7 @@ interpreter in them gets no upstream fixes. See [SUPPORT.md](SUPPORT.md) and
 | `{version}-{flavor}` | `8.5-fpm` | Every published image. |
 | `{version}-{flavor}-v3` | `8.4-fpm-v3` | Built for `x86-64-v3` / `armv9-a` instead of the `x86-64-v2` / `armv8-a` baseline. 8.4 and 8.5 only. |
 | `{version}`, `latest` | `8.5`, `latest` | The default version's `fpm` image (`default_version` in `matrix.json`, currently 8.5). There is no `slim` or `latest-slim` alias. |
-| `{release}-{flavor}[-v3]` | `8.5.13-fpm` | Full patch version. Read from the built image (`PHP_VERSION`) after tests and the Trivy gate, so a tag cannot name a version the image does not contain. |
+| `{release}-{flavor}[-v3]` | `8.5.14-fpm` | Full patch version. Read from the built image (`PHP_VERSION`) after tests and the Trivy gate, so a tag cannot name a version the image does not contain. |
 
 `-v3` images need a newer CPU. On amd64 older than Haswell/Excavator they refuse to start: a startup
 check in the `php` and `php-fpm` binaries exits 127 with
@@ -176,7 +176,7 @@ variables, user, healthcheck and read-only support are the same too. The differe
 underneath: slim has none of the native tools that code running inside PHP could start through
 `proc_open`. That also makes the image about 45 MB smaller.
 
-Tags are `8.5-fpm-slim`, `8.5-cli-slim`, `8.5.13-fpm-slim` and so on for all 11 versions, plus
+Tags are `8.5-fpm-slim`, `8.5-cli-slim`, `8.5.14-fpm-slim` and so on for all 11 versions, plus
 `8.5-fpm-slim-v3` and `8.4-cli-slim-v3` on 8.4 and 8.5. There is no `slim` or `latest-slim` alias.
 
 - **Removed:** `apk`, curl, nano, less, procps, zip, zstd, the PostgreSQL client, the MariaDB
@@ -910,7 +910,9 @@ runners through `gh workflow run extended.yml --ref develop` (inputs `sha`, `onl
 ## Releases
 
 Work lands on `develop` through pull requests. A pull request builds, tests and Trivy-gates a subset
-on amd64 without publishing. A push to `develop` builds and tests every image on native amd64 and
+on amd64 without publishing. A change that touches only documentation (top-level `*.md`, `docs/`,
+`LICENSE`, `.gitignore`, `renovate.json`) builds and publishes nothing: a push starts no run, and a pull
+request runs only `preflight` and `plan`. A push to `develop` builds and tests every image on native amd64 and
 arm64 runners, pushes every image by digest (SBOM and provenance attached) to
 `ghcr.io/lotuswebagency/php/dev`, tests it from there and tags the ones that pass as unsigned test
 builds (pruned after 14 days by `dev-prune.yml`); it never touches Docker Hub. When the push changes

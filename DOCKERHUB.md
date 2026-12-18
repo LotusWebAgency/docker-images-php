@@ -56,7 +56,7 @@ COPY --from=build --chown=root:root /app /app
 ## Tags
 
 Tags follow `{version}-{flavor}`, for example `8.5-fpm` or `8.4-cli`. Versions: `7.0` to `8.5`.
-`latest` and `8.5` are `8.5-fpm`. `8.5.13-fpm` names the exact patch release.
+`latest` and `8.5` are `8.5-fpm`. `8.5.14-fpm` names the exact patch release.
 
 | Flavor | Use |
 |---|---|

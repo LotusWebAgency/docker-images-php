@@ -24,7 +24,7 @@
         },
         "optimize-autoloader": true,
         "platform": {
-            "php": "8.5.13"
+            "php": "8.5.14"
         },
         "preferred-install": {
             "*": "dist"

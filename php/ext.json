@@ -600,7 +600,10 @@
       "php": ">=8.1",
       "configure": null,
       "libs": [],
-      "why": "Laravel MongoDB driver for document-store integrations -- the pinned release's own configure refuses anything below PHP 8.1 (\"Need a PHP version >= 8.1.0\")"
+      "why": "Laravel MongoDB driver for document-store integrations. The default pin (2.6.0) declares an 8.2.0 floor, so 8.1 pins 2.5.10, whose own configure refuses anything below PHP 8.1 (\"Need a PHP version >= 8.1.0\")",
+      "overrides": {
+        "8.1": {"version": "2.5.10"}
+      }
     },
     {
       "name": "msgpack",

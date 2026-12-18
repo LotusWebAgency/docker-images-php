@@ -2,14 +2,14 @@ Fixes: On ARM64 an OPcache restart keeps veneer addresses in zend_jit_stub_handl
 Origin: php-src pull 24273 commit 7b8818210a
 Upstream: open: php-src PR #24273 (base PHP-8.4) is not merged
 Drop-when: a release of this version carries the fix (patch --forward fails the build if it is applied twice)
-Source: php-src pull request #24273 ("Fix JIT stub veneers being reused after an OPcache restart on AArch64"), commit 7b8818210a, applied verbatim with this release's line numbers. The pull request targets PHP-8.4 and is not merged yet; its test (ext/opcache/tests/jit/restart_stub_veneers.phpt) is left out because the image ships no tests.
+Source: php-src pull request #24273 ("Fix JIT stub veneers being reused after an OPcache restart on AArch64"), commit 7b8818210a, applied with this release's line numbers; the second zend_jit.c hunk is re-anchored on the `zend_jit_reset_dirty_func_infos();` context that 8.4.29 and 8.5.14 added. The pull request targets PHP-8.4 and is not merged yet; its test (ext/opcache/tests/jit/restart_stub_veneers.phpt) is left out because the image ships no tests.
 
 On AArch64 a conditional branch from JIT code reaches only +-1 MB, so once the JIT buffer holds more than that, IR emits a veneer next to the new code and zend_jit_commit_veneers() replaces the stub's address in zend_jit_stub_handlers[] (kept in the JIT buffer, shared by every FPM worker) with the veneer's. An OPcache restart (opcache_reset(), or an out-of-memory restart) rewinds the buffer below those veneers but keeps the table, so traces compiled afterwards branch to addresses that new code has overwritten: workers die with SIGSEGV or spin at full CPU when they take an exception, leave a function, or handle an interrupt through a stub. PrestaShop's cache clear calls opcache_reset(). x86-64 has no veneers and is not affected. The fix keeps the original stub addresses in a third block of the table and restores them in zend_jit_restart().
 
 diff --color -ru a/ext/opcache/jit/zend_jit.c b/ext/opcache/jit/zend_jit.c
 --- a/ext/opcache/jit/zend_jit.c
 +++ b/ext/opcache/jit/zend_jit.c
-@@ -3714,8 +3714,8 @@
+@@ -3771,8 +3771,8 @@
  		*dasm_ptr = (void**)*dasm_ptr + sizeof(zend_jit_stubs) / sizeof(zend_jit_stubs[0]);
  #elif defined(IR_TARGET_AARCH64)
  		zend_jit_stub_handlers = dasm_buf;
@@ -20,15 +20,16 @@ diff --color -ru a/ext/opcache/jit/zend_jit.c b/ext/opcache/jit/zend_jit.c
  #endif
  		*dasm_ptr = (void*)ZEND_MM_ALIGNED_SIZE_EX(((size_t)(*dasm_ptr)), 16);
  		zend_jit_protect();
-@@ -3898,6 +3898,9 @@
- 
+@@ -3970,6 +3970,10 @@
  		/* restore JIT buffer pos */
  		dasm_ptr[0] = dasm_ptr[1];
+ 
 +#if defined(IR_TARGET_AARCH64)
 +		zend_jit_restore_stub_handlers();
 +#endif
- 
- 		zend_jit_trace_restart();
++
+ 		/* Preloaded functions survive the restart, freed ones are not reused yet */
+ 		zend_jit_reset_dirty_func_infos();
  
 diff --color -ru a/ext/opcache/jit/zend_jit_ir.c b/ext/opcache/jit/zend_jit_ir.c
 --- a/ext/opcache/jit/zend_jit_ir.c
@@ -58,7 +59,7 @@ diff --color -ru a/ext/opcache/jit/zend_jit_ir.c b/ext/opcache/jit/zend_jit_ir.c
  #endif
  
  static bool zend_jit_prefer_const_addr_load(zend_jit_ctx *jit, uintptr_t addr)
-@@ -2995,6 +3013,9 @@
+@@ -2996,6 +3014,9 @@
  		}
  		zend_jit_free_ctx(&jit);
  	}

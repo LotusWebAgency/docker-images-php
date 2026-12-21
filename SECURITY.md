@@ -3,7 +3,7 @@
 ## Reporting a vulnerability
 
 Report privately, not in a public issue. Use
-[GitHub private vulnerability reporting](https://github.com/LotusWebAgency/php/security/advisories/new)
+[GitHub private vulnerability reporting](https://github.com/LotusWebAgency/docker-images-php/security/advisories/new)
 on this repository.
 
 Useful in a report: the tag or digest, the CVE or a reproduction, and what an attacker gets. If you
@@ -92,9 +92,11 @@ results, and OpenVEX statements where an accepted finding applies. Verify what y
 ```sh
 cosign verify \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --certificate-identity 'https://github.com/LotusWebAgency/php/.github/workflows/ci.yml@refs/heads/main' \
+  --certificate-identity 'https://github.com/LotusWebAgency/docker-images-php/.github/workflows/ci.yml@refs/heads/main' \
   lotuswebagency/php:8.5-fpm
 ```
+
+Images built before 2026-12-21 were signed under the previous repository name. Verify them with `--certificate-identity 'https://github.com/LotusWebAgency/php/.github/workflows/ci.yml@refs/heads/main'`.
 
 Use cosign 3. The commands for the test-result and OpenVEX attestations, and notes on where the
 signatures are created, are in [README.md](README.md#verifying-images).

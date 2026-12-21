@@ -56,7 +56,7 @@ ARG TIER
 # scripts/inputs-hash.sh by tests/build-corpus.sh), same as the php images.
 ARG INPUTS_HASH=""
 
-LABEL org.opencontainers.image.source="https://github.com/LotusWebAgency/php" \
+LABEL org.opencontainers.image.source="https://github.com/LotusWebAgency/docker-images-php" \
       org.opencontainers.image.licenses="MIT" \
       org.opencontainers.image.vendor="Lotus Web Agency" \
       org.opencontainers.image.authors="Vasilii Dementev https://vasiliidementev.com" \

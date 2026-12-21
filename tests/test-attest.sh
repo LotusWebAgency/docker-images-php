@@ -184,7 +184,7 @@ predicate() {  # predicate <arch> <image-digest> <smoke-log> <out>
     --repository docker.io/lotuswebagency/php --php 8.2 --flavor "$FLAVOR" --uarch baseline \
     --arch "$1" --image-digest "$2" --inputs-hash "$(./scripts/inputs-hash.sh)" \
     --git-sha "${PREDICATE_SHA:-$GIT_SHA}" --git-ref "${PREDICATE_REF:-refs/heads/main}" \
-    --run-url https://github.com/LotusWebAgency/php/actions/runs/1/attempts/1 \
+    --run-url https://github.com/LotusWebAgency/docker-images-php/actions/runs/1/attempts/1 \
     --smoke-log "$3" --trivy-outcome "${TRIVY_OUTCOME:-success}" --trivy-severity CRITICAL,HIGH \
     --trivy-info "$WORK/trivy-info.json" --out "$4"
 }

@@ -194,7 +194,7 @@ APPTEST_FIXTURE_REPO=ghcr.io/lotuswebagency/php/apptest ./tests/apps/run.sh lotu
 ```
 
 - **Package link.** Fixtures carry `org.opencontainers.image.source` pointing at
-  `https://github.com/LotusWebAgency/php`, so the first push links the GHCR
+  `https://github.com/LotusWebAgency/docker-images-php`, so the first push links the GHCR
   package to the repository and the Actions `GITHUB_TOKEN` can push and pull
   it. A package of that name created before the label was set must be
   given repository access by hand (package settings, "Manage Actions access").

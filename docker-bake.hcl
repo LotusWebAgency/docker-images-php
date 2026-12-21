@@ -52,9 +52,9 @@ target "_common" {
     TOOLCHAIN_EPOCH   = TOOLCHAIN_EPOCH
   }
   labels = {
-    "org.opencontainers.image.source"        = "https://github.com/LotusWebAgency/php"
+    "org.opencontainers.image.source"        = "https://github.com/LotusWebAgency/docker-images-php"
     "org.opencontainers.image.url"           = "https://hub.docker.com/r/lotuswebagency/php"
-    "org.opencontainers.image.documentation" = "https://github.com/LotusWebAgency/php#readme"
+    "org.opencontainers.image.documentation" = "https://github.com/LotusWebAgency/docker-images-php#readme"
     "org.opencontainers.image.licenses"      = "MIT"
     "org.opencontainers.image.vendor"        = "Lotus Web Agency"
     "org.opencontainers.image.authors"       = "Vasilii Dementev https://vasiliidementev.com"

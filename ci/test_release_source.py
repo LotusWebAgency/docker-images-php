@@ -19,7 +19,7 @@ import release_source  # noqa: E402
 import reuse_plan  # noqa: E402
 from test_reuse_plan import CI_HASH, HASH, NAMES, NOW, REPO, sha, stamp, targets  # noqa: E402
 
-SLUG = "LotusWebAgency/php"
+SLUG = "LotusWebAgency/docker-images-php"
 D = "d" * 40
 MERGE = "m" * 40
 FIRST = "f" * 40

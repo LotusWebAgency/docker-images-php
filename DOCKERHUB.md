@@ -10,7 +10,7 @@ extensions are ready to use, and the image runs non-root on a minimal, signed Wo
 
 - **Faster PHP.** Profile-guided optimization (PGO) trained on five real application stacks, plus
   ThinLTO on 8.5: about 13% faster than the official `php:8.5` image on CPU-bound code and 2 to 4%
-  more requests per second on Laravel ([benchmarks](https://github.com/LotusWebAgency/php#benchmarks)).
+  more requests per second on Laravel ([benchmarks](https://github.com/LotusWebAgency/docker-images-php#benchmarks)).
 - **Batteries included.** 53 extensions compiled in (redis, imagick, igbinary, apcu, memcached,
   zstd and the core set). 19 more load with one variable: xdebug, mongodb, swoole, amqp and others.
 - **Configured by environment.** Memory, opcache, JIT, uploads and the FPM pool are `PHP_*`
@@ -23,8 +23,8 @@ extensions are ready to use, and the image runs non-root on a minimal, signed Wo
 - **Every version, both architectures.** 11 PHP versions, 6 flavors, `linux/amd64` and
   `linux/arm64`, rebuilt weekly.
 
-[GitHub](https://github.com/LotusWebAgency/php) ·
-[Full documentation](https://github.com/LotusWebAgency/php#readme) ·
+[GitHub](https://github.com/LotusWebAgency/docker-images-php) ·
+[Full documentation](https://github.com/LotusWebAgency/docker-images-php#readme) ·
 [Lotus Web Agency](https://lotuswebagency.com/)
 
 ## Quick start
@@ -69,7 +69,7 @@ Tags follow `{version}-{flavor}`, for example `8.5-fpm` or `8.4-cli`. Versions: 
 PHP 8.4 and 8.5 also ship `-v3` tags (`8.5-fpm-v3`) built for newer CPUs: x86-64-v3 or Neoverse
 N2/V2 class arm64. On Apple silicon, Graviton2 or Graviton3, use the default tags. PHP 8.1 and older
 are end-of-life upstream; they are still rebuilt but get no PHP security fixes
-([support policy](https://github.com/LotusWebAgency/php/blob/main/SUPPORT.md)).
+([support policy](https://github.com/LotusWebAgency/docker-images-php/blob/main/SUPPORT.md)).
 
 Tags move with patch releases and weekly rebuilds. Pin `@sha256:...` in production.
 
@@ -94,7 +94,7 @@ Tags move with patch releases and weekly rebuilds. Pin `@sha256:...` in producti
 
 Drop-in ini files go in `/usr/local/etc/php/conf.d/` and must sort after `10-php.ini`. The full list,
 the autotuning rules and the Kubernetes setup are in the
-[configuration reference](https://github.com/LotusWebAgency/php#configuration).
+[configuration reference](https://github.com/LotusWebAgency/docker-images-php#configuration).
 
 ## Image facts
 
@@ -102,7 +102,7 @@ the autotuning rules and the Kubernetes setup are in the
 - Logs go to stderr. The only path the image writes is `/tmp`.
 - Package manager is `apk`. There is no `apt`, `pecl` or `docker-php-ext-install`: compile extra
   extensions in an `ext-builder` stage
-  ([example](https://github.com/LotusWebAgency/php#adding-your-own-extension)).
+  ([example](https://github.com/LotusWebAgency/docker-images-php#adding-your-own-extension)).
 - `mysql`, `mysqldump` and `psql` clients are in every non-slim image.
 
 ## Hardened deployment
@@ -122,7 +122,7 @@ services:
 ```
 
 Details and the Kubernetes `securityContext`:
-[Hardened deployment](https://github.com/LotusWebAgency/php#hardened-deployment).
+[Hardened deployment](https://github.com/LotusWebAgency/docker-images-php#hardened-deployment).
 
 ## Benchmarks
 
@@ -156,27 +156,34 @@ execution is of the request time, and database or I/O-bound pages see little dif
 ```sh
 cosign verify lotuswebagency/php:8.5-fpm \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --certificate-identity 'https://github.com/LotusWebAgency/php/.github/workflows/ci.yml@refs/heads/main'
+  --certificate-identity 'https://github.com/LotusWebAgency/docker-images-php/.github/workflows/ci.yml@refs/heads/main'
 ```
+
+Images built before 2026-12-21 were signed under the previous repository name. Verify them with `--certificate-identity 'https://github.com/LotusWebAgency/php/.github/workflows/ci.yml@refs/heads/main'`.
 
 ## Migrating
 
 - From `dementev/php-fpm-with-ext`: every tag has a same-named successor
-  ([notes](https://github.com/LotusWebAgency/php#migrating-from-php-fpm-with-ext)).
+  ([notes](https://github.com/LotusWebAgency/docker-images-php#migrating-from-php-fpm-with-ext)).
 - From a Debian or Alpine PHP image:
-  [package and path differences](https://github.com/LotusWebAgency/php#moving-from-a-debian-or-alpine-base).
+  [package and path differences](https://github.com/LotusWebAgency/docker-images-php#moving-from-a-debian-or-alpine-base).
 
-## More images from Lotus Web Agency
+## Related images
+
+The Lotus Web Agency image family on Docker Hub:
 
 | Image | What it does |
 |---|---|
-| [`dementev/angie`](https://hub.docker.com/r/dementev/angie) — [source](https://github.com/vdementev/angie-docker) | Public-facing reverse proxy and TLS terminator — Angie, the nginx fork, with brotli, zstd and cache-purge |
-| [`dementev/nginx`](https://hub.docker.com/r/dementev/nginx) — [source](https://github.com/vdementev/nginx-docker) | Static sites and SPAs behind that proxy — brotli/zstd siblings, Prometheus stub_status |
-| **[`lotuswebagency/php`](https://hub.docker.com/r/lotuswebagency/php)** — this image | PHP 7.0 → 8.5 compiled from source on Wolfi, hardened and signed — successor to the deprecated `dementev/php-fpm-with-ext` |
-| [`lotuswebagency/nginx-nodejs`](https://hub.docker.com/r/lotuswebagency/nginx-nodejs) — [source](https://github.com/LotusWebAgency/nginx-nodejs) | Rootless Node.js runtime behind Nginx, with sanitized logs and optional Loki delivery |
-| [`lotuswebagency/mysql-percona`](https://hub.docker.com/r/lotuswebagency/mysql-percona) — [source](https://github.com/LotusWebAgency/mysql-percona) | Percona Server for MySQL 8.4 and 9.7 LTS with XtraBackup, compiled from source with PGO and hardened — the from-source successor to `dementev/mysql-percona` |
-| [`dementev/mysql-percona`](https://hub.docker.com/r/dementev/mysql-percona) — [source](https://github.com/vdementev/mysql-percona-docker) | Percona Server for MySQL 8.4 LTS, XtraBackup built in, no root inside |
-| [`dementev/adminer`](https://hub.docker.com/r/dementev/adminer) — [source](https://github.com/vdementev/adminer-docker) | Adminer 6 with every driver it supports, for reaching any of the above |
+| [`lotuswebagency/php`](https://hub.docker.com/r/lotuswebagency/php) — [source](https://github.com/LotusWebAgency/docker-images-php) | PHP 7.0 to 8.5 compiled from source on Wolfi, hardened and signed |
+| [`lotuswebagency/mysql-percona`](https://hub.docker.com/r/lotuswebagency/mysql-percona) — [source](https://github.com/LotusWebAgency/docker-images-mysql-percona) | Percona Server for MySQL 8.4 and 9.7 LTS with XtraBackup, compiled from source with PGO and hardened |
+| [`lotuswebagency/nginx-nodejs`](https://hub.docker.com/r/lotuswebagency/nginx-nodejs) — [source](https://github.com/LotusWebAgency/docker-images-nginx-nodejs) | Rootless Node.js runtime behind Nginx, with sanitized logs and optional Loki delivery |
+| [`lotuswebagency/angie`](https://hub.docker.com/r/lotuswebagency/angie) — [source](https://github.com/LotusWebAgency/docker-images-angie) | Public-facing reverse proxy and TLS terminator: Angie, the nginx fork, with brotli, zstd and cache-purge |
+| [`lotuswebagency/nginx`](https://hub.docker.com/r/lotuswebagency/nginx) — [source](https://github.com/LotusWebAgency/docker-images-nginx) | nginx mainline for static sites and SPAs behind that proxy |
+| [`lotuswebagency/adminer`](https://hub.docker.com/r/lotuswebagency/adminer) — [source](https://github.com/LotusWebAgency/docker-images-adminer) | Adminer 6 with ten database drivers and native dumps and restores, for reaching the databases above |
+| [`lotuswebagency/deploy`](https://hub.docker.com/r/lotuswebagency/deploy) — [source](https://github.com/LotusWebAgency/docker-images-deploy) | Docker CLI, buildx, compose, ssh, rsync and friends for CI and deploy jobs, with an sshd sidecar mode |
+| [`lotuswebagency/postgres`](https://hub.docker.com/r/lotuswebagency/postgres) — [source](https://github.com/LotusWebAgency/docker-images-postgres) | Percona Server for PostgreSQL 19 compiled from source on Wolfi, with pgvector, pg_cron and pg_tde, a drop-in for the official image |
+
+Built by [Lotus Web Agency](https://lotuswebagency.com) and [Vasilii Dementev](https://vasiliidementev.com).
 
 ## About
 
@@ -184,6 +191,6 @@ Built and maintained by [Vasilii Dementev](https://vasiliidementev.com) at
 [Lotus Web Agency](https://lotuswebagency.com/). All our open-source
 work: [lotuswebagency.com/open-source](https://lotuswebagency.com/open-source/).
 
-Issues and pull requests: [GitHub](https://github.com/LotusWebAgency/php). Security reports:
-[SECURITY.md](https://github.com/LotusWebAgency/php/blob/main/SECURITY.md). Packaging is MIT
+Issues and pull requests: [GitHub](https://github.com/LotusWebAgency/docker-images-php). Security reports:
+[SECURITY.md](https://github.com/LotusWebAgency/docker-images-php/blob/main/SECURITY.md). Packaging is MIT
 licensed; PHP and the bundled extensions keep their own licenses.

@@ -315,12 +315,12 @@ class TestGhApi(unittest.TestCase):
             self.assertEqual(cmd[:2], ["gh", "api"])
             return completed(next(v for k, v in answers.items() if cmd[2].endswith(k)))
 
-        api = reuse_plan.GhApi("LotusWebAgency/php", run=run)
+        api = reuse_plan.GhApi("LotusWebAgency/docker-images-php", run=run)
         self.assertEqual(api.runs(), RUNS)
         self.assertEqual(api.artifacts(7), ARTIFACTS)
         self.assertEqual(api.candidate(8), cand)
-        self.assertEqual(seen[1][2], "repos/LotusWebAgency/php/actions/runs/7/artifacts?name=release-candidate&per_page=20")
-        self.assertEqual(seen[2][2], "repos/LotusWebAgency/php/actions/artifacts/8/zip")
+        self.assertEqual(seen[1][2], "repos/LotusWebAgency/docker-images-php/actions/runs/7/artifacts?name=release-candidate&per_page=20")
+        self.assertEqual(seen[2][2], "repos/LotusWebAgency/docker-images-php/actions/artifacts/8/zip")
 
     def test_a_failing_call_means_build_not_a_failed_plan(self):
         def run(cmd, **kw):
@@ -470,7 +470,7 @@ class TestCli(unittest.TestCase):
 
     def plan_args(self, tmp, **over):
         (tmp / "targets.json").write_text(json.dumps(targets()))
-        args = {"--repo": "LotusWebAgency/php", "--event": "push", "--ref": "refs/heads/develop", "--rebuild": "",
+        args = {"--repo": "LotusWebAgency/docker-images-php", "--event": "push", "--ref": "refs/heads/develop", "--rebuild": "",
                 "--inputs-hash": HASH, "--ci-hash": CI_HASH, "--targets": str(tmp / "targets.json"), "--dev-repo": REPO,
                 "--run-id": str(THIS_RUN), "--save-candidate": str(tmp / "candidate.json")}
         args.update(over)

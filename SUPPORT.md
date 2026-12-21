@@ -77,5 +77,5 @@ interface. Changes to either are called out in the pull request and covered by
 
 ## Getting help
 
-Open an issue at [github.com/LotusWebAgency/php/issues](https://github.com/LotusWebAgency/php/issues).
+Open an issue at [github.com/LotusWebAgency/docker-images-php/issues](https://github.com/LotusWebAgency/docker-images-php/issues).
 Security reports go through [SECURITY.md](SECURITY.md).

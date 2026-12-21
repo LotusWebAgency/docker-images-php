@@ -1664,7 +1664,7 @@ jobs:
       # instead of a user.
       COSIGN_VERIFY_FLAGS: >-
         --certificate-oidc-issuer https://token.actions.githubusercontent.com
-        --certificate-identity https://github.com/LotusWebAgency/php/.github/workflows/ci.yml@refs/heads/main
+        --certificate-identity https://github.com/${{ github.repository }}/.github/workflows/ci.yml@refs/heads/main
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -2030,7 +2030,7 @@ jobs:
       # Exactly the identity the merge job verifies against and SECURITY.md documents.
       COSIGN_VERIFY_FLAGS: >-
         --certificate-oidc-issuer https://token.actions.githubusercontent.com
-        --certificate-identity https://github.com/LotusWebAgency/php/.github/workflows/ci.yml@refs/heads/main
+        --certificate-identity https://github.com/${{ github.repository }}/.github/workflows/ci.yml@refs/heads/main
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

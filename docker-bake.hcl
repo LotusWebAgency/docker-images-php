@@ -179,7 +179,7 @@ group "deps-cache" {
 # Mirrors PR_SUBSET in scripts/gen_matrix.py, which
 # tests/preflight.sh cross-checks.
 group "pr" {
-  targets = ["php-7_0-fpm", "php-8_2-fpm", "php-8_5-fpm", "php-8_5-cli-builder", "php-8_5-cli", "php-8_5-ext-builder", "php-8_5-fpm-slim", "php-8_5-cli-slim", "php-7_0-fpm-slim"]
+  targets = ["php-7_0-fpm", "php-8_2-fpm", "php-8_5-fpm", "php-8_5-cli-builder", "php-8_5-cli", "php-8_5-ext-builder", "php-8_5-fpm-slim", "php-8_5-cli-slim", "php-7_0-fpm-slim", "php-8_6-fpm"]
 }
 
 # ------------------------------------------------------------------ bootstrap

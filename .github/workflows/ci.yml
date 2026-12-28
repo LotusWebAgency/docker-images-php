@@ -277,11 +277,12 @@ jobs:
   # that version in it (`--github version`, longest first, so the slowest
   # compiles start first and the short ones fill in behind them); a pull request
   # gets the bake `pr` subset (php-7_0-fpm, php-8_2-fpm, php-8_5-fpm,
-  # php-8_5-cli-builder and php-8_5-cli, which carries ext-builder, plus the slim
-  # riders php-8_5-fpm-slim, php-8_5-cli-slim and php-7_0-fpm-slim -- oldest and
-  # newest ends, one mid-range version, the heaviest flavor, the extension
-  # build stage and both slim flavors) on amd64 only (`--github pr`, the same
-  # entry shape). The runner follows from an entry's `arch`.
+  # php-8_5-cli-builder and php-8_5-cli, which carries ext-builder, the slim
+  # riders php-8_5-fpm-slim, php-8_5-cli-slim and php-7_0-fpm-slim, and
+  # php-8_6-fpm -- oldest and newest ends, one mid-range version, the heaviest
+  # flavor, the extension build stage and both slim flavors) on amd64 only
+  # (`--github pr`, the same entry shape). The runner follows from an entry's
+  # `arch`.
   # `targets` is the full 90-target list for merge, promote and hub-verify.
   #
   # Preflight runs beside this job and gates nothing that builds: only what

@@ -44,11 +44,11 @@ class TestTargets(unittest.TestCase):
         out = subprocess.run([sys.executable, str(GEN), "--github", "pr"],
                              capture_output=True, text=True, check=True).stdout
         jobs = json.loads(out)["include"]
-        self.assertEqual({j["php"] for j in jobs}, {"7.0", "8.2", "8.5"})
+        self.assertEqual({j["php"] for j in jobs}, {"7.0", "8.2", "8.5", "8.6"})
         self.assertEqual({j["arch"] for j in jobs}, {"amd64"})
         names = {t["name"] for j in jobs for t in j["targets"]}
         self.assertEqual(names, gen_matrix.PR_SUBSET)
-        self.assertEqual(len(names), 9)
+        self.assertEqual(len(names), 10)
 
     def run_github(self, which):
         out = subprocess.run([sys.executable, str(GEN), "--github", which],
@@ -199,7 +199,8 @@ class TestTargets(unittest.TestCase):
 
     def test_pr_jobs_group_by_version(self):
         by_name = {j["name"]: j for j in self.run_github("pr")}
-        self.assertEqual(set(by_name), {"7.0-amd64", "8.2-amd64", "8.5-amd64"})
+        self.assertEqual(set(by_name), {"7.0-amd64", "8.2-amd64", "8.5-amd64", "8.6-amd64"})
+        self.assertEqual(by_name["8.6-amd64"]["bake"], "php-8_6-fpm")
         self.assertEqual(by_name["7.0-amd64"]["bake"], "php-7_0-fpm php-7_0-fpm-slim")
         self.assertEqual(len(by_name["8.5-amd64"]["targets"]), 6)
 

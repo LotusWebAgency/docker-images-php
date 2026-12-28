@@ -147,7 +147,7 @@ RIDES_WITH = {"ext-builder": "cli", "fpm-slim": "fpm", "cli-slim": "cli-builder"
 PR_SUBSET = {
     "php-7_0-fpm", "php-8_2-fpm", "php-8_5-fpm", "php-8_5-cli-builder",
     "php-8_5-cli", "php-8_5-ext-builder",
-    "php-8_5-fpm-slim", "php-8_5-cli-slim", "php-7_0-fpm-slim",
+    "php-8_5-fpm-slim", "php-8_5-cli-slim", "php-7_0-fpm-slim", "php-8_6-fpm",
 }
 
 

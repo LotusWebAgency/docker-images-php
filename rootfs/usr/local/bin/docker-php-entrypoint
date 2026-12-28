@@ -12,6 +12,19 @@
 # path under it. A read-only rootfs gets a `mktemp`-named, mode-0700 directory.
 set -euo pipefail
 
+# A leading option (`docker run <image> -v`) belongs to the image's own binary, as with
+# the official images: php-fpm (kept in the foreground) on fpm, php elsewhere. The
+# baked pool defaults mark an fpm image.
+case "${1:-}" in
+  -*)
+    if [ -n "${PHP_FPM_MAX_CHILDREN_EFFECTIVE+set}" ]; then
+      set -- php-fpm -F "$@"
+    else
+      set -- php "$@"
+    fi
+    ;;
+esac
+
 # ----------------------------------------------------------- input guards
 # Runs before anything is created, written or exported, so malformed input
 # refuses to start the container and leaves no private /tmp directory behind.
@@ -1073,8 +1086,16 @@ if [ -n "${PHP_DISABLE_FUNCTIONS:-}" ]; then
     pdf_live_normalized="$(disable_functions_union "$pdf_live" "")"
     # Resolve what php-fpm will load for the pool(s) about to run, with the same
     # arguments the exec'd command gets; a mounted custom pool config may not carry
-    # the stock www.conf's php_admin_value lock.
-    fpm_tt_out="$(php-fpm -tt "${@:2}" 2>&1)" || {
+    # the stock www.conf's php_admin_value lock. The options that print something
+    # and exit (-v, -i, ...) are left out: with them there is no dump to read.
+    pdf_fpm_args=()
+    for _pdf_arg in "${@:2}"; do
+      case "$_pdf_arg" in
+        -v|-h|-i|-m|--version|--help|--info|--modules) ;;
+        *) pdf_fpm_args+=("$_pdf_arg") ;;
+      esac
+    done
+    fpm_tt_out="$(php-fpm -tt "${pdf_fpm_args[@]}" 2>&1)" || {
       echo "docker-php-entrypoint: refusing to start: php-fpm -tt failed while verifying PHP_DISABLE_FUNCTIONS is in force:" >&2
       echo "$fpm_tt_out" >&2
       exit 1

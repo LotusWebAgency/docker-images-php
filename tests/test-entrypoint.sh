@@ -1779,6 +1779,13 @@ err=$(drun --rm -v "$mm_dir/dir":/usr/local/etc/php/php-major-minor:ro "$IMAGE" 
 rm -rf "$mm_dir"
 grep -qi "read error" <<<"$err" && fail "$FLAVOR: a directory at php-major-minor made the entrypoint print a read error: $err"
 echo "ok: $FLAVOR -- a directory at php-major-minor is skipped without a read error"
+# --- command options, decimal numbers, session settings ----------------------
+# A leading option goes to the image's own binary, as with the official images.
+case "$FLAVOR" in fpm) sapi='(fpm-fcgi)' ;; *) sapi='(cli)' ;; esac
+out=$(drun --rm "$IMAGE" -v 2>&1) || fail "$FLAVOR: 'docker run <image> -v' failed: $out"
+grep -qF "$sapi" <<<"$out" || fail "$FLAVOR: 'docker run <image> -v' did not reach php $sapi: $out"
+echo "ok: $FLAVOR -- a leading option is handed to php $sapi"
+
 # Zero-padded numbers are decimal: bash reads "0300" as octal (192) and rejects "08".
 got=$(drun --rm -m 4g -e PHP_OPCACHE_MEMORY=0300 "$IMAGE" php -r 'echo ini_get("opcache.memory_consumption");')
 [ "$got" = 300 ] || fail "$FLAVOR: PHP_OPCACHE_MEMORY=0300 gave opcache.memory_consumption=$got, expected 300"
@@ -1914,5 +1921,15 @@ out=$(drun --rm -e PHP_FPM_PROCESS_CONTROL_TIMEOUT=soon "$IMAGE" php-fpm -tt 2>&
 grep -q "invalid PHP_FPM_PROCESS_CONTROL_TIMEOUT" <<<"$out" || fail "PHP_FPM_PROCESS_CONTROL_TIMEOUT=soon refused for the wrong reason: $out"
 echo "ok: a malformed PHP_FPM_PROCESS_CONTROL_TIMEOUT is refused by name"
 
+# `docker run <image> -d ...` stays in the foreground, like -F.
+gs_cleanup
+trap gs_cleanup EXIT
+drun -d --name "$gs" "$IMAGE" -d memory_limit=99M >/dev/null
+sleep 2
+[ "$(docker inspect --format '{{.State.Running}}' "$gs")" = true ] \
+  || fail "'docker run <image> -d ...' exited: $(docker logs "$gs" 2>&1)"
+gs_cleanup
+trap - EXIT
+echo "ok: 'docker run <image> <option>' keeps php-fpm in the foreground"
 fi
 echo "ENTRYPOINT TESTS PASSED"

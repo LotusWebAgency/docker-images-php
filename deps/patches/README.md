@@ -63,6 +63,15 @@ the same change with that version's line numbers; the version-independent fields
 | `010-dom-iterators-libxml2-const-scanner` | ext/dom passes a non-const xmlHashScanner callback, which clang 16+ rejects against libxml2 2.9.8 or later. | [`a820aab9da`](https://github.com/php/php-src/commit/a820aab9da) | never: merged in PHP-7.1 (7.1.21); 7.0 is EOL and will not get it | 7.0 leaves the matrix |
 | `020-intl-msgformat-adapter-php-prefix` | ext/intl MessageFormatAdapter methods collide with ICU's own symbols under the static ICU link (multiple definition at the final link). | [`5240f8391f`](https://github.com/php/php-src/commit/5240f8391f) | never: merged in PHP-7.4 (7.4.14, bug #80425); 7.0-7.3 are EOL and will not get it | ICU is built shared for these versions, or the version leaves the matrix |
 | `040-zip-mkstemp-include-unistd` | The bundled libzip mkstemp.c calls getpid() without `<unistd.h>`, which clang 16+ rejects. | [`613ee726a8`](https://github.com/php/php-src/commit/613ee726a8) | never: merged in PHP-7.2 (7.2.0); 7.0 and 7.1 are EOL and will not get it | the version leaves the matrix, or zip leaves php/ext.json for it |
+| `050-cve-2026-109618-109619-request-state` | CVE-2026-109618 and CVE-2026-109619 (critical, CISA KEV): remote code execution through memory left inconsistent or stale after a fatal error. | own | never: no php-src backport exists for 7.0; 7.0 is EOL | 7.0 leaves the matrix |
+| `060-cve-2019-11043-fpm-path-info` | CVE-2019-11043 (critical, CISA KEV): PHP-FPM: buffer underflow on an empty PATH_INFO allows remote code execution behind some nginx configurations. | own | never: fixed in PHP 7.1.33; 7.0 is EOL | 7.0 leaves the matrix |
+| `070-cve-2022-31631-pdo-sqlite-quote` | CVE-2022-31631 (critical): PDO::quote() on SQLite can return an unquoted string for an oversized input (SQL injection). | own | never: no php-src release for 7.0; 7.0 is EOL | 7.0 leaves the matrix |
+| `080-cve-2023-3824-phar-dir-read` | CVE-2023-3824 (critical): buffer overflow and overread when reading a PHAR directory entry. | own | never: no php-src release for 7.0; 7.0 is EOL | 7.0 leaves the matrix |
+| `090-cve-2026-6722-soap-apache-map-uaf` | CVE-2026-6722 (high): use-after-free in the SOAP apache:Map decoder, exploitable for remote code execution. | own | never: no php-src release for 7.0; 7.0 is EOL | 7.0 leaves the matrix |
+| `100-cve-2026-91765-soap-recursion` | CVE-2026-91765 (high): unbounded recursion while the SOAP server cleans up an XML tree. | own | never: no php-src release for 7.0; 7.0 is EOL | 7.0 leaves the matrix |
+| `110-cve-2026-129289-fpm-unread-body` | CVE-2026-129289 (critical): PHP-FPM request smuggling through an unread HTTP request body. | own | never: no php-src release for 7.0; 7.0 is EOL | 7.0 leaves the matrix |
+| `120-cve-2026-129291-fpm-epoll-uaf` | CVE-2026-129291 (high): use-after-free in the PHP-FPM epoll event loop allows local privilege escalation. | own | never: no php-src release for 7.0; 7.0 is EOL | 7.0 leaves the matrix |
+| `130-cve-2026-129496-timezone-cache-uaf` | CVE-2026-129496 (critical): use-after-free of the timezone cache, exploitable for remote code execution. | own | never: no php-src release for 7.0; 7.0 is EOL | 7.0 leaves the matrix |
 
 ### PHP 7.1
 
@@ -70,30 +79,76 @@ the same change with that version's line numbers; the version-independent fields
 |---|---|---|---|---|
 | `020-intl-msgformat-adapter-php-prefix` | ext/intl MessageFormatAdapter methods collide with ICU's own symbols under the static ICU link (multiple definition at the final link). | [`5240f8391f`](https://github.com/php/php-src/commit/5240f8391f) | never: merged in PHP-7.4 (7.4.14, bug #80425); 7.0-7.3 are EOL and will not get it | ICU is built shared for these versions, or the version leaves the matrix |
 | `040-zip-mkstemp-include-unistd` | The bundled libzip mkstemp.c calls getpid() without `<unistd.h>`, which clang 16+ rejects. | [`613ee726a8`](https://github.com/php/php-src/commit/613ee726a8) | never: merged in PHP-7.2 (7.2.0); 7.0 and 7.1 are EOL and will not get it | the version leaves the matrix, or zip leaves php/ext.json for it |
+| `050-cve-2026-109618-109619-request-state` | CVE-2026-109618 and CVE-2026-109619 (critical, CISA KEV): remote code execution through memory left inconsistent or stale after a fatal error. | own | never: no php-src backport exists for 7.1; 7.1 is EOL | 7.1 leaves the matrix |
+| `060-cve-2022-31631-pdo-sqlite-quote` | CVE-2022-31631 (critical): PDO::quote() on SQLite can return an unquoted string for an oversized input (SQL injection). | own | never: no php-src release for 7.1; 7.1 is EOL | 7.1 leaves the matrix |
+| `070-cve-2023-3824-phar-dir-read` | CVE-2023-3824 (critical): buffer overflow and overread when reading a PHAR directory entry. | own | never: no php-src release for 7.1; 7.1 is EOL | 7.1 leaves the matrix |
+| `080-cve-2026-6722-soap-apache-map-uaf` | CVE-2026-6722 (high): use-after-free in the SOAP apache:Map decoder, exploitable for remote code execution. | own | never: no php-src release for 7.1; 7.1 is EOL | 7.1 leaves the matrix |
+| `090-cve-2026-91765-soap-recursion` | CVE-2026-91765 (high): unbounded recursion while the SOAP server cleans up an XML tree. | own | never: no php-src release for 7.1; 7.1 is EOL | 7.1 leaves the matrix |
+| `100-cve-2026-129289-fpm-unread-body` | CVE-2026-129289 (critical): PHP-FPM request smuggling through an unread HTTP request body. | own | never: no php-src release for 7.1; 7.1 is EOL | 7.1 leaves the matrix |
+| `110-cve-2026-129291-fpm-epoll-uaf` | CVE-2026-129291 (high): use-after-free in the PHP-FPM epoll event loop allows local privilege escalation. | own | never: no php-src release for 7.1; 7.1 is EOL | 7.1 leaves the matrix |
+| `120-cve-2026-129496-timezone-cache-uaf` | CVE-2026-129496 (critical): use-after-free of the timezone cache, exploitable for remote code execution. | own | never: no php-src release for 7.1; 7.1 is EOL | 7.1 leaves the matrix |
 
 ### PHP 7.2
 
 | Patch | Fixes | Origin | Upstream | Drop when |
 |---|---|---|---|---|
 | `020-intl-msgformat-adapter-php-prefix` | ext/intl MessageFormatAdapter methods collide with ICU's own symbols under the static ICU link (multiple definition at the final link). | [`5240f8391f`](https://github.com/php/php-src/commit/5240f8391f) | never: merged in PHP-7.4 (7.4.14, bug #80425); 7.0-7.3 are EOL and will not get it | ICU is built shared for these versions, or the version leaves the matrix |
+| `050-cve-2026-109618-109619-request-state` | CVE-2026-109618 and CVE-2026-109619 (critical, CISA KEV): remote code execution through memory left inconsistent or stale after a fatal error. | own | never: no php-src backport exists for 7.2; 7.2 is EOL | 7.2 leaves the matrix |
+| `060-cve-2022-31631-pdo-sqlite-quote` | CVE-2022-31631 (critical): PDO::quote() on SQLite can return an unquoted string for an oversized input (SQL injection). | own | never: no php-src release for 7.2; 7.2 is EOL | 7.2 leaves the matrix |
+| `070-cve-2023-0568-path-resolution-overrun` | CVE-2023-0568 (high): one-byte overrun when core path resolution appends a slash to a maximum-length path. | own | never: no php-src release for 7.2; 7.2 is EOL | 7.2 leaves the matrix |
+| `080-cve-2023-3824-phar-dir-read` | CVE-2023-3824 (critical): buffer overflow and overread when reading a PHAR directory entry. | own | never: no php-src release for 7.2; 7.2 is EOL | 7.2 leaves the matrix |
+| `090-cve-2026-6722-soap-apache-map-uaf` | CVE-2026-6722 (high): use-after-free in the SOAP apache:Map decoder, exploitable for remote code execution. | own | never: no php-src release for 7.2; 7.2 is EOL | 7.2 leaves the matrix |
+| `100-cve-2026-91765-soap-recursion` | CVE-2026-91765 (high): unbounded recursion while the SOAP server cleans up an XML tree. | own | never: no php-src release for 7.2; 7.2 is EOL | 7.2 leaves the matrix |
+| `110-cve-2026-129289-fpm-unread-body` | CVE-2026-129289 (critical): PHP-FPM request smuggling through an unread HTTP request body. | own | never: no php-src release for 7.2; 7.2 is EOL | 7.2 leaves the matrix |
+| `120-cve-2026-129291-fpm-epoll-uaf` | CVE-2026-129291 (high): use-after-free in the PHP-FPM epoll event loop allows local privilege escalation. | own | never: no php-src release for 7.2; 7.2 is EOL | 7.2 leaves the matrix |
+| `130-cve-2026-129496-timezone-cache-uaf` | CVE-2026-129496 (critical): use-after-free of the timezone cache, exploitable for remote code execution. | own | never: no php-src release for 7.2; 7.2 is EOL | 7.2 leaves the matrix |
 
 ### PHP 7.3
 
 | Patch | Fixes | Origin | Upstream | Drop when |
 |---|---|---|---|---|
 | `020-intl-msgformat-adapter-php-prefix` | ext/intl MessageFormatAdapter methods collide with ICU's own symbols under the static ICU link (multiple definition at the final link). | [`5240f8391f`](https://github.com/php/php-src/commit/5240f8391f) | never: merged in PHP-7.4 (7.4.14, bug #80425); 7.0-7.3 are EOL and will not get it | ICU is built shared for these versions, or the version leaves the matrix |
+| `050-cve-2026-109618-109619-request-state` | CVE-2026-109618 and CVE-2026-109619 (critical, CISA KEV): remote code execution through memory left inconsistent or stale after a fatal error. | own | never: no php-src backport exists for 7.3; 7.3 is EOL | 7.3 leaves the matrix |
+| `060-cve-2022-31631-pdo-sqlite-quote` | CVE-2022-31631 (critical): PDO::quote() on SQLite can return an unquoted string for an oversized input (SQL injection). | own | never: no php-src release for 7.3; 7.3 is EOL | 7.3 leaves the matrix |
+| `070-cve-2023-0568-path-resolution-overrun` | CVE-2023-0568 (high): one-byte overrun when core path resolution appends a slash to a maximum-length path. | own | never: no php-src release for 7.3; 7.3 is EOL | 7.3 leaves the matrix |
+| `080-cve-2023-3824-phar-dir-read` | CVE-2023-3824 (critical): buffer overflow and overread when reading a PHAR directory entry. | own | never: no php-src release for 7.3; 7.3 is EOL | 7.3 leaves the matrix |
+| `090-cve-2026-6722-soap-apache-map-uaf` | CVE-2026-6722 (high): use-after-free in the SOAP apache:Map decoder, exploitable for remote code execution. | own | never: no php-src release for 7.3; 7.3 is EOL | 7.3 leaves the matrix |
+| `100-cve-2026-91765-soap-recursion` | CVE-2026-91765 (high): unbounded recursion while the SOAP server cleans up an XML tree. | own | never: no php-src release for 7.3; 7.3 is EOL | 7.3 leaves the matrix |
+| `110-cve-2026-129289-fpm-unread-body` | CVE-2026-129289 (critical): PHP-FPM request smuggling through an unread HTTP request body. | own | never: no php-src release for 7.3; 7.3 is EOL | 7.3 leaves the matrix |
+| `120-cve-2026-129291-fpm-epoll-uaf` | CVE-2026-129291 (high): use-after-free in the PHP-FPM epoll event loop allows local privilege escalation. | own | never: no php-src release for 7.3; 7.3 is EOL | 7.3 leaves the matrix |
+| `130-cve-2026-129496-timezone-cache-uaf` | CVE-2026-129496 (critical): use-after-free of the timezone cache, exploitable for remote code execution. | own | never: no php-src release for 7.3; 7.3 is EOL | 7.3 leaves the matrix |
 
 ### PHP 7.4
 
 | Patch | Fixes | Origin | Upstream | Drop when |
 |---|---|---|---|---|
 | `010-curl-openssl3-not-old` | ext/curl's old-OpenSSL probe takes the old branch on OpenSSL 4 and links the vendored 1.1.1w beside the system libssl, so HTTPS curl_exec() segfaults. | own | never: both branches are EOL; php-src removed the probe in 8.4 | the version leaves the matrix |
+| `050-cve-2026-109618-109619-request-state` | CVE-2026-109618 and CVE-2026-109619 (critical, CISA KEV): remote code execution through memory left inconsistent or stale after a fatal error. | [`712e60f9ed`](https://github.com/php/php-src/commit/712e60f9ed) | never: on php-src branch PHP-7.4-CVE-2026-109618-109619, which gets no release; 7.4 is EOL | 7.4 leaves the matrix |
+| `060-cve-2022-31631-pdo-sqlite-quote` | CVE-2022-31631 (critical): PDO::quote() on SQLite can return an unquoted string for an oversized input (SQL injection). | own | never: no php-src release for 7.4; 7.4 is EOL | 7.4 leaves the matrix |
+| `065-cve-2023-0568-path-resolution-overrun` | CVE-2023-0568 (high): one-byte overrun when core path resolution appends a slash to a maximum-length path. | own | never: no php-src release for 7.4; 7.4 is EOL | 7.4 leaves the matrix |
+| `070-cve-2023-3823-libxml-external-entities` | CVE-2023-3823 (high): libxml global state can let XML parsing load external entities without being asked to. | own | never: no php-src release for 7.4; 7.4 is EOL | 7.4 leaves the matrix |
+| `075-cve-2023-3824-phar-dir-read` | CVE-2023-3824 (critical): buffer overflow and overread when reading a PHAR directory entry. | own | never: no php-src release for 7.4; 7.4 is EOL | 7.4 leaves the matrix |
+| `080-cve-2024-8929-mysqlnd-heap-overread` | CVE-2024-8929 (high): mysqlnd can leak heap memory when talking to a hostile MySQL server. | own | never: no php-src release for 7.4; 7.4 is EOL | 7.4 leaves the matrix |
+| `085-cve-2026-6722-soap-apache-map-uaf` | CVE-2026-6722 (high): use-after-free in the SOAP apache:Map decoder, exploitable for remote code execution. | own | never: no php-src release for 7.4; 7.4 is EOL | 7.4 leaves the matrix |
+| `090-cve-2026-91765-soap-recursion` | CVE-2026-91765 (high): unbounded recursion while the SOAP server cleans up an XML tree. | own | never: no php-src release for 7.4; 7.4 is EOL | 7.4 leaves the matrix |
+| `095-cve-2026-129289-fpm-unread-body` | CVE-2026-129289 (critical): PHP-FPM request smuggling through an unread HTTP request body. | own | never: no php-src release for 7.4; 7.4 is EOL | 7.4 leaves the matrix |
+| `100-cve-2026-129291-fpm-epoll-uaf` | CVE-2026-129291 (high): use-after-free in the PHP-FPM epoll event loop allows local privilege escalation. | own | never: no php-src release for 7.4; 7.4 is EOL | 7.4 leaves the matrix |
+| `105-cve-2026-129496-timezone-cache-uaf` | CVE-2026-129496 (critical): use-after-free of the timezone cache, exploitable for remote code execution. | own | never: no php-src release for 7.4; 7.4 is EOL | 7.4 leaves the matrix |
+| `110-cve-2026-151070-mysqlnd-gb18030` | CVE-2026-151070 (critical): string escaping bypass with the gb18030 charset (SQL injection). | own | never: no php-src release for 7.4; 7.4 is EOL | 7.4 leaves the matrix |
 
 ### PHP 8.0
 
 | Patch | Fixes | Origin | Upstream | Drop when |
 |---|---|---|---|---|
 | `010-curl-openssl3-not-old` | ext/curl's old-OpenSSL probe takes the old branch on OpenSSL 4 and links the vendored 1.1.1w beside the system libssl, so HTTPS curl_exec() segfaults. | own | never: both branches are EOL; php-src removed the probe in 8.4 | the version leaves the matrix |
+| `050-cve-2026-109618-109619-request-state` | CVE-2026-109618 and CVE-2026-109619 (critical, CISA KEV): remote code execution through memory left inconsistent or stale after a fatal error. | [`82f8f31b16`](https://github.com/php/php-src/commit/82f8f31b16) | never: on php-src branch PHP-8.0-CVE-2026-109618-109619, which gets no release; 8.0 is EOL | 8.0 leaves the matrix |
+| `060-cve-2026-6722-soap-apache-map-uaf` | CVE-2026-6722 (high): use-after-free in the SOAP apache:Map decoder, exploitable for remote code execution. | own | never: no php-src release for 8.0; 8.0 is EOL | 8.0 leaves the matrix |
+| `070-cve-2026-91765-soap-recursion` | CVE-2026-91765 (high): unbounded recursion while the SOAP server cleans up an XML tree. | own | never: no php-src release for 8.0; 8.0 is EOL | 8.0 leaves the matrix |
+| `080-cve-2026-126714-session-partial-write` | CVE-2026-126714 (critical): a partially overwritten session file can lead to remote code execution. | own | never: no php-src release for 8.0; 8.0 is EOL | 8.0 leaves the matrix |
+| `090-cve-2026-129289-fpm-unread-body` | CVE-2026-129289 (critical): PHP-FPM request smuggling through an unread HTTP request body. | own | never: no php-src release for 8.0; 8.0 is EOL | 8.0 leaves the matrix |
+| `100-cve-2026-129291-fpm-epoll-uaf` | CVE-2026-129291 (high): use-after-free in the PHP-FPM epoll event loop allows local privilege escalation. | own | never: no php-src release for 8.0; 8.0 is EOL | 8.0 leaves the matrix |
+| `110-cve-2026-129496-timezone-cache-uaf` | CVE-2026-129496 (critical): use-after-free of the timezone cache, exploitable for remote code execution. | own | never: no php-src release for 8.0; 8.0 is EOL | 8.0 leaves the matrix |
+| `120-cve-2026-151070-mysqlnd-gb18030` | CVE-2026-151070 (critical): string escaping bypass with the gb18030 charset (SQL injection). | own | never: no php-src release for 8.0; 8.0 is EOL | 8.0 leaves the matrix |
 
 ### PHP 8.1
 
@@ -102,6 +157,22 @@ the same change with that version's line numbers; the version-independent fields
 | `010-openssl-ssl-ctx-options-uint64` | php_openssl_setup_crypto() keeps the SSL_CTX options in an int, sign-extending SSL_OP_ALL; with OpenSSL 4 every TLS client stream sends an ECH GREASE extension and the handshake aborts under the FIPS provider. | [php-src#24304](https://github.com/php/php-src/pull/24304), [`d27328ca66`](https://github.com/php/php-src/commit/d27328ca66) | open: php-src PR #24304 (base PHP-8.4) is not merged; Wolfi carries the same change | a release of this version carries the fix, or the version stops building against OpenSSL 4 |
 | `020-openssl4-opaque-asn1` | ext/openssl reads ASN1_STRING members and ERR_NUM_ERRORS, which OpenSSL 4 made opaque or stopped exporting, so it does not compile against the system OpenSSL 4. | own | never: PHP-8.2 and later use the accessors; 8.1 is EOL and will not get the change | 8.1 leaves the matrix |
 | `030-jit-blacklist-root-trace-over-limit` | With the tracing JIT, a request spins at full CPU once opcache.jit_max_root_traces root traces exist, because an invalidating side exit re-enters the same trace. | [`350af549a0`](https://github.com/php/php-src/commit/350af549a0) | never: merged in PHP-8.2 (8.2.21, GH-14475); 8.1 is EOL and will not get it | 8.1 leaves the matrix |
+| `050-cve-2026-109618-109619-request-state` | CVE-2026-109618 and CVE-2026-109619 (critical, CISA KEV): remote code execution through memory left inconsistent or stale after a fatal error. | [`1d7dec178a`](https://github.com/php/php-src/commit/1d7dec178a) | never: on php-src branch PHP-8.1-CVE-2026-109618-109619, which gets no release; 8.1 is EOL | 8.1 leaves the matrix |
+| `060-cve-2024-8928-upload-temp-files` | CVE-2024-8928 (high): aborted requests leave upload temporary files behind and can fill the disk. | own | never: no php-src release for 8.1; 8.1 is EOL | 8.1 leaves the matrix |
+| `065-cve-2026-6722-soap-apache-map-uaf` | CVE-2026-6722 (high): use-after-free in the SOAP apache:Map decoder, exploitable for remote code execution. | own | never: no php-src release for 8.1; 8.1 is EOL | 8.1 leaves the matrix |
+| `070-cve-2026-17543-pgsql-escape-breakout` | CVE-2026-17543 (high): SQL injection in ext/pgsql through a backslash that breaks out of an escaped literal. | own | never: no php-src release for 8.1; 8.1 is EOL | 8.1 leaves the matrix |
+| `075-cve-2026-91765-soap-recursion` | CVE-2026-91765 (high): unbounded recursion while the SOAP server cleans up an XML tree. | own | never: no php-src release for 8.1; 8.1 is EOL | 8.1 leaves the matrix |
+| `080-cve-2026-126714-session-partial-write` | CVE-2026-126714 (critical): a partially overwritten session file can lead to remote code execution. | own | never: no php-src release for 8.1; 8.1 is EOL | 8.1 leaves the matrix |
+| `085-cve-2026-127960-http-folded-headers` | CVE-2026-127960 (high): folded HTTP response headers cause a denial of service in the http stream wrapper. | own | never: no php-src release for 8.1; 8.1 is EOL | 8.1 leaves the matrix |
+| `090-cve-2026-128064-mixed-case-tls-url` | CVE-2026-128064 (high): mixed-case https and ftps URLs can send data without TLS. | own | never: no php-src release for 8.1; 8.1 is EOL | 8.1 leaves the matrix |
+| `095-cve-2026-128090-phar-signature-downgrade` | CVE-2026-128090 (high): PHAR OpenSSL signature verification can be bypassed by an algorithm downgrade. | own | never: no php-src release for 8.1; 8.1 is EOL | 8.1 leaves the matrix |
+| `100-cve-2026-128988-shell-escaping-charsets` | CVE-2026-128988 (critical): escapeshellarg() and escapeshellcmd() can be bypassed with legacy charsets (command injection). | own | never: no php-src release for 8.1; 8.1 is EOL | 8.1 leaves the matrix |
+| `105-cve-2026-129289-fpm-unread-body` | CVE-2026-129289 (critical): PHP-FPM request smuggling through an unread HTTP request body. | own | never: no php-src release for 8.1; 8.1 is EOL | 8.1 leaves the matrix |
+| `110-cve-2026-129291-fpm-epoll-uaf` | CVE-2026-129291 (high): use-after-free in the PHP-FPM epoll event loop allows local privilege escalation. | own | never: no php-src release for 8.1; 8.1 is EOL | 8.1 leaves the matrix |
+| `115-cve-2026-129481-session-shutdown-uaf` | CVE-2026-129481 (critical): use-after-free after an interrupted session shutdown. | own | never: no php-src release for 8.1; 8.1 is EOL | 8.1 leaves the matrix |
+| `120-cve-2026-129496-timezone-cache-uaf` | CVE-2026-129496 (critical): use-after-free of the timezone cache, exploitable for remote code execution. | own | never: no php-src release for 8.1; 8.1 is EOL | 8.1 leaves the matrix |
+| `125-cve-2026-150691-jit-interrupted-compile` | CVE-2026-150691 (critical): JIT memory corruption after a process is terminated during a compilation. | own | never: no php-src release for 8.1; 8.1 is EOL | 8.1 leaves the matrix |
+| `130-cve-2026-151070-mysqlnd-gb18030` | CVE-2026-151070 (critical): string escaping bypass with the gb18030 charset (SQL injection). | own | never: no php-src release for 8.1; 8.1 is EOL | 8.1 leaves the matrix |
 
 ### PHP 8.2
 
@@ -232,6 +303,8 @@ together:
   differ only in hunk line numbers and the `Source:` line.
 - `php-8.5/020-` and `php-8.6/010-arm64-interpreter-noinline.patch` differ only in hunk line numbers.
 
+- Many `cve-` patches are the same change in several versions and differ in hunk line numbers only.
+
 Diff timestamps are stripped from every patch header so that identical changes are identical bytes.
 Check with `sha256sum deps/patches/*/*.patch`.
 
@@ -243,8 +316,11 @@ Check with `sha256sum deps/patches/*/*.patch`.
 3. Verify it applies to that exact release with zero fuzz and zero offset:
    `patch -p1 --dry-run --fuzz=0`.
 4. `python3 ci/patches.py write`.
-5. If a version needs more than three or four patches, stop. That version does not belong in the
-   matrix.
+5. Outside security fixes: if a version needs more than three or four patches to build and run, stop.
+   That version does not belong in the matrix.
+6. A security backport (`NNN-cve-<year>-<number>-<name>.patch`, from 050) carries code only, no
+   tests. It goes into every end-of-life version it applies to; record the ones left open in the
+   README's "Older PHP versions".
 
 ## Bumping a pin
 

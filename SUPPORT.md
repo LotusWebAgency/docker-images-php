@@ -66,8 +66,8 @@ two builds of one tag. Pin the digest to keep the exact set you tested.
 | Trigger | What happens |
 |---|---|
 | Push to `develop` | Every target is built on both architectures, smoke-tested and Trivy-gated. Nothing reaches Docker Hub. Tested images go to the GHCR `php/dev` package. A push that leaves the build inputs unchanged reuses the previous green run's images (at most five days old) and only re-tests them; `rebuild` on a manual run forces a build. |
-| Merge to `main` | Full build, smoke tests, Trivy gate, sign, attest, publish. |
-| Weekly cron | The same pipeline with no source change, to pick up base-image and package updates. |
+| Merge to `main` | When the merge [qualifies](README.md#releases), the tested `develop` images are copied, rescanned, signed, attested and published. Otherwise a full build, smoke tests, Trivy gate, sign, attest, publish. |
+| Weekly cron | A full build with no source change, to pick up base-image and package updates. |
 | Fixable CRITICAL or HIGH CVE in a package Trivy sees | The build fails and nothing is published until it is fixed or accepted in `vex/php.openvex.json` with a review date. |
 | PHP version bump | A commit to `matrix.json` (and the regenerated `matrix.gen.hcl`), reviewed like any other change. |
 

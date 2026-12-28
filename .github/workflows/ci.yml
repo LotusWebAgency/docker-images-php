@@ -95,7 +95,7 @@
 # tool fetched outside an action, is pinned by version and sha256 in
 # ci/install-regctl.sh, and the BuildKit image by digest (env below).
 #
-# PGO corpus: each of the 7 tiers (scripts/pgo_tiers.py) is architecture-specific
+# PGO corpus: each of the 8 tiers (scripts/pgo_tiers.py) is architecture-specific
 # (php/pgo/Dockerfile.corpus installs mariadb and inherits the whole cli-builder
 # toolchain), so `corpus` builds each {tier, arch} natively and `corpus-merge`
 # assembles the two per-arch images into one multi-platform index per tier. It is
@@ -1409,7 +1409,7 @@ jobs:
           fi
 
   # ------------------------------------------------------------ corpus-matrix
-  # The 7 corpus tiers (scripts/pgo_tiers.py list) as a matrix for the corpus and
+  # The 8 corpus tiers (scripts/pgo_tiers.py list) as a matrix for the corpus and
   # corpus-merge jobs, from the same source every other corpus-aware script reads.
   corpus-matrix:
     if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
@@ -1433,15 +1433,15 @@ jobs:
           echo "tiers=$tiers" >> "$GITHUB_OUTPUT"
 
   # ------------------------------------------------------------------ corpus
-  # One PGO corpus image per {tier, arch} (7 tiers x 2 arches = 14 legs), rebuilt
+  # One PGO corpus image per {tier, arch} (8 tiers x 2 arches = 16 legs), rebuilt
   # only when a tier's inputs change and published to GHCR under a per-arch,
   # hash-suffixed tag. corpus-merge assembles the two arches of each tier into one
   # multi-platform index. Runs before `images`, since every php target mounts its
   # tier's corpus. Runs on develop as well as main: the corpus is a GHCR image,
   # and develop's images entries mount it by its hash-pinned ref like main's do.
   #
-  # One job per tier and arch rather than one job building all 7 tiers in a row:
-  # that would be 7 bootstrap PHP compiles plus 7 application corpus builds on a
+  # One job per tier and arch rather than one job building all 8 tiers in a row:
+  # that would be 8 bootstrap PHP compiles plus 8 application corpus builds on a
   # single runner, past any sensible timeout whenever a shared input changes.
   corpus:
     needs: [plan, corpus-matrix, release-source]

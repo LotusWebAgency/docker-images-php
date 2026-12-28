@@ -68,9 +68,9 @@ target "_common" {
     "org.opencontainers.image.base.name"      = regex_replace(split("@", BASE_IMAGE)[0], ":[^:/]*$", "")
     "org.opencontainers.image.base.digest"    = try(split("@", BASE_IMAGE)[1], "")
   }
-  # A list, not two --set flags: a second `--set '*.attest=...'` replaces the
-  # first and would drop the SBOM. Push only: the docker exporter a local build
-  # uses does not always carry attestations.
+  # A `--set '*.attest=...'` replaces the entry of its own type and keeps the
+  # other. Push only: the docker exporter a local build uses does not always
+  # carry attestations.
   attest = PUSH ? ["type=sbom", "type=provenance,mode=max"] : []
 }
 

@@ -688,7 +688,9 @@ ENV PHP_EXT_ENABLE=myext
 when text follows it (a comment, or 8 bytes of printable ASCII), because compressed media contains
 those three bytes by chance. Limits: bare `<?` (`short_open_tag` is on) is not matched, a `<?=` past
 4096 bytes followed by binary bytes passes, and a valid zip, gzip, bzip2 or xz file is not looked
-into. It catches ordinary webshells; keep upload directories non-executable.
+into. It catches ordinary webshells; keep upload directories non-executable. Legitimate uploads that
+contain `<?php`, such as an article saved as a text file or an uncompressed SQL dump, are rejected
+too while Snuffleupagus is on; upload them compressed (zip, gzip, bzip2, xz).
 
 **ImageMagick policy.** Every image ships `/opt/imagemagick/etc/ImageMagick-7/policy.xml` (source:
 `conf/imagemagick-policy.xml`, derived from upstream's `policy-secure` and `policy-websafe`

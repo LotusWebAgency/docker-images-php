@@ -1849,7 +1849,7 @@ gs_request() {
     -e SCRIPT_FILENAME=/tmp/busy.php -e SCRIPT_NAME=/busy.php -e "QUERY_STRING=$1" \
     "$IMAGE" php-fcgi -t 60 127.0.0.1:9000 >/dev/null
   for _ in $(seq 1 100); do
-    docker exec "$gs" test -f /tmp/busy-started && return 0
+    docker exec "$gs" sh -c '[ -f /tmp/busy-started ]' && return 0
     sleep 0.1
   done
   fail "graceful stop: the request never started: $(docker logs "$gsc" 2>&1)"

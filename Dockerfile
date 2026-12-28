@@ -554,6 +554,17 @@ RUN set -eu; \
       ! grep -q '^session\.sid_' /ini/*.ini; \
     fi
 
+# The flavors' 10-php.ini sources. PHP 8.4 deprecated session.sid_* (a non-default
+# value is a startup deprecation), so those two settings are left out from there on.
+COPY conf/php-fpm.ini conf/php-cli.ini conf/php-builder.ini /ini/
+RUN set -eu; \
+    case "$PHP_VERSION" in \
+      7.*|8.[0-3]) ;; \
+      *) \
+        sed -i '/^session\.sid_\(length\|bits_per_character\)[[:space:]]*=/d' /ini/*.ini; \
+        ! grep -q '^session\.sid_' /ini/*.ini ;; \
+    esac
+
 # Snuffleupagus rulesets: present in every flavor but inert until
 # PHP_SNUFFLEUPAGUS names one. The module is a dormant shared .so and no baked ini
 # references it.

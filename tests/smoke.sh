@@ -1767,6 +1767,11 @@ for b in mariadbd mysqld mariadb-install-db mysql_install_db; do
 done
 echo "ok: mariadb-server binaries (mariadbd, mysqld, mariadb-install-db, mysql_install_db) absent from the runtime image"
 
+# No image setting may raise a startup warning or deprecation, on any version.
+startup=$(drun --rm --entrypoint php "$IMAGE" -d error_reporting=E_ALL -d display_startup_errors=1 -d display_errors=1 -r 'echo "ok";' 2>&1)
+[ "$startup" = ok ] || { echo "FAIL: php $EXPECT does not start silently with E_ALL: $startup"; exit 1; }
+echo "ok: php starts without warnings or deprecations under E_ALL"
+
 # sp-upload-check reads the whole upload, 1 MiB at a time after the first 4096 bytes:
 # both open tags far into a file and across a read boundary are rejected, and a
 # `<?=` that compressed data produces by chance is not.

@@ -607,6 +607,9 @@ ENV PHP_EXT_ENABLE=myext
   client for its files on any version) and `fatal_error_backtraces = Off` (a PHP 8.5 directive that older
   versions ignore). cli-builder keeps assertions on for test suites. Override any of them with a drop-in
   `99-*.ini`.
+- Session ids are 48 characters of 6 bits on 7.1-8.3 (7.0 has no such setting). 8.4 and later use
+  PHP's default of 32 characters of 4 bits, because they deprecate both `session.sid_*` settings.
+
 **Upload check.** Under Snuffleupagus, `sp-upload-check` rejects an upload containing `<?php` or
 `<?=`, scanning the whole file (under 0.3 s for 100 MB). Past the first 4096 bytes `<?=` counts only
 when text follows it (a comment, or 8 bytes of printable ASCII), because compressed media contains

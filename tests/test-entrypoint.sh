@@ -1779,4 +1779,10 @@ err=$(drun --rm -v "$mm_dir/dir":/usr/local/etc/php/php-major-minor:ro "$IMAGE" 
 rm -rf "$mm_dir"
 grep -qi "read error" <<<"$err" && fail "$FLAVOR: a directory at php-major-minor made the entrypoint print a read error: $err"
 echo "ok: $FLAVOR -- a directory at php-major-minor is skipped without a read error"
+# 7.0 has no such directive (ini_get returns false).
+case "$PHP_MM" in 7.0) want_sid= ;; 7.*|8.[0-3]) want_sid=48 ;; *) want_sid=32 ;; esac
+got=$(drun --rm "$IMAGE" php -r 'echo ini_get("session.sid_length");')
+[ "$got" = "$want_sid" ] || fail "$FLAVOR: session.sid_length is '$got' on PHP $PHP_MM, expected $want_sid"
+echo "ok: $FLAVOR -- session.sid_length is '${got}' on PHP $PHP_MM"
+
 echo "ENTRYPOINT TESTS PASSED"

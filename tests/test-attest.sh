@@ -69,7 +69,7 @@ export AWAIT_DELAYS="0 1"
 
 # Digest-pinned and pulled anonymously from mirrors, never from Docker Hub with
 # anyone's credentials. BUILDKIT_IMAGE is ci.yml's env when CI runs this.
-REGISTRY_IMAGE="mirror.gcr.io/library/registry:3.1.4@sha256:5899cc96578f6bebce9d7cf8a910ced5f15b42ca5914544d2552ba8e89cfb92a"
+REGISTRY_IMAGE="mirror.gcr.io/library/registry:3.1.5@sha256:b16f50434f3fc0f545c4b340b166b0d80f229c027859729bff1407396d006586"
 ZOT_IMAGE="ghcr.io/project-zot/zot-minimal:v2.1.24@sha256:a28ce4b659c680e367de58595122805028b6d73b5487fb48c7219b46f6a82430"
 HTPASSWD_IMAGE="mirror.gcr.io/library/httpd:2.4.72-alpine@sha256:5f1037c652aeef1cba075073b478cccb3427c3926acf939f838f3eba33425b34"
 BUILDKIT_IMAGE="${BUILDKIT_IMAGE:-docker.io/moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c}"

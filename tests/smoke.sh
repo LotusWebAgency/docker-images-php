@@ -667,7 +667,7 @@ extra=$(comm -13 <(echo "$expected_disk_exts") <(echo "$disk_exts"))
 echo "ok: extension_dir has no unexplained .so files"
 
 if [ "$EXPECT" = "8.6" ]; then
-  startup=$(drun --rm "$IMAGE" php -d error_reporting=E_ALL -d display_startup_errors=1 -d display_errors=1 -r 'echo "ok";' 2>&1)
+  startup=$(drun --rm --entrypoint php "$IMAGE" -d error_reporting=E_ALL -d display_startup_errors=1 -d display_errors=1 -r 'echo "ok";' 2>&1)
   [ "$startup" = ok ] || { echo "FAIL: php $EXPECT does not start silently with E_ALL: $startup"; exit 1; }
   echo "ok: php starts without warnings or deprecations"
 fi

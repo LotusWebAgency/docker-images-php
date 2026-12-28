@@ -265,7 +265,7 @@ every tag unless the row says otherwise.
 | Configuration | `PHP_*` environment variables, applied at start. Drop-in ini files go in `/usr/local/etc/php/conf.d/` and must sort after `10-php.ini`. |
 | Extensions | 53 compiled in; 19 shared, loaded with `PHP_EXT_ENABLE`. List: `php -m`. |
 | Snuffleupagus | Off by default. `PHP_SNUFFLEUPAGUS=<ruleset>`; rulesets in `/usr/local/etc/php/snuffleupagus/`. PHP 7.2+. |
-| `docker exec` | `docker exec <c> docker-php-entrypoint php ...` sees the env-driven ini; plain `docker exec <c> php ...` does not. |
+| `docker exec` | `docker exec <c> php ...` reads the env-driven ini from `conf.d`. On a read-only rootfs use `docker exec <c> docker-php-entrypoint php ...`. |
 | Package manager | `apk` (Wolfi), except in `fpm-slim` and `cli-slim`, which have none. No apt, `pecl` or `docker-php-ext-install`. |
 | Pinning | Tags move with patch releases and weekly rebuilds. Pin `@sha256:...` for reproducible deploys. |
 
@@ -383,8 +383,10 @@ lowercase letters, digits, underscore, comma and space is refused too.
 The check covers the command the entrypoint hands off to. `php -n`, `-c` or `-d disable_functions=`
 on that command line changes the ini after the check and bypasses it.
 
-`docker exec <container> php ...` does not see the env-driven ini. Use
-`docker exec <container> docker-php-entrypoint php ...` to apply it.
+`docker exec <container> php ...` reads the generated ini files in `conf.d`. It does not see what the
+entrypoint only exports to its own process tree (`PHP_INI_SCAN_DIR`, the chmod shim's `LD_PRELOAD`,
+`USE_ZEND_ALLOC_HUGE_PAGES`), so on a read-only rootfs, where the generated files are in a private
+`/tmp` directory, use `docker exec <container> docker-php-entrypoint php ...`.
 
 ### Read-only root filesystem
 

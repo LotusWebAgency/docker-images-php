@@ -315,7 +315,14 @@ def sec_front():
         s.eq("posts sitemap lists every published post", len(urls), M["counts"]["posts_published"])
         r = c.get("/wp-sitemap-posts-page-1.xml")
         _, urls = xml_items(r, "url")
-        s.ok("pages sitemap lists every published page", len(urls) in (M["counts"]["pages"], M["counts"]["pages"] + 1), f"{len(urls)} urls")
+        # WooCommerce 11.4 takes cart, checkout and my-account out of core's page sitemap.
+        hidden = [W["pages"][p]["path"] for p in ("cart", "checkout", "myaccount")] if WOO >= (11, 4) else []
+        listed = M["counts"]["pages"] - len(hidden)
+        s.ok("pages sitemap lists every published page", len(urls) in (listed, listed + 1), f"{len(urls)} urls")
+        if hidden:
+            locs = [e.text.strip() for u in urls for e in u if e.tag.split("}")[-1] == "loc"]
+            s.ok("pages sitemap leaves out cart, checkout and my account",
+                 len(locs) == len(urls) and not any(loc.endswith(path) for loc in locs for path in hidden), str(hidden))
         for name in ("users-1", "taxonomies-category-1", "taxonomies-post_tag-1"):
             r = c.get(f"/wp-sitemap-{name}.xml")
             page(f"sitemap {name}", r, ctype="xml")

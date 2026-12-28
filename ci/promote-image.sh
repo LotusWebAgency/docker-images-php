@@ -71,6 +71,8 @@ shift 3
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REGCTL="${REGCTL:-regctl}"
 retry() { "$HERE/retry.sh" "$@"; }
+# arrived <ref> <digest>: what was just written answers with that digest.
+arrived() { REGCTL="$REGCTL" "$HERE/await-digest.sh" "$1" "$2"; }
 
 RUN_ID_KEY=com.lotuswebagency.ci.run-id
 RUN_ATTEMPT_KEY=com.lotuswebagency.ci.run-attempt
@@ -96,7 +98,6 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
 # head_digest <ref>: the digest dst serves for <ref>, by HEAD; empty when absent.
-# Only for the checks after the copy, where "absent" fails the run anyway.
 head_digest() { retry "$REGCTL" manifest head "$1" 2>/dev/null || true; }
 
 # lookup <head|get> <ref>: the digest (head) or the raw manifest (get) on stdout;
@@ -232,10 +233,10 @@ echo "copied: $dst@$list"
 # ------------------------------------------------- 2. HEAD every digest the source has on dst
 missing=0
 for d in "$list" "${children[@]}"; do
-  [ "$(head_digest "$dst@$d")" = "$d" ] || { echo "FAIL: $dst@$d missing after the copy" >&2; missing=$((missing + 1)); }
+  arrived "$dst@$d" "$d" || { echo "FAIL: $dst@$d missing after the copy" >&2; missing=$((missing + 1)); }
   while IFS= read -r r; do
     [ -n "$r" ] || continue
-    [ "$(head_digest "$dst@$r")" = "$r" ] || {
+    arrived "$dst@$r" "$r" || {
       echo "FAIL: referrer $r of $d missing on $dst after the copy" >&2
       missing=$((missing + 1))
     }
@@ -254,9 +255,9 @@ fi
 # ------------------------------------------------- 3. tags last
 for t in ${move[@]+"${move[@]}"}; do
   retry "$REGCTL" image copy "$src@$list" "$dst:$t" >/dev/null
+  arrived "$dst:$t" "$list" || { echo "FAIL: $dst:$t does not resolve to $list after the copy" >&2; exit 1; }
 done
 for t in "${tags[@]}"; do
-  got="$(head_digest "$dst:$t")"
-  [ "$got" = "$list" ] || { echo "FAIL: $dst:$t resolves to ${got:-nothing}, expected $list" >&2; exit 1; }
+  arrived "$dst:$t" "$list" || { echo "FAIL: $dst:$t does not resolve to $list" >&2; exit 1; }
   echo "ok: $dst:$t -> $list"
 done

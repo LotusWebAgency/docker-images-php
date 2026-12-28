@@ -1777,8 +1777,7 @@ jobs:
             platform="$(jq -er '.platforms[0].image_digest' "digests/$arch.test-result.json")"
             [[ "$index" =~ ^sha256:[0-9a-f]{64}$ && "$platform" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "FAIL: $arch digests are malformed" >&2; exit 1; }
             ./ci/retry.sh regctl image copy "${DEV_REPO}@${index}" "${STAGE_IMAGE}@${index}"
-            got="$(./ci/retry.sh regctl manifest head "${STAGE_IMAGE}@${index}")"
-            [ "$got" = "$index" ] || { echo "FAIL: ${STAGE_IMAGE}@${index} resolves to ${got:-nothing} after the copy" >&2; exit 1; }
+            ./ci/await-digest.sh "${STAGE_IMAGE}@${index}" "$index"
             echo "ok: $arch index $index copied from $DEV_REPO"
             refs+=("${STAGE_IMAGE}@${platform}")
           done
@@ -1869,8 +1868,7 @@ jobs:
           read -ra tags <<<"$PROMOTE_TAGS"
           for t in "${tags[@]}"; do
             ./ci/retry.sh regctl image copy "${STAGE_IMAGE}@${LIST_DIGEST}" "${STAGE_IMAGE}:${t}" >/dev/null
-            got="$(./ci/retry.sh regctl manifest head "${STAGE_IMAGE}:${t}")"
-            [ "$got" = "$LIST_DIGEST" ] || { echo "FAIL: ${STAGE_IMAGE}:${t} resolves to ${got:-nothing}, expected $LIST_DIGEST" >&2; exit 1; }
+            ./ci/await-digest.sh "${STAGE_IMAGE}:${t}" "$LIST_DIGEST"
             echo "ok: ${STAGE_IMAGE}:${t} -> $LIST_DIGEST"
           done
 

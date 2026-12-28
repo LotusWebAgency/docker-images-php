@@ -51,5 +51,6 @@ while IFS= read -r name; do
     fi
   fi
   "$HERE/retry.sh" "$REGCTL" image copy "${repo}@${digest}" "$dest"
+  REGCTL="$REGCTL" "$HERE/await-digest.sh" "$dest" "$digest"
   echo "ok: $dest -> $digest"
 done <"$out/passed.txt"

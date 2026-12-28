@@ -63,6 +63,9 @@ for tool in docker jq python3; do
   command -v "$tool" >/dev/null || { echo "FAIL: $tool not found"; exit 1; }
 done
 export COSIGN REGCTL
+# Local registries have no read-after-write lag: the fault injections below need
+# not sit out the real polls for every manifest they drop.
+export AWAIT_DELAYS="0 1"
 
 # Digest-pinned and pulled anonymously from mirrors, never from Docker Hub with
 # anyone's credentials. BUILDKIT_IMAGE is ci.yml's env when CI runs this.

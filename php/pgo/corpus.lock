@@ -152,3 +152,8 @@
 7.0     laravel-app   5.5.28    17264762d343bbb23cd8ddc7427e58bb1ba4d484de0c1d48eb45d32526999878  https://github.com/laravel/laravel/archive/refs/tags/v5.5.28.tar.gz
 7.0     wordpress     6.5.15    3f7eabe7cb040eb44990ad037623c5001f37db6bcb2f2973556ae3cce6dde2bf  https://wordpress.org/wordpress-6.5.15.tar.gz
 7.0     wp-sqlite     2.1.16    ccc69cada05983e6c2dac8c0962b548c437b4c96c00ea41b0e130fc128671391  https://downloads.wordpress.org/plugin/sqlite-database-integration.2.1.16.zip
+8.6     prestashop    9.2.2          23fc0b5271eda52606b07d4de7f67b49dfc277696acbbb7c8585ce7934bbd185  docker://prestashop/prestashop:9.2.2-8.5
+8.6     prestashop-lang   9.2.2       latest   https://i18n.prestashop-project.org/translations/9.2.2/en-US/en-US.zip
+8.6     laravel-app   13.11.0   afd5c6f2d147287b6ccc04b505cc673e12bb583ceb4d68c763c5c2646431639d  https://github.com/laravel/laravel/archive/refs/tags/v13.11.0.tar.gz
+8.6     wordpress     7.2       acacf7a3a824549863e0815ad0f6b2733af8e57483957d44144bf1ba0fa8fc40  https://wordpress.org/wordpress-7.2.tar.gz
+8.6     wp-sqlite     3.2.1     931fb6767b8296e69eb6e681725f4b194cc7faabb9b0976150553d14277bf798  https://downloads.wordpress.org/plugin/sqlite-database-integration.3.2.1.zip

@@ -71,6 +71,8 @@ N2/V2 class arm64. On Apple silicon, Graviton2 or Graviton3, use the default tag
 are end-of-life upstream; they are still rebuilt but get no PHP security fixes
 ([support policy](https://github.com/LotusWebAgency/docker-images-php/blob/main/SUPPORT.md)).
 
+On 8.6, `xdebug` is 3.6.0alpha1 and `swoole` is not available yet.
+
 Tags move with patch releases and weekly rebuilds. Pin `@sha256:...` in production.
 
 ## Environment variables

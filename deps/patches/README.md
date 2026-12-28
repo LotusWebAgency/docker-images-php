@@ -378,6 +378,7 @@ the same change with that version's line numbers; the version-independent fields
 | `442-cve-2026-7568-metaphone-overflow` | CVE-2026-7568 (low): metaphone() on input over 2 GiB overflows a signed index and reads out of bounds. | [`dd77cfefa7`](https://github.com/php/php-src/commit/dd77cfefa7) | never: no php-src release for 7.4; 7.4 is EOL | 7.4 leaves the matrix |
 | `447-fpm-status-json-encoding` | bug #64539: the FPM status page prints the request URI and query string into JSON unescaped (key injection). | [`5e64ead64a`](https://github.com/php/php-src/commit/5e64ead64a) | never: fixed in PHP 8.1.20; 7.4 is EOL | 7.4 leaves the matrix |
 | `448-cve-2026-129292-fpm-status-xss` | CVE-2026-129292 (medium): the FPM status page prints the request method, user and script filename unescaped (XSS). | [`37abd0a7f7`](https://github.com/php/php-src/commit/37abd0a7f7) | never: no php-src release for 7.4; 7.4 is EOL | 7.4 leaves the matrix |
+| `449-pcre-lookbehind-keep-overflow` | heap overflow in preg_replace() and preg_split() on a pattern with \K inside a lookbehind. | own | never: no php-src release for 7.4; 7.4 is EOL | 7.4 leaves the matrix |
 
 ### PHP 7.4: apcu 5.2.0
 
@@ -423,6 +424,7 @@ the same change with that version's line numbers; the version-independent fields
 | `442-cve-2026-7568-metaphone-overflow` | CVE-2026-7568 (low): metaphone() on input over 2 GiB overflows a signed index and reads out of bounds. | [`dd77cfefa7`](https://github.com/php/php-src/commit/dd77cfefa7) | never: no php-src release for 8.0; 8.0 is EOL | 8.0 leaves the matrix |
 | `447-fpm-status-json-encoding` | bug #64539: the FPM status page prints the request URI and query string into JSON unescaped (key injection). | [`5e64ead64a`](https://github.com/php/php-src/commit/5e64ead64a) | never: fixed in PHP 8.1.20; 8.0 is EOL | 8.0 leaves the matrix |
 | `448-cve-2026-129292-fpm-status-xss` | CVE-2026-129292 (medium): the FPM status page prints the request method, user and script filename unescaped (XSS). | [`37abd0a7f7`](https://github.com/php/php-src/commit/37abd0a7f7) | never: no php-src release for 8.0; 8.0 is EOL | 8.0 leaves the matrix |
+| `449-pcre-lookbehind-keep-overflow` | heap overflow in preg_replace() and preg_split() on a pattern with \K inside a lookbehind. | own | never: no php-src release for 8.0; 8.0 is EOL | 8.0 leaves the matrix |
 
 ### PHP 8.0: apcu 5.2.0
 
@@ -463,6 +465,7 @@ the same change with that version's line numbers; the version-independent fields
 | `440-cve-2026-7262-soap-apache-map-null` | CVE-2026-7262 (medium): an Apache map item without a value crashes SOAP decoding on a null pointer. | [`9992b81bcd`](https://github.com/php/php-src/commit/9992b81bcd) | never: no php-src release for 8.1; 8.1 is EOL | 8.1 leaves the matrix |
 | `442-cve-2026-7568-metaphone-overflow` | CVE-2026-7568 (low): metaphone() on input over 2 GiB overflows a signed index and reads out of bounds. | [`dd77cfefa7`](https://github.com/php/php-src/commit/dd77cfefa7) | never: no php-src release for 8.1; 8.1 is EOL | 8.1 leaves the matrix |
 | `448-cve-2026-129292-fpm-status-xss` | CVE-2026-129292 (medium): the FPM status page prints the request method, user and script filename unescaped (XSS). | [`37abd0a7f7`](https://github.com/php/php-src/commit/37abd0a7f7) | never: no php-src release for 8.1; 8.1 is EOL | 8.1 leaves the matrix |
+| `449-pcre-lookbehind-keep-overflow` | heap overflow in preg_replace() and preg_split() on a pattern with \K inside a lookbehind. | own | never: no php-src release for 8.1; 8.1 is EOL | 8.1 leaves the matrix |
 
 ### PHP 8.1: apcu 5.2.0
 
@@ -475,12 +478,14 @@ the same change with that version's line numbers; the version-independent fields
 | Patch | Fixes | Origin | Upstream | Drop when |
 |---|---|---|---|---|
 | `010-openssl-ssl-ctx-options-uint64` | php_openssl_setup_crypto() keeps the SSL_CTX options in an int, sign-extending SSL_OP_ALL; with OpenSSL 4 every TLS client stream sends an ECH GREASE extension and the handshake aborts under the FIPS provider. | [php-src#24304](https://github.com/php/php-src/pull/24304), [`886d6c1387`](https://github.com/php/php-src/commit/886d6c1387) | open: php-src PR #24304 (base PHP-8.4) is not merged; Wolfi carries the same change | a release of this version carries the fix, or the version stops building against OpenSSL 4 |
+| `449-pcre-lookbehind-keep-overflow` | heap overflow in preg_replace() and preg_split() on a pattern with \K inside a lookbehind. | own | unfixed: PHP 8.2 is affected up to 8.2.37, 8.5 and later reject the pattern | 8.2 leaves the matrix, or php-src fixes it |
 
 ### PHP 8.3
 
 | Patch | Fixes | Origin | Upstream | Drop when |
 |---|---|---|---|---|
 | `010-openssl-ssl-ctx-options-uint64` | php_openssl_setup_crypto() keeps the SSL_CTX options in an int, sign-extending SSL_OP_ALL; with OpenSSL 4 every TLS client stream sends an ECH GREASE extension and the handshake aborts under the FIPS provider. | [php-src#24304](https://github.com/php/php-src/pull/24304), [`886d6c1387`](https://github.com/php/php-src/commit/886d6c1387) | open: php-src PR #24304 (base PHP-8.4) is not merged; Wolfi carries the same change | a release of this version carries the fix, or the version stops building against OpenSSL 4 |
+| `449-pcre-lookbehind-keep-overflow` | heap overflow in preg_replace() and preg_split() on a pattern with \K inside a lookbehind. | own | unfixed: PHP 8.3 is affected up to 8.3.38, 8.5 and later reject the pattern | 8.3 leaves the matrix, or php-src fixes it |
 
 ### PHP 8.4
 
@@ -488,6 +493,7 @@ the same change with that version's line numbers; the version-independent fields
 |---|---|---|---|---|
 | `010-openssl-ssl-ctx-options-uint64` | php_openssl_setup_crypto() keeps the SSL_CTX options in an int, sign-extending SSL_OP_ALL; with OpenSSL 4 every TLS client stream sends an ECH GREASE extension and the handshake aborts under the FIPS provider. | [php-src#24304](https://github.com/php/php-src/pull/24304), [`886d6c1387`](https://github.com/php/php-src/commit/886d6c1387) | open: php-src PR #24304 (base PHP-8.4) is not merged; Wolfi carries the same change | a release of this version carries the fix, or the version stops building against OpenSSL 4 |
 | `020-jit-arm64-restore-stub-handlers-on-restart` | On ARM64 an OPcache restart keeps veneer addresses in zend_jit_stub_handlers[], so later traces branch into overwritten code and FPM workers crash or spin. | [php-src#24273](https://github.com/php/php-src/pull/24273), [`7b8818210a`](https://github.com/php/php-src/commit/7b8818210a) | open: php-src PR #24273 (base PHP-8.4) is not merged | a release of this version carries the fix (patch --forward fails the build if it is applied twice) |
+| `449-pcre-lookbehind-keep-overflow` | heap overflow in preg_replace() and preg_split() on a pattern with \K inside a lookbehind. | own | unfixed: PHP 8.4 is affected up to 8.4.29, 8.5 and later reject the pattern | 8.4 leaves the matrix, or php-src fixes it |
 
 ### PHP 8.5
 

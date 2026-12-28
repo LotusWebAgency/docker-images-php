@@ -79,39 +79,45 @@ These caveats apply to the end-of-life tags. PHP 8.2 and later have none of them
 
 - **Only some security fixes.** php.net releases nothing more for PHP 8.1 and below (php-src has
   published a few backport branches, with no release). The images add the fixes below as
-  [source patches](deps/patches/README.md). Treat these tags as exposed all the same: the second
-  table lists what is known to be open. The weekly rebuild updates the Wolfi packages, not the
+  [source patches](deps/patches/README.md). Treat these tags as exposed all the same: what is
+  known to be open is listed below the table. The weekly rebuild updates the Wolfi packages, not the
   interpreter's source.
 
   | PHP | Backported |
   |---|---|
-  | all of 7.0-8.1 | CVE-2026-6722, CVE-2026-9672, CVE-2026-17543, CVE-2026-91765, CVE-2026-109618, CVE-2026-109619 (php-src's minimal mitigation; ported by this project to 7.0-7.3), CVE-2026-126714, CVE-2026-128064, CVE-2026-128090, CVE-2026-129289, CVE-2026-129291, CVE-2026-129496, CVE-2026-151070, CVE-2024-8928 |
-  | 7.0 | CVE-2019-9020, CVE-2019-9021, CVE-2019-9023, CVE-2019-9638 to CVE-2019-9641, CVE-2019-11034 to CVE-2019-11036, CVE-2019-11039 to CVE-2019-11043, CVE-2019-11047, CVE-2019-11050, CVE-2019-13224, CVE-2020-7071, CVE-2021-21703, CVE-2022-31625, CVE-2022-31626, CVE-2022-31631, CVE-2023-0568, CVE-2023-0662, CVE-2023-3823, CVE-2023-3824, CVE-2026-128988 |
-  | 7.1 | CVE-2019-11047, CVE-2019-11050, CVE-2020-7071, CVE-2021-21703, CVE-2022-31625, CVE-2022-31626, CVE-2022-31631, CVE-2023-0568, CVE-2023-0662, CVE-2023-3823, CVE-2023-3824, CVE-2026-128988 |
-  | 7.2 | CVE-2020-7071, CVE-2021-21703, CVE-2022-31625, CVE-2022-31626, CVE-2022-31631, CVE-2022-37454, CVE-2023-0568, CVE-2023-0662, CVE-2023-3823, CVE-2023-3824, CVE-2026-128988 |
-  | 7.3 | CVE-2022-31625, CVE-2022-31626, CVE-2022-31631, CVE-2022-37454, CVE-2023-0568, CVE-2023-0662, CVE-2023-3823, CVE-2023-3824, CVE-2026-128988 |
-  | 7.4 | CVE-2022-31631, CVE-2023-0568, CVE-2023-0662, CVE-2023-3823, CVE-2023-3824, CVE-2024-8929, CVE-2026-128988 |
-  | 8.1 | CVE-2026-127960, CVE-2026-128988, CVE-2026-129481, CVE-2026-150691, CVE-2026-150739 |
+  | 7.0-8.1 | CVE-2024-8928, CVE-2026-6722, CVE-2026-6735, CVE-2026-7258, CVE-2026-7261, CVE-2026-7262, CVE-2026-7568, CVE-2026-9672, CVE-2026-17543, CVE-2026-91765, CVE-2026-109618, CVE-2026-109619 (php-src's minimal mitigation; ported by this project to 7.0-7.3), CVE-2026-126714, CVE-2026-128064, CVE-2026-128090, CVE-2026-128988, CVE-2026-129289, CVE-2026-129291, CVE-2026-129292, CVE-2026-129496, CVE-2026-151070 |
+  | 7.0-8.0 | CVE-2024-2756, CVE-2024-8929, CVE-2024-11233, CVE-2024-11234, CVE-2024-11236, CVE-2025-1735, CVE-2025-1736, CVE-2025-1861 |
+  | 7.2-8.0 | CVE-2025-14178 |
+  | 7.0-7.4 | CVE-2022-31631, CVE-2023-0567, CVE-2023-0568, CVE-2023-0662, CVE-2023-3823, CVE-2023-3824 |
+  | 7.0-7.3 | CVE-2017-9118, CVE-2017-9120, CVE-2022-31625, CVE-2022-31626, CVE-2022-31628, CVE-2022-31629, CVE-2022-31630 |
+  | 7.2, 7.3 | CVE-2022-37454 |
+  | 7.0-7.2 | CVE-2019-19246, CVE-2020-7071, CVE-2021-21702, CVE-2021-21703 |
+  | 7.0, 7.1 | CVE-2019-11047, CVE-2019-11050, CVE-2019-18218, CVE-2020-7059, CVE-2020-7060 |
+  | 7.0 | CVE-2016-10166, CVE-2019-6977, CVE-2019-9020 to CVE-2019-9024, CVE-2019-9637 to CVE-2019-9641, CVE-2019-9675, CVE-2019-11034 to CVE-2019-11036, CVE-2019-11039 to CVE-2019-11043, CVE-2019-13224 |
+  | 8.0, 8.1 | CVE-2026-150691 |
+  | 8.1 | CVE-2026-127960, CVE-2026-129481, CVE-2026-150739 |
 
   Upstream rates CVE-2026-129291 as affecting PHP 8.1.20 and later, and CVE-2026-129481 as affecting
   8.3 and later: the former's patch on 7.0-8.0 and the latter's on 8.1 are hardening only.
   CVE-2026-115560 (CRITICAL) and CVE-2020-7062 need session upload progress, which these tags cannot
   enable.
 
-  | PHP | Known open: HIGH and CRITICAL |
-  |---|---|
-  | 7.0 | CVE-2016-10166, CVE-2019-6977, CVE-2019-9022, CVE-2019-9024, CVE-2019-9637, CVE-2020-7059, CVE-2020-7060, CVE-2021-21702, CVE-2022-31630, CVE-2024-8929 |
-  | 7.1 | CVE-2020-7059, CVE-2020-7060, CVE-2021-21702, CVE-2022-31630, CVE-2024-8929 |
-  | 7.2 | CVE-2021-21702, CVE-2022-31630, CVE-2024-8929 |
-  | 7.3 | CVE-2022-31630, CVE-2024-8929 |
-  | 7.4 | none known |
-  | 8.0 | CVE-2024-8929, CVE-2026-128988, CVE-2026-150691 (only with the JIT on) |
-  | 8.1 | none known |
-
-  MEDIUM and LOW issues are not tracked here; many are open. Windows, EBCDIC, Apache-module and
-  thread-safe (ZTS) advisories do not apply to these images.
-- **Input these fixes refuse.** On 7.0-8.1 a WSDL schema group that references itself is a parse
-  error, and on 7.0-7.2 `FILTER_VALIDATE_URL` rejects invalid userinfo.
+  Known open, HIGH and CRITICAL: CVE-2017-8923 on 7.0-7.3 (string concatenation; it takes operands
+  too long to exist together in a 64-bit process). None known on 7.4-8.1. MEDIUM and LOW issues are
+  not tracked here; many are open. Windows, EBCDIC, Apache-module and thread-safe (ZTS) advisories
+  do not apply to these images.
+- **What these fixes refuse or change.**
+  - 7.0-8.1: a WSDL schema group that references itself is a parse error.
+  - 7.0-8.0: request variables whose name only becomes `__Host-...` or `__Secure-...` through PHP's
+    renaming are dropped. In the `http` stream context's `header` option a header is recognized only
+    at the start or after CRLF, not after a bare LF. A redirect `Location` over 8182 bytes fails the
+    request, and so does a CR or LF in a URL sent with `request_fulluri`. When libpq reports an
+    escaping error, `pg_escape_string()` and `pg_escape_bytea()` throw and `PDO::quote()` returns
+    false.
+  - 7.0-7.4: `crypt()` and `password_verify()` reject malformed bcrypt salts.
+  - 7.0-7.3: a phar compressed three or more times over does not open.
+  - 7.0-7.2: `FILTER_VALIDATE_URL` rejects invalid userinfo.
+  - 7.0: `rename()` to another filesystem leaves the copy at mode 0600 when it may not set the mode.
 - **Behavior that changes with the CVE-2026-109618 and CVE-2026-109619 patches** (7.0-8.1):
   exceeding `memory_limit`, or any failed allocation, ends the process at once, so no error handler,
   shutdown function or `error_log` entry runs and FPM replaces the worker (the request fails, and the
@@ -362,7 +368,7 @@ Unset a variable to get the image default.
 | `PHP_FPM_ACCESS_LOG` | `/proc/self/fd/2` | `access.log` |
 | `PHP_FPM_SLOWLOG_TIMEOUT` | `10s` | `request_slowlog_timeout` |
 | `PHP_FPM_PROCESS_CONTROL_TIMEOUT` | `8s` | `process_control_timeout` in `php-fpm.conf`: how long a stop or reload waits for busy workers. `s`, `m`, `h` or `d` (a bare number is seconds); `0` kills in-flight requests at once. |
-| `PHP_FPM_REQUEST_TERMINATE_TIMEOUT` | `600s` | `request_terminate_timeout`, a wall-clock cap per request. `max_execution_time` does not count time blocked on I/O, so only this stops a hung worker. |
+| `PHP_FPM_REQUEST_TERMINATE_TIMEOUT` | `600s` | `request_terminate_timeout`, a wall-clock cap per request. `max_execution_time` does not count time blocked on I/O, so only this stops a hung worker. It kills the worker outright: no shutdown function runs, the session is not written, and an APCu lock the worker held may stay locked until FPM restarts. |
 | `PHP_FPM_EMERGENCY_RESTART_THRESHOLD`, `PHP_FPM_EMERGENCY_RESTART_INTERVAL` | `10`, `1m` | `emergency_restart_threshold`, `emergency_restart_interval` in `php-fpm.conf`: when that many workers die on SIGSEGV or SIGBUS within the interval, the master reloads and starts a fresh pool. The interval takes `s`, `m`, `h` or `d` (a bare number is seconds); `0` for either disables the restart. |
 
 The ping endpoint is fixed at `/fpm-ping` (response `pong`) and is what the healthcheck uses.
@@ -790,7 +796,7 @@ directories. Other modes pass through. Enable it with `PHP_CHMOD_SHIM=true`.
   or 3. Every PHP 8.1-8.6 build carries a patch that widens the `SSL_CTX` options in `ext/openssl`
   to 64 bits, and 8.1 also needs one for OpenSSL 4's opaque `ASN1_STRING`. PHP 7.0-8.0 vendor, from
   `deps/versions.lock` and linked statically, OpenSSL 1.1.1w (with a private openssldir,
-  `/etc/ssl/openssl-1.1`) with Debian 11 LTS's patches, ICU (67.1 on 7.0-7.3, 70.1 on 7.4-8.0), and
+  `/etc/ssl/openssl-1.1`) with Debian 11's patches (continued by Freexian's Extended LTS), ICU (67.1 on 7.0-7.3, 70.1 on 7.4-8.0), and
   libxml2 2.9.14 and libxslt 1.1.35 from Debian trixie's source packages with Debian's security
   patches. No end-of-life `libssl.so` ships. PHP 7.0-7.2 also get a
   vendored curl. ImageMagick is built from source in every image and carries

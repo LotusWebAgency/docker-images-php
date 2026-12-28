@@ -39,7 +39,7 @@ people deploy on it, on the data they already have.
 laravel      9      8.0,8.2       hardened              mariadb
 laravel      10     8.1,8.3       hardened              mariadb
 laravel      12     8.2,8.5       hardened              mariadb
-laravel      13     8.3-8.5       builder,v3,hardened   mariadb
+laravel      13     8.3-8.6       builder,v3,hardened   mariadb
 wordpress    4.9    7.0,7.2       -                     mariadb
 wordpress    5.9    7.0,8.1       -                     mariadb
 wordpress    6.9    7.2,8.5       hardened              mariadb

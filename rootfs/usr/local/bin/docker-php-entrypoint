@@ -35,7 +35,7 @@ for _v in PHP_MEMORY_LIMIT PHP_MAX_EXECUTION_TIME PHP_MAX_INPUT_TIME PHP_MAX_INP
           PHP_FPM_MAX_SPARE PHP_FPM_MAX_REQUESTS PHP_FPM_LISTEN PHP_FPM_STATUS_PATH \
           PHP_FPM_ACCESS_LOG PHP_FPM_SLOWLOG_TIMEOUT PHP_FPM_REQUEST_TERMINATE_TIMEOUT \
           PHP_FPM_EMERGENCY_RESTART_THRESHOLD PHP_FPM_EMERGENCY_RESTART_INTERVAL \
-          PHP_FPM_WORKER_MEMORY \
+          PHP_FPM_PROCESS_CONTROL_TIMEOUT PHP_FPM_WORKER_MEMORY \
           PHP_EXT_ENABLE PHP_SNUFFLEUPAGUS PHP_CHMOD_SHIM; do
   if [ -z "${!_v+set}" ]; then
     continue
@@ -353,7 +353,7 @@ to_int() {
   fi
 }
 
-# Emergency restart (fpm images only, marked by the baked pool defaults): php-fpm
+# fpm images only, marked by the baked pool defaults. Emergency restart: php-fpm
 # reloads when this many workers die on SIGSEGV or SIGBUS within the interval, and
 # both must be non-zero for it to act. php-fpm.conf reads the values from the
 # environment; only the format is checked here, ahead of the `php-fpm -tt` checks
@@ -366,6 +366,11 @@ if [ -n "${PHP_FPM_MAX_CHILDREN_EFFECTIVE+set}" ]; then
   if [ -n "${PHP_FPM_EMERGENCY_RESTART_INTERVAL+set}" ] \
      && [[ ! "$PHP_FPM_EMERGENCY_RESTART_INTERVAL" =~ ^[0-9]+[smhd]?$ ]]; then
     echo "docker-php-entrypoint: invalid PHP_FPM_EMERGENCY_RESTART_INTERVAL=${PHP_FPM_EMERGENCY_RESTART_INTERVAL} (expected seconds, or a number with an s, m, h or d suffix, e.g. 1m; 0 disables)" >&2
+    exit 1
+  fi
+  if [ -n "${PHP_FPM_PROCESS_CONTROL_TIMEOUT+set}" ] \
+     && [[ ! "$PHP_FPM_PROCESS_CONTROL_TIMEOUT" =~ ^[0-9]+[smhd]?$ ]]; then
+    echo "docker-php-entrypoint: invalid PHP_FPM_PROCESS_CONTROL_TIMEOUT=${PHP_FPM_PROCESS_CONTROL_TIMEOUT} (expected seconds, or a number with an s, m, h or d suffix, e.g. 8s; 0 kills in-flight requests at once)" >&2
     exit 1
   fi
 fi

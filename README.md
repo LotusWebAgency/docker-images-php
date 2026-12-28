@@ -259,7 +259,7 @@ every tag unless the row says otherwise.
 | Working directory | `/app`, owned by `www-data`. |
 | Port | `fpm`, `fpm-slim`: 9000/tcp, FastCGI only (no HTTP). Status `/fpm-status`, ping `/fpm-ping`. |
 | Healthcheck | `fpm` and `fpm-slim` only, baked: `php-fpm-healthcheck` (FastCGI, no web server needed; `PHP_FPM_PING_RESPONSE` is a literal substring). |
-| Stop signal | `fpm`, `fpm-slim`: `SIGQUIT` (graceful). |
+| Stop signal | `fpm`, `fpm-slim`: `SIGQUIT`. In-flight requests get 8 s to finish ([stopping](#stopping-and-health)). |
 | Logs | stderr only; no log files. |
 | Writable paths at runtime | `/tmp` only, plus whatever the application itself writes. |
 | Configuration | `PHP_*` environment variables, applied at start. Drop-in ini files go in `/usr/local/etc/php/conf.d/` and must sort after `10-php.ini`. |
@@ -314,10 +314,25 @@ with a message naming it. Unset a variable to get the image default.
 | `PHP_FPM_STATUS_PATH` | `/fpm-status` | `pm.status_path` |
 | `PHP_FPM_ACCESS_LOG` | `/proc/self/fd/2` | `access.log` |
 | `PHP_FPM_SLOWLOG_TIMEOUT` | `10s` | `request_slowlog_timeout` |
+| `PHP_FPM_PROCESS_CONTROL_TIMEOUT` | `8s` | `process_control_timeout` in `php-fpm.conf`: how long a stop or reload waits for busy workers. `s`, `m`, `h` or `d` (a bare number is seconds); `0` kills in-flight requests at once. |
 | `PHP_FPM_REQUEST_TERMINATE_TIMEOUT` | `600s` | `request_terminate_timeout`, a wall-clock cap per request. `max_execution_time` does not count time blocked on I/O, so only this stops a hung worker. |
 | `PHP_FPM_EMERGENCY_RESTART_THRESHOLD`, `PHP_FPM_EMERGENCY_RESTART_INTERVAL` | `10`, `1m` | `emergency_restart_threshold`, `emergency_restart_interval` in `php-fpm.conf`: when that many workers die on SIGSEGV or SIGBUS within the interval, the master reloads and starts a fresh pool. The interval takes `s`, `m`, `h` or `d` (a bare number is seconds); `0` for either disables the restart. |
 
 The ping endpoint is fixed at `/fpm-ping` (response `pong`) and is what the healthcheck uses.
+
+#### Stopping and health
+
+`docker stop` sends `SIGQUIT`. An idle pool stops at once. Busy workers get
+`PHP_FPM_PROCESS_CONTROL_TIMEOUT` (8 s) to finish their request and are then killed. A reload
+(`SIGUSR2`, and the emergency restart) applies the same limit, and new requests queue until it is
+done. For longer requests raise it together with the stop limit, which must stay above it
+(`stop_grace_period`, `docker stop -t`, `terminationGracePeriodSeconds`).
+
+The healthcheck is a ping that a pool worker answers. When every worker stays busy for more than the
+probe's 2 s, the probe fails, and after three failures (about 30 s) the container is `unhealthy` with
+a working, saturated pool. Docker only marks it; Swarm, or anything else that acts on health,
+replaces it. If long requests can fill the pool, raise `PHP_FPM_MAX_CHILDREN` or the healthcheck's
+`retries`.
 
 **Huge pages.** Both switches are off by default and need transparent huge pages in `madvise` or `always`
 mode on the host (`/sys/kernel/mm/transparent_hugepage/enabled`). With `never` the entrypoint logs one

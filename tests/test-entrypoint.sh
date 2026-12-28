@@ -1785,4 +1785,105 @@ got=$(drun --rm "$IMAGE" php -r 'echo ini_get("session.sid_length");')
 [ "$got" = "$want_sid" ] || fail "$FLAVOR: session.sid_length is '$got' on PHP $PHP_MM, expected $want_sid"
 echo "ok: $FLAVOR -- session.sid_length is '${got}' on PHP $PHP_MM"
 
+# --- status page and graceful stop -------------------------------------------
+if [ "$FLAVOR" = fpm ]; then
+gs="gs-$$"
+gsc="gs-client-$$"
+gs_cleanup() { docker rm -f "$gs" "$gsc" >/dev/null 2>&1 || true; }
+trap gs_cleanup EXIT
+
+# gs_start <docker run args>: a serving pool with a CPU-bound script in /tmp. It does
+# not sleep(): a signal cuts sleep() short, which would hide a killed request.
+gs_start() {
+  gs_cleanup
+  drun -d --name "$gs" -m 512m "$@" "$IMAGE" >/dev/null
+  for _ in $(seq 1 50); do
+    docker exec "$gs" php-fpm-healthcheck >/dev/null 2>&1 && break
+    sleep 0.2
+  done
+  docker exec -i "$gs" sh -c 'cat >/tmp/busy.php' <<'PHP'
+<?php
+touch('/tmp/busy-started');
+$end = microtime(true) + (float) $_SERVER['QUERY_STRING'];
+while (microtime(true) < $end) {
+}
+echo 'request-finished';
+PHP
+}
+
+# gs_request <seconds>: one request from a second container in the pool's network
+# namespace (an exec'd client would die with the pool's container), returning once a
+# worker is running it.
+gs_request() {
+  docker run -d --pull never --name "$gsc" --network "container:$gs" \
+    -e SCRIPT_FILENAME=/tmp/busy.php -e SCRIPT_NAME=/busy.php -e "QUERY_STRING=$1" \
+    "$IMAGE" php-fcgi -t 60 127.0.0.1:9000 >/dev/null
+  for _ in $(seq 1 100); do
+    docker exec "$gs" test -f /tmp/busy-started && return 0
+    sleep 0.1
+  done
+  fail "graceful stop: the request never started: $(docker logs "$gsc" 2>&1)"
+}
+
+# gs_stop: docker stop with its default 10 s limit; sets stop_ms, stop_rc.
+gs_stop() {
+  local t0
+  t0=$(date +%s%N)
+  docker stop "$gs" >/dev/null
+  stop_ms=$(( ($(date +%s%N) - t0) / 1000000 ))
+  stop_rc=$(docker inspect --format '{{.State.ExitCode}}' "$gs")
+}
+gs_response() { docker wait "$gsc" >/dev/null; docker logs "$gsc" 2>&1; }
+
+gs_start
+status=$(docker exec -e SCRIPT_NAME=/fpm-status -e SCRIPT_FILENAME=/fpm-status "$gs" php-fcgi 127.0.0.1:9000)
+grep -q '^pool:' <<<"$status" || fail "the status page is not served on /fpm-status by default: $status"
+gs_stop
+[ "$stop_rc" = 0 ] && [ "$stop_ms" -lt 6000 ] || fail "graceful stop: an idle pool took ${stop_ms}ms to stop (exit $stop_rc)"
+echo "ok: an idle pool stops at once (${stop_ms}ms)"
+
+
+gs_start
+gs_request 4
+gs_stop
+resp=$(gs_response)
+grep -q request-finished <<<"$resp" || fail "graceful stop: docker stop killed an in-flight request (${stop_ms}ms): $resp"
+[ "$stop_rc" = 0 ] && [ "$stop_ms" -ge 2000 ] || fail "graceful stop: stop took ${stop_ms}ms, exit $stop_rc"
+echo "ok: docker stop lets an in-flight request finish (${stop_ms}ms)"
+
+gs_start
+gs_request 4
+docker kill --signal USR2 "$gs" >/dev/null
+resp=$(gs_response)
+grep -q request-finished <<<"$resp" || fail "graceful stop: a reload killed an in-flight request: $resp"
+for _ in $(seq 1 50); do
+  docker exec "$gs" php-fpm-healthcheck >/dev/null 2>&1 && break
+  sleep 0.2
+done
+docker exec "$gs" php-fpm-healthcheck || fail "graceful stop: the pool does not serve after a reload"
+echo "ok: a reload lets an in-flight request finish"
+
+gs_start
+gs_request 45
+gs_stop
+resp=$(gs_response)
+grep -q request-finished <<<"$resp" && fail "graceful stop: a 45s request finished within a docker stop: $resp"
+# Exit 0, not 137: the master ended its worker before Docker's SIGKILL.
+[ "$stop_rc" = 0 ] && [ "$stop_ms" -ge 6000 ] || fail "graceful stop: stuck request, stop took ${stop_ms}ms, exit $stop_rc"
+echo "ok: a stuck request is ended under Docker's stop limit (${stop_ms}ms, exit 0)"
+
+gs_start -e PHP_FPM_PROCESS_CONTROL_TIMEOUT=2s
+gs_request 45
+gs_stop
+[ "$stop_rc" = 0 ] && [ "$stop_ms" -ge 1500 ] && [ "$stop_ms" -lt 7000 ] \
+  || fail "PHP_FPM_PROCESS_CONTROL_TIMEOUT=2s: stop took ${stop_ms}ms, exit $stop_rc"
+echo "ok: PHP_FPM_PROCESS_CONTROL_TIMEOUT sets the limit (${stop_ms}ms)"
+gs_cleanup
+trap - EXIT
+
+out=$(drun --rm -e PHP_FPM_PROCESS_CONTROL_TIMEOUT=soon "$IMAGE" php-fpm -tt 2>&1) && fail "PHP_FPM_PROCESS_CONTROL_TIMEOUT=soon was accepted: $out"
+grep -q "invalid PHP_FPM_PROCESS_CONTROL_TIMEOUT" <<<"$out" || fail "PHP_FPM_PROCESS_CONTROL_TIMEOUT=soon refused for the wrong reason: $out"
+echo "ok: a malformed PHP_FPM_PROCESS_CONTROL_TIMEOUT is refused by name"
+
+fi
 echo "ENTRYPOINT TESTS PASSED"

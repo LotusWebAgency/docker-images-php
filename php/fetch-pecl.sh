@@ -53,4 +53,5 @@ while IFS=$'\t' read -r name pinned; do
   mkdir -p "${SRC_DIR}/ext/${name}"
   tar xf "/tmp/${name}.tgz" -C "${SRC_DIR}/ext/${name}" --strip-components=1
   rm -f "/tmp/${name}.tgz" "${SRC_DIR}/ext/${name}/package.xml"
+  bash "${HERE}/patch-pecl.sh" "$PHP_VERSION" "$name" "$version" "${SRC_DIR}/ext/${name}"
 done <<< "$names"

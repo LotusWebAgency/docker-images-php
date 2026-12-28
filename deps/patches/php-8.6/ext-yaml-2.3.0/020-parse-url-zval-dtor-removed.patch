@@ -1,0 +1,16 @@
+Fixes: PHP 8.6 removed zval_dtor(), so yaml.c does not compile
+Origin: https://github.com/php/pecl-file_formats-yaml/commit/0b61dfbd86
+Upstream: merged
+Drop-when: a release builds against PHP 8.6
+
+--- a/yaml.c
++++ b/yaml.c
+@@ -528,7 +528,7 @@
+ 
+ 	if (zndocs != NULL) {
+ 		/* copy document count to var user sent in */
+-		zval_dtor(zndocs);
++		zval_ptr_dtor(zndocs);
+ 		ZVAL_LONG(zndocs, ndocs);
+ 	}
+ 

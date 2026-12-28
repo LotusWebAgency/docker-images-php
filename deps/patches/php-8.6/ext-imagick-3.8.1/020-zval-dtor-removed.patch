@@ -1,0 +1,54 @@
+Fixes: PHP 8.6 removed zval_dtor(), so the extension does not compile
+Origin: https://github.com/Imagick/imagick/pull/768
+Upstream: unfixed: the pull request was closed unmerged
+Drop-when: a release builds against PHP 8.6
+
+--- a/imagick.c
++++ b/imagick.c
+@@ -704,7 +704,7 @@
+ 	}
+ 
+ 	if (member == &tmp_member) {
+-		zval_dtor(member);
++		zval_ptr_dtor_nogc(member);
+ 	}
+ 
+ 	return retval;
+@@ -778,7 +778,7 @@
+ 		}
+ 	}
+ 	if (member == &tmp_member) {
+-    	zval_dtor(member);
++    	zval_ptr_dtor_nogc(member);
+     }
+ 
+ 	if (!retval) {
+--- a/imagick_helpers.c
++++ b/imagick_helpers.c
+@@ -323,7 +323,7 @@
+ 			convert_to_double(tmp_pzval);
+ 
+ 			value = Z_DVAL_P(tmp_pzval);
+-			zval_dtor (tmp_pzval);
++			zval_ptr_dtor_nogc (tmp_pzval);
+ 		}
+ 		double_array[i] = value;
+ 	}
+@@ -374,7 +374,7 @@
+ 			convert_to_long(tmp_pzval);
+ 
+ 			value = Z_LVAL_P(tmp_pzval);
+-			zval_dtor (tmp_pzval);
++			zval_ptr_dtor_nogc (tmp_pzval);
+ 		}
+ 		long_array[i] = value;
+ 	}
+@@ -425,7 +425,7 @@
+ 			convert_to_long(tmp_pzval);
+ 
+ 			value = Z_LVAL_P(tmp_pzval);
+-			zval_dtor (tmp_pzval);
++			zval_ptr_dtor_nogc (tmp_pzval);
+ 		}
+ 		char_array[i] = value;
+ 	}

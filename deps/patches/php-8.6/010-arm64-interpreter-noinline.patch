@@ -1,0 +1,45 @@
+Fixes: clang 19 with PGO and ThinLTO inlines execute_ex() into zend_do_link_class(), whose frame base x19 a preserve_none handler clobbers, so interface autoloading corrupts execution on ARM64.
+Origin: own
+Upstream: n/a: local toolchain workaround, not a php-src defect
+Drop-when: a compiler upgrade passes the autoload regression without it on baseline and v3 builds with PGO and ThinLTO on aarch64
+
+PHP 8.5 / clang aarch64: keep execute_ex out of class-linking callers.
+
+With PGO + ThinLTO, clang 19 can inline execute_ex into zend_do_link_class,
+whose dynamic alloca uses x19 as the frame base. A preserve_none opcode call
+clobbers x19, and the generated caller does not restore its frame base. Class
+linking through an autoload handler then segfaults instead of resolving the class.
+Keeping execute_ex out of line avoids that compiler frame-base preservation
+failure while retaining the TAILCALL VM and its optimized opcode handlers.
+
+No configure or extension-registry change can target this inlining boundary.
+Disabling PGO, ThinLTO or TAILCALL globally would discard working optimizations;
+this workaround affects only the executor on clang aarch64. Patch both the
+shipped executor and its generator template so regeneration preserves it.
+Remove after a toolchain update passes this autoload regression without the
+patch, with PGO + ThinLTO on aarch64.
+
+diff --git a/Zend/zend_vm_execute.h b/Zend/zend_vm_execute.h
+--- a/Zend/zend_vm_execute.h
++++ b/Zend/zend_vm_execute.h
+@@ -107169,6 +107169,8 @@ fetch_this:
+ #if defined(_WIN64) && defined(_M_X64)
+ /* See save_xmm_x86_64_ms_masm.asm */
+ void execute_ex_real(zend_execute_data *ex)
++#elif defined(__clang__) && defined(__aarch64__)
++ZEND_API zend_never_inline void execute_ex(zend_execute_data *ex)
+ #else
+ ZEND_API void execute_ex(zend_execute_data *ex)
+ #endif
+diff --git a/Zend/zend_vm_execute.skl b/Zend/zend_vm_execute.skl
+--- a/Zend/zend_vm_execute.skl
++++ b/Zend/zend_vm_execute.skl
+@@ -11,6 +11,8 @@
+ #if defined(_WIN64) && defined(_M_X64)
+ /* See save_xmm_x86_64_ms_masm.asm */
+ void {%EXECUTOR_NAME%}_ex_real(zend_execute_data *ex)
++#elif defined(__clang__) && defined(__aarch64__)
++ZEND_API zend_never_inline void {%EXECUTOR_NAME%}_ex(zend_execute_data *ex)
+ #else
+ ZEND_API void {%EXECUTOR_NAME%}_ex(zend_execute_data *ex)
+ #endif

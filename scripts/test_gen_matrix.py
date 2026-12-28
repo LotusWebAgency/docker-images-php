@@ -16,18 +16,18 @@ class TestTargets(unittest.TestCase):
         self.matrix = json.loads((ROOT / "matrix.json").read_text())
         self.targets = gen_matrix.build_targets(self.matrix)
 
-    def test_seventy_eight_image_targets(self):
-        self.assertEqual(len(self.targets), 78)
+    def test_ninety_image_targets(self):
+        self.assertEqual(len(self.targets), 90)
 
     def test_v3_only_for_84_and_85(self):
         v3 = {t["php"] for t in self.targets if t["uarch"] == "v3"}
-        self.assertEqual(v3, {"8.4", "8.5"})
+        self.assertEqual(v3, {"8.4", "8.5", "8.6"})
 
     def test_every_flavor_has_a_v3_variant(self):
         self.assertEqual({t["flavor"] for t in self.targets if t["uarch"] == "v3"},
                          set(self.matrix["flavors"]))
         ext = [t for t in self.targets if t["flavor"] == "ext-builder" and t["uarch"] == "v3"]
-        self.assertEqual({t["php"] for t in ext}, {"8.4", "8.5"})
+        self.assertEqual({t["php"] for t in ext}, {"8.4", "8.5", "8.6"})
 
     def test_ext_builder_v3_tags(self):
         t = next(t for t in self.targets
@@ -62,16 +62,16 @@ class TestTargets(unittest.TestCase):
             covered += leg["bake"].split()
             self.assertEqual(leg["bake"].split()[0], leg["name"])
         self.assertEqual(sorted(covered), sorted(t["name"] for t in self.targets))
-        self.assertEqual(len(legs), 39)
-        self.assertEqual(len(legs), len(self.targets) - 3 * (len(self.matrix["versions"]) + 2))
+        self.assertEqual(len(legs), 45)
+        self.assertEqual(len(legs), len(self.targets) - 3 * (len(self.matrix["versions"]) + 3))
 
     def test_ext_builder_rides_with_cli_not_alone(self):
         legs = self.run_github("build")
         self.assertNotIn("ext-builder", {leg["flavor"] for leg in legs})
         riding = [leg for leg in legs if leg["rider_flavor"] == "ext-builder"]
         self.assertEqual({leg["flavor"] for leg in riding}, {"cli"})
-        self.assertEqual(len(riding), len(self.matrix["versions"]) + 2)
-        self.assertEqual({leg["uarch"] for leg in riding if leg["php"] in ("8.4", "8.5")},
+        self.assertEqual(len(riding), len(self.matrix["versions"]) + 3)
+        self.assertEqual({leg["uarch"] for leg in riding if leg["php"] in ("8.4", "8.5", "8.6")},
                          {"baseline", "v3"})
         for leg in riding:
             suffix = "-v3" if leg["uarch"] == "v3" else ""
@@ -84,7 +84,7 @@ class TestTargets(unittest.TestCase):
         self.assertFalse({"fpm-slim", "cli-slim"} & {leg["flavor"] for leg in legs})
         for host, slim in (("fpm", "fpm-slim"), ("cli-builder", "cli-slim")):
             riding = [leg for leg in legs if leg["flavor"] == host]
-            self.assertEqual(len(riding), len(self.matrix["versions"]) + 2)
+            self.assertEqual(len(riding), len(self.matrix["versions"]) + 3)
             for leg in riding:
                 suffix = "-v3" if leg["uarch"] == "v3" else ""
                 self.assertEqual(leg["rider_flavor"], slim)
@@ -106,7 +106,7 @@ class TestTargets(unittest.TestCase):
 
     def test_slim_targets(self):
         slim = [t for t in self.targets if t["flavor"].endswith("-slim")]
-        self.assertEqual(len(slim), 2 * (len(self.matrix["versions"]) + 2))
+        self.assertEqual(len(slim), 2 * (len(self.matrix["versions"]) + 3))
         for t in slim:
             self.assertEqual(t["runtime_os"], "slim", t["name"])
         for t in self.targets:
@@ -157,12 +157,12 @@ class TestTargets(unittest.TestCase):
 
     def test_version_jobs_one_per_php_uarch_arch(self):
         jobs = self.run_github("version")
-        self.assertEqual(len(jobs), 26)
+        self.assertEqual(len(jobs), 30)
         self.assertEqual(len(jobs), len(gen_matrix.build_compile_jobs(self.matrix)))
         self.assertEqual({(j["php"], j["uarch"], j["arch"]) for j in jobs},
                          {(c["php"], c["uarch"], c["platform"].split("/")[1])
                           for c in gen_matrix.build_compile_jobs(self.matrix)})
-        self.assertEqual(len({j["name"] for j in jobs}), 26)
+        self.assertEqual(len({j["name"] for j in jobs}), 30)
         for job in jobs:
             self.assertEqual(job["platform"], f"linux/{job['arch']}")
 
@@ -268,10 +268,10 @@ class TestTargets(unittest.TestCase):
             if t["pgo"] == "false":
                 self.assertTrue(t["corpus"], t["name"])
 
-    def test_compile_job_count_is_26(self):
+    def test_compile_job_count_is_30(self):
         """ext-builder shares its version's compile, so it adds no job."""
         jobs = gen_matrix.build_compile_jobs(self.matrix)
-        self.assertEqual(len(jobs), 26)
+        self.assertEqual(len(jobs), 30)
 
     def test_every_target_carries_support_fields(self):
         for t in self.targets:

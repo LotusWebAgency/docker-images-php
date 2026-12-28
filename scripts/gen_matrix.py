@@ -84,7 +84,7 @@ def corpus_tags(matrix):
 
 
 def build_targets(matrix):
-    """One entry per published image. 66 baseline + 12 v3 = 78."""
+    """One entry per published image. 72 baseline + 18 v3 = 90."""
     tags = corpus_tags(matrix)
     targets = []
     for php, spec in matrix["versions"].items():
@@ -245,7 +245,7 @@ def build_version_jobs(matrix, targets, arches=None):
 
 
 def build_compile_jobs(matrix):
-    """One entry per distinct compile: version x uarch x arch. 26 total."""
+    """One entry per distinct compile: version x uarch x arch. 30 total."""
     jobs = []
     for php, spec in matrix["versions"].items():
         for uarch in spec["uarch"]:

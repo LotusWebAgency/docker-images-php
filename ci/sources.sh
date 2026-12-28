@@ -52,9 +52,10 @@ list() {
     # extension has no PECL package; its URL (which pins the tag) is in ext.json.
     local github_urls
     github_urls="$(jq -r '.extensions[] | select(.source == "github") | "\(.name) \(.url)"' php/ext.json)"
-    while read -r name version sha _; do
+    local own_url
+    while read -r name version sha _ _ own_url; do
       case "$name" in ''|\#*) continue ;; esac
-      url="$(awk -v n="$name" '$1 == n { print $2 }' <<<"$github_urls")"
+      url="${own_url:-$(awk -v n="$name" '$1 == n { print $2 }' <<<"$github_urls")}"
       [ -n "$url" ] || url="https://pecl.php.net/get/${name%%@*}-${version}.tgz"
       echo "$sha $url"
     done < php/pecl.lock

@@ -195,7 +195,8 @@
       "libs": [],
       "why": "Laravel/WordPress/PrestaShop production request-latency baseline",
       "overrides": {
-        "8.5": {"configure": null}
+        "8.5": {"configure": null},
+        "8.6": {"configure": null}
       }
     },
     {
@@ -480,7 +481,8 @@
         "7.0": {"version": "5.3.7"},
         "7.1": {"version": "5.3.7"},
         "7.2": {"version": "6.0.2"},
-        "7.3": {"version": "6.0.2"}
+        "7.3": {"version": "6.0.2"},
+        "8.6": {"version": "6.4.0"}
       }
     },
     {
@@ -508,7 +510,10 @@
       "php": ">=7.0",
       "configure": "--enable-apcu",
       "libs": [],
-      "why": "WordPress/Laravel single-node opcode-adjacent user cache"
+      "why": "WordPress/Laravel single-node opcode-adjacent user cache",
+      "overrides": {
+        "8.6": {"version": "5.2.0"}
+      }
     },
     {
       "name": "zstd",
@@ -636,10 +641,10 @@
       "name": "swoole",
       "source": "pecl",
       "linkage": "shared",
-      "php": ">=8.2",
+      "php": ">=8.2,<8.6",
       "configure": null,
       "libs": [],
-      "why": "Laravel Octane's high-performance async application server -- the pinned release's own php_swoole_private.h #errors \"require PHP version 8.2 or later\" (Fiber support, zend_fibers.h)"
+      "why": "Laravel Octane's high-performance async application server -- the pinned release's own php_swoole_private.h #errors \"require PHP version 8.2 or later\" (Fiber support, zend_fibers.h). No release builds against 8.6 (6.3.3 #errors \"require PHP version 8.5 or earlier\", upstream port unreleased), so 8.6 ships without it"
     },
     {
       "name": "tidy",
@@ -673,7 +678,8 @@
         "7.1": {"version": "2.9.8"},
         "7.2": {"version": "3.1.6"},
         "7.3": {"version": "3.1.6"},
-        "7.4": {"version": "3.1.6"}
+        "7.4": {"version": "3.1.6"},
+        "8.6": {"version": "3.6.0alpha1"}
       }
     },
     {

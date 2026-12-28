@@ -131,6 +131,59 @@ the same change with that version's line numbers; the version-independent fields
 | `030-openssl-ssl-ctx-options-uint64` | php_openssl_setup_crypto() keeps the SSL_CTX options in an int, sign-extending SSL_OP_ALL; with OpenSSL 4 every TLS client stream sends an ECH GREASE extension and the handshake aborts under the FIPS provider. | [php-src#24304](https://github.com/php/php-src/pull/24304), [`d27328ca66`](https://github.com/php/php-src/commit/d27328ca66) | open: php-src PR #24304 (base PHP-8.4) is not merged; Wolfi carries the same change | a release of this version carries the fix, or the version stops building against OpenSSL 4 |
 | `040-jit-arm64-restore-stub-handlers-on-restart` | On ARM64 an OPcache restart keeps veneer addresses in zend_jit_stub_handlers[], so later traces branch into overwritten code and FPM workers crash or spin. | [php-src#24273](https://github.com/php/php-src/pull/24273), [`7b8818210a`](https://github.com/php/php-src/commit/7b8818210a) | open: php-src PR #24273 (base PHP-8.4) is not merged | a release of this version carries the fix (patch --forward fails the build if it is applied twice) |
 
+### PHP 8.6
+
+| Patch | Fixes | Origin | Upstream | Drop when |
+|---|---|---|---|---|
+| `010-arm64-interpreter-noinline` | clang 19 with PGO and ThinLTO inlines execute_ex() into zend_do_link_class(), whose frame base x19 a preserve_none handler clobbers, so interface autoloading corrupts execution on ARM64. | own | n/a: local toolchain workaround, not a php-src defect | a compiler upgrade passes the autoload regression without it on baseline and v3 builds with PGO and ThinLTO on aarch64 |
+| `020-openssl-ssl-ctx-options-uint64` | php_openssl_setup_crypto() keeps the SSL_CTX options in an int, sign-extending SSL_OP_ALL; with OpenSSL 4 every TLS client stream sends an ECH GREASE extension and the handshake aborts under the FIPS provider. | [php-src#24304](https://github.com/php/php-src/pull/24304), [`d27328ca66`](https://github.com/php/php-src/commit/d27328ca66) | open: php-src PR #24304 (base PHP-8.4) is not merged; Wolfi carries the same change | a release of this version carries the fix, or the version stops building against OpenSSL 4 |
+| `030-jit-arm64-restore-stub-handlers-on-restart` | On ARM64 an OPcache restart keeps veneer addresses in zend_jit_stub_handlers[], so later traces branch into overwritten code and FPM workers crash or spin. | [php-src#24273](https://github.com/php/php-src/pull/24273), [`7b8818210a`](https://github.com/php/php-src/commit/7b8818210a) | open: php-src PR #24273 (base PHP-8.4) is not merged | a release of this version carries the fix (patch --forward fails the build if it is applied twice) |
+
+### PHP 8.6: igbinary 3.2.17RC1
+
+| Patch | Fixes | Origin | Upstream | Drop when |
+|---|---|---|---|---|
+| `010-zval-dtor-removed` | PHP 8.6 removed zval_dtor(), so the extension does not compile | [igbinary/igbinary/commit/2e0788825c](https://github.com/igbinary/igbinary/commit/2e0788825c) | merged | a release builds against PHP 8.6 |
+| `020-unserialize-callback-zend-string` | PHP 8.6 made unserialize_callback_func a zend_string, so the extension does not compile | [igbinary/igbinary/commit/d4a6ded9ca](https://github.com/igbinary/igbinary/commit/d4a6ded9ca) | merged | a release builds against PHP 8.6 |
+
+### PHP 8.6: imagick 3.8.1
+
+| Patch | Fixes | Origin | Upstream | Drop when |
+|---|---|---|---|---|
+| `010-xtoffsetof-removed` | PHP 8.6 removed XtOffsetOf, so the extension does not compile | [Imagick/imagick/commit/b580a705e2](https://github.com/Imagick/imagick/commit/b580a705e2) | merged | a release builds against PHP 8.6 |
+| `020-zval-dtor-removed` | PHP 8.6 removed zval_dtor(), so the extension does not compile | [Imagick/imagick/pull/768](https://github.com/Imagick/imagick/pull/768) | unfixed: the pull request was closed unmerged | a release builds against PHP 8.6 |
+
+### PHP 8.6: memcached 3.4.0
+
+| Patch | Fixes | Origin | Upstream | Drop when |
+|---|---|---|---|---|
+| `010-php86-build` | PHP 8.6 removed XtOffsetOf and zval_dtor() and changed the session save path type, so the extension does not compile | [php-memcached-dev/php-memcached/commit/3c73b4f0ab](https://github.com/php-memcached-dev/php-memcached/commit/3c73b4f0ab) | merged | a release builds against PHP 8.6 |
+
+### PHP 8.6: msgpack 3.0.1
+
+| Patch | Fixes | Origin | Upstream | Drop when |
+|---|---|---|---|---|
+| `010-unserialize-callback-zend-string` | PHP 8.6 made unserialize_callback_func a zend_string, so the extension does not compile | [msgpack/msgpack-php/commit/cf19b26b6b](https://github.com/msgpack/msgpack-php/commit/cf19b26b6b) | merged | a release builds against PHP 8.6 |
+
+### PHP 8.6: pcov 1.0.12
+
+| Patch | Fixes | Origin | Upstream | Drop when |
+|---|---|---|---|---|
+| `010-ini-macros-removed` | PHP 8.6 removed the INI_BOOL, INI_INT and INI_STR macros, so the extension does not compile | [krakjoe/pcov/commit/9e4f26711c](https://github.com/krakjoe/pcov/commit/9e4f26711c) | merged | a release builds against PHP 8.6 |
+
+### PHP 8.6: protobuf 5.37.0
+
+| Patch | Fixes | Origin | Upstream | Drop when |
+|---|---|---|---|---|
+| `010-zval-dtor-removed` | PHP 8.6 removed zval_dtor(), so the extension does not compile | [protocolbuffers/protobuf/commit/2219734861](https://github.com/protocolbuffers/protobuf/commit/2219734861) | merged | a release builds against PHP 8.6 |
+
+### PHP 8.6: yaml 2.3.0
+
+| Patch | Fixes | Origin | Upstream | Drop when |
+|---|---|---|---|---|
+| `010-parse-zval-dtor-removed` | PHP 8.6 removed zval_dtor(), so parse.c does not compile | [php/pecl-file_formats-yaml/commit/a7a3b8680b](https://github.com/php/pecl-file_formats-yaml/commit/a7a3b8680b) | merged | a release builds against PHP 8.6 |
+| `020-parse-url-zval-dtor-removed` | PHP 8.6 removed zval_dtor(), so yaml.c does not compile | [php/pecl-file_formats-yaml/commit/0b61dfbd86](https://github.com/php/pecl-file_formats-yaml/commit/0b61dfbd86) | merged | a release builds against PHP 8.6 |
+
 ### snuffleupagus v0.15.0
 
 | Patch | Fixes | Origin | Upstream | Drop when |

@@ -1,0 +1,90 @@
+Fixes: PHP 8.6 removed zval_dtor(), so the extension does not compile
+Origin: https://github.com/protocolbuffers/protobuf/commit/2219734861
+Upstream: merged
+Drop-when: a release builds against PHP 8.6
+
+--- a/map.c
++++ b/map.c
+@@ -192,16 +192,16 @@
+ 
+       if (!Convert_PhpToUpb(&php_key, &upb_key, KeyType(type), arena) ||
+           !Convert_PhpToUpbAutoWrap(php_val, &upb_val, type.val_type, arena)) {
+-        zval_dtor(&php_key);
++        zval_ptr_dtor_nogc(&php_key);
+         return NULL;
+       }
+ 
+       if (!upb_Map_Set(map, upb_key, upb_val, arena)) {
+-        zval_dtor(&php_key);
++        zval_ptr_dtor_nogc(&php_key);
+         return OutOfMemory();
+       }
+       zend_hash_move_forward_ex(table, &pos);
+-      zval_dtor(&php_key);
++      zval_ptr_dtor_nogc(&php_key);
+     }
+   } else if (Z_TYPE_P(val) == IS_OBJECT &&
+              Z_OBJCE_P(val) == MapField_class_entry) {
+--- a/message.c
++++ b/message.c
+@@ -1306,7 +1306,7 @@
+   Message* msg = (Message*)obj;
+   ZVAL_OBJ(&ret, obj);
+   if (!Message_Initialize(msg, desc)) {
+-    zval_dtor(&ret);
++    zval_ptr_dtor_nogc(&ret);
+     return;
+   }
+ 
+@@ -1317,12 +1317,12 @@
+                  Arena_Get(&msg->arena));
+   if (status == kUpb_DecodeStatus_OutOfMemory) {
+     OutOfMemory();
+-    zval_dtor(&ret);
++    zval_ptr_dtor_nogc(&ret);
+     return;
+   }
+   if (status != kUpb_DecodeStatus_Ok) {
+     zend_throw_exception_ex(NULL, 0, "Error occurred during parsing");
+-    zval_dtor(&ret);
++    zval_ptr_dtor_nogc(&ret);
+     return;
+   }
+ 
+@@ -1431,8 +1431,8 @@
+       return;
+     }
+ 
+-    zval_dtor(&retval);
+-    zval_dtor(&function_name);
++    zval_ptr_dtor_nogc(&retval);
++    zval_ptr_dtor_nogc(&function_name);
+   }
+ 
+   upb_MessageValue timestamp_nanos;
+@@ -1459,9 +1459,9 @@
+ 
+     timestamp_nanos.int32_val *= 1000;
+ 
+-    zval_dtor(&retval);
+-    zval_dtor(&function_name);
+-    zval_dtor(&format_string);
++    zval_ptr_dtor_nogc(&retval);
++    zval_ptr_dtor_nogc(&function_name);
++    zval_ptr_dtor_nogc(&format_string);
+   }
+ 
+   if (!Message_setval(intern, "seconds", timestamp_seconds) ||
+@@ -1508,9 +1508,9 @@
+   int res = call_user_function(EG(function_table), NULL, &function_name,
+                                &datetime, 2, params);
+ 
+-  zval_dtor(&function_name);
+-  zval_dtor(&format_string);
+-  zval_dtor(&formatted_time_php);
++  zval_ptr_dtor_nogc(&function_name);
++  zval_ptr_dtor_nogc(&format_string);
++  zval_ptr_dtor_nogc(&formatted_time_php);
+ 
+   if (res == FAILURE || Z_TYPE(datetime) != IS_OBJECT) {
+     zval_ptr_dtor(&datetime);

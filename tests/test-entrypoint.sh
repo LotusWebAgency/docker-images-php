@@ -1779,6 +1779,14 @@ err=$(drun --rm -v "$mm_dir/dir":/usr/local/etc/php/php-major-minor:ro "$IMAGE" 
 rm -rf "$mm_dir"
 grep -qi "read error" <<<"$err" && fail "$FLAVOR: a directory at php-major-minor made the entrypoint print a read error: $err"
 echo "ok: $FLAVOR -- a directory at php-major-minor is skipped without a read error"
+cookie() { drun --rm "$@" "$IMAGE" php -r 'echo ini_get("session.cookie_secure");'; }
+[ "$(cookie)" = 1 ] || fail "$FLAVOR: session.cookie_secure is not 1 by default"
+[ "$(cookie -e PHP_SESSION_COOKIE_SECURE=off)" = 0 ] || fail "$FLAVOR: PHP_SESSION_COOKIE_SECURE=off ignored"
+[ "$(cookie -e PHP_SESSION_COOKIE_SECURE=true)" = 1 ] || fail "$FLAVOR: PHP_SESSION_COOKIE_SECURE=true ignored"
+out=$(cookie -e PHP_SESSION_COOKIE_SECURE=maybe 2>&1) && fail "$FLAVOR: PHP_SESSION_COOKIE_SECURE=maybe was accepted: $out"
+grep -q "invalid PHP_SESSION_COOKIE_SECURE" <<<"$out" || fail "$FLAVOR: PHP_SESSION_COOKIE_SECURE=maybe refused for the wrong reason: $out"
+echo "ok: $FLAVOR -- PHP_SESSION_COOKIE_SECURE switches session.cookie_secure"
+
 # 7.0 has no such directive (ini_get returns false).
 case "$PHP_MM" in 7.0) want_sid= ;; 7.*|8.[0-3]) want_sid=48 ;; *) want_sid=32 ;; esac
 got=$(drun --rm "$IMAGE" php -r 'echo ini_get("session.sid_length");')

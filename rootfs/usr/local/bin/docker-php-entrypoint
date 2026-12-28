@@ -26,7 +26,7 @@ set -euo pipefail
 # to opt out of the baked conf.d (handled below).
 for _v in PHP_MEMORY_LIMIT PHP_MAX_EXECUTION_TIME PHP_MAX_INPUT_TIME PHP_MAX_INPUT_VARS \
           PHP_UPLOAD_MAX_FILESIZE PHP_POST_MAX_SIZE PHP_TIMEZONE PHP_ERROR_REPORTING \
-          PHP_DISPLAY_ERRORS PHP_DISABLE_FUNCTIONS \
+          PHP_DISPLAY_ERRORS PHP_DISABLE_FUNCTIONS PHP_SESSION_COOKIE_SECURE \
           PHP_OPCACHE_ENABLE PHP_OPCACHE_MEMORY PHP_OPCACHE_VALIDATE_TIMESTAMPS \
           PHP_OPCACHE_REVALIDATE_FREQ PHP_OPCACHE_PRELOAD PHP_OPCACHE_JIT \
           PHP_OPCACHE_JIT_BUFFER PHP_OPCACHE_INTERNED_STRINGS PHP_OPCACHE_HUGE_CODE_PAGES \
@@ -55,7 +55,7 @@ done
 # Boolean switches take the spellings PHP_CHMOD_SHIM does and refuse anything else:
 # a bare `= "1"` test would treat `true`/`yes`/`on` as off and silently drop the
 # request. env_flag_on is only meaningful for a value that passed this check.
-for _v in PHP_OPCACHE_HUGE_CODE_PAGES PHP_ZEND_ALLOC_HUGE_PAGES; do
+for _v in PHP_OPCACHE_HUGE_CODE_PAGES PHP_ZEND_ALLOC_HUGE_PAGES PHP_SESSION_COOKIE_SECURE; do
   if [ -z "${!_v+set}" ]; then
     continue
   fi
@@ -227,7 +227,7 @@ export PHP_CONF_DIR="$CONF_DIR"
 if [ "$CONF_WRITABLE" != 1 ]; then
   for _v in PHP_MEMORY_LIMIT PHP_MAX_EXECUTION_TIME PHP_MAX_INPUT_TIME PHP_MAX_INPUT_VARS \
             PHP_UPLOAD_MAX_FILESIZE PHP_POST_MAX_SIZE PHP_TIMEZONE PHP_ERROR_REPORTING \
-            PHP_DISPLAY_ERRORS \
+            PHP_DISPLAY_ERRORS PHP_SESSION_COOKIE_SECURE \
             PHP_OPCACHE_ENABLE PHP_OPCACHE_MEMORY PHP_OPCACHE_VALIDATE_TIMESTAMPS \
             PHP_OPCACHE_REVALIDATE_FREQ PHP_OPCACHE_PRELOAD PHP_OPCACHE_JIT PHP_OPCACHE_JIT_BUFFER \
             PHP_OPCACHE_INTERNED_STRINGS PHP_OPCACHE_HUGE_CODE_PAGES; do
@@ -739,6 +739,13 @@ if [ "$CONF_WRITABLE" = 1 ]; then
     emit date.timezone         "${PHP_TIMEZONE:-}"
     emit error_reporting       "${PHP_ERROR_REPORTING:-}"
     emit display_errors        "${PHP_DISPLAY_ERRORS:-}"
+    if [ -n "${PHP_SESSION_COOKIE_SECURE:-}" ]; then
+      if env_flag_on PHP_SESSION_COOKIE_SECURE; then
+        echo "session.cookie_secure=1"
+      else
+        echo "session.cookie_secure=0"
+      fi
+    fi
   } > "${CONF_DIR}/99-env.ini"
 fi
 

@@ -82,6 +82,7 @@ Tags move with patch releases and weekly rebuilds. Pin `@sha256:...` in producti
 | `PHP_UPLOAD_MAX_FILESIZE`, `PHP_POST_MAX_SIZE` | `128M` | Upload limits |
 | `PHP_TIMEZONE` | unset | `date.timezone` |
 | `PHP_DISPLAY_ERRORS` | `Off` | Errors always go to stderr |
+| `PHP_SESSION_COOKIE_SECURE` | `1` | Set `off` for a site served over plain HTTP |
 | `PHP_DISABLE_FUNCTIONS` | fpm: `exec`, `system`, `shell_exec` and similar | Adds to the built-in list |
 | `PHP_OPCACHE_VALIDATE_TIMESTAMPS` | `1` | Set `0` when code is baked into the image |
 | `PHP_OPCACHE_MEMORY` | from the memory limit | `opcache.memory_consumption` |

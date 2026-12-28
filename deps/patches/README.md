@@ -97,6 +97,7 @@ the same change with that version's line numbers; the version-independent fields
 | `256-cve-2026-151070-mysqlnd-gb18030` | CVE-2026-151070 (critical): string escaping bypass with the gb18030 charset (SQL injection). | own | never: no php-src release for 7.0; 7.0 is EOL | 7.0 leaves the matrix |
 | `258-cve-2026-17543-pgsql-escape-breakout` | CVE-2026-17543 (high): SQL injection in ext/pgsql through a backslash that breaks out of an escaped literal. | own | never: no php-src release for 7.0; 7.0 is EOL | 7.0 leaves the matrix |
 | `260-cve-2026-128064-mixed-case-tls-url` | CVE-2026-128064 (high): mixed-case https and ftps URLs can send data without TLS. | own | never: no php-src release for 7.0; 7.0 is EOL | 7.0 leaves the matrix |
+| `262-cve-2026-9672-gd-gif-read` | CVE-2026-9672: the bundled libgd GIF reader uses uninitialized memory on a crafted image. | own | never: fixed in PHP 8.2.33; EOL branches will not get it | 7.0 leaves the matrix |
 | `270-soap-client-bailout` | SoapFault from SoapClient can be uncatchable: do_soap_call() reads a non-volatile variable after longjmp. | [`4f28bbda51`](https://github.com/php/php-src/commit/4f28bbda51) | never: merged in PHP-7.4; 7.0-7.3 are EOL and will not get it | 7.0 leaves the matrix |
 | `272-soap-schema-self-reference` | A WSDL whose schema group or attributeGroup references itself recurses until the C stack overflows. | [`797e3ea975`](https://github.com/php/php-src/commit/797e3ea975) | never: merged upstream after these branches ended; EOL branches will not get it | 7.0 leaves the matrix |
 
@@ -134,6 +135,7 @@ the same change with that version's line numbers; the version-independent fields
 | `256-cve-2026-151070-mysqlnd-gb18030` | CVE-2026-151070 (critical): string escaping bypass with the gb18030 charset (SQL injection). | own | never: no php-src release for 7.1; 7.1 is EOL | 7.1 leaves the matrix |
 | `258-cve-2026-17543-pgsql-escape-breakout` | CVE-2026-17543 (high): SQL injection in ext/pgsql through a backslash that breaks out of an escaped literal. | own | never: no php-src release for 7.1; 7.1 is EOL | 7.1 leaves the matrix |
 | `260-cve-2026-128064-mixed-case-tls-url` | CVE-2026-128064 (high): mixed-case https and ftps URLs can send data without TLS. | own | never: no php-src release for 7.1; 7.1 is EOL | 7.1 leaves the matrix |
+| `262-cve-2026-9672-gd-gif-read` | CVE-2026-9672: the bundled libgd GIF reader uses uninitialized memory on a crafted image. | own | never: fixed in PHP 8.2.33; EOL branches will not get it | 7.1 leaves the matrix |
 | `270-soap-client-bailout` | SoapFault from SoapClient can be uncatchable: do_soap_call() reads a non-volatile variable after longjmp. | [`4f28bbda51`](https://github.com/php/php-src/commit/4f28bbda51) | never: merged in PHP-7.4; 7.0-7.3 are EOL and will not get it | 7.1 leaves the matrix |
 | `272-soap-schema-self-reference` | A WSDL whose schema group or attributeGroup references itself recurses until the C stack overflows. | [`797e3ea975`](https://github.com/php/php-src/commit/797e3ea975) | never: merged upstream after these branches ended; EOL branches will not get it | 7.1 leaves the matrix |
 
@@ -170,6 +172,7 @@ the same change with that version's line numbers; the version-independent fields
 | `256-cve-2026-151070-mysqlnd-gb18030` | CVE-2026-151070 (critical): string escaping bypass with the gb18030 charset (SQL injection). | own | never: no php-src release for 7.2; 7.2 is EOL | 7.2 leaves the matrix |
 | `258-cve-2026-17543-pgsql-escape-breakout` | CVE-2026-17543 (high): SQL injection in ext/pgsql through a backslash that breaks out of an escaped literal. | own | never: no php-src release for 7.2; 7.2 is EOL | 7.2 leaves the matrix |
 | `260-cve-2026-128064-mixed-case-tls-url` | CVE-2026-128064 (high): mixed-case https and ftps URLs can send data without TLS. | own | never: no php-src release for 7.2; 7.2 is EOL | 7.2 leaves the matrix |
+| `262-cve-2026-9672-gd-gif-read` | CVE-2026-9672: the bundled libgd GIF reader uses uninitialized memory on a crafted image. | own | never: fixed in PHP 8.2.33; EOL branches will not get it | 7.2 leaves the matrix |
 | `270-soap-client-bailout` | SoapFault from SoapClient can be uncatchable: do_soap_call() reads a non-volatile variable after longjmp. | [`4f28bbda51`](https://github.com/php/php-src/commit/4f28bbda51) | never: merged in PHP-7.4; 7.0-7.3 are EOL and will not get it | 7.2 leaves the matrix |
 | `272-soap-schema-self-reference` | A WSDL whose schema group or attributeGroup references itself recurses until the C stack overflows. | [`797e3ea975`](https://github.com/php/php-src/commit/797e3ea975) | never: merged upstream after these branches ended; EOL branches will not get it | 7.2 leaves the matrix |
 
@@ -204,6 +207,7 @@ the same change with that version's line numbers; the version-independent fields
 | `256-cve-2026-151070-mysqlnd-gb18030` | CVE-2026-151070 (critical): string escaping bypass with the gb18030 charset (SQL injection). | own | never: no php-src release for 7.3; 7.3 is EOL | 7.3 leaves the matrix |
 | `258-cve-2026-17543-pgsql-escape-breakout` | CVE-2026-17543 (high): SQL injection in ext/pgsql through a backslash that breaks out of an escaped literal. | own | never: no php-src release for 7.3; 7.3 is EOL | 7.3 leaves the matrix |
 | `260-cve-2026-128064-mixed-case-tls-url` | CVE-2026-128064 (high): mixed-case https and ftps URLs can send data without TLS. | own | never: no php-src release for 7.3; 7.3 is EOL | 7.3 leaves the matrix |
+| `262-cve-2026-9672-gd-gif-read` | CVE-2026-9672: the bundled libgd GIF reader uses uninitialized memory on a crafted image. | own | never: fixed in PHP 8.2.33; EOL branches will not get it | 7.3 leaves the matrix |
 | `270-soap-client-bailout` | SoapFault from SoapClient can be uncatchable: do_soap_call() reads a non-volatile variable after longjmp. | [`4f28bbda51`](https://github.com/php/php-src/commit/4f28bbda51) | never: merged in PHP-7.4; 7.0-7.3 are EOL and will not get it | 7.3 leaves the matrix |
 | `272-soap-schema-self-reference` | A WSDL whose schema group or attributeGroup references itself recurses until the C stack overflows. | [`797e3ea975`](https://github.com/php/php-src/commit/797e3ea975) | never: merged upstream after these branches ended; EOL branches will not get it | 7.3 leaves the matrix |
 
@@ -236,6 +240,7 @@ the same change with that version's line numbers; the version-independent fields
 | `254-cve-2026-128988-shell-escaping-charsets` | CVE-2026-128988 (critical): escapeshellarg() and escapeshellcmd() can be bypassed with legacy charsets (command injection). | own | never: no php-src release for 7.4; 7.4 is EOL | 7.4 leaves the matrix |
 | `258-cve-2026-17543-pgsql-escape-breakout` | CVE-2026-17543 (high): SQL injection in ext/pgsql through a backslash that breaks out of an escaped literal. | own | never: no php-src release for 7.4; 7.4 is EOL | 7.4 leaves the matrix |
 | `260-cve-2026-128064-mixed-case-tls-url` | CVE-2026-128064 (high): mixed-case https and ftps URLs can send data without TLS. | own | never: no php-src release for 7.4; 7.4 is EOL | 7.4 leaves the matrix |
+| `262-cve-2026-9672-gd-gif-read` | CVE-2026-9672: the bundled libgd GIF reader uses uninitialized memory on a crafted image. | own | never: fixed in PHP 8.2.33; EOL branches will not get it | 7.4 leaves the matrix |
 | `272-soap-schema-self-reference` | A WSDL whose schema group or attributeGroup references itself recurses until the C stack overflows. | [`797e3ea975`](https://github.com/php/php-src/commit/797e3ea975) | never: merged upstream after these branches ended; EOL branches will not get it | 7.4 leaves the matrix |
 
 ### PHP 7.4: apcu 5.2.0
@@ -261,6 +266,7 @@ the same change with that version's line numbers; the version-independent fields
 | `252-cve-2026-128090-phar-signature-downgrade` | CVE-2026-128090 (high): PHAR OpenSSL signature verification can be bypassed by an algorithm downgrade. | own | never: no php-src release for 8.0; 8.0 is EOL | 8.0 leaves the matrix |
 | `258-cve-2026-17543-pgsql-escape-breakout` | CVE-2026-17543 (high): SQL injection in ext/pgsql through a backslash that breaks out of an escaped literal. | own | never: no php-src release for 8.0; 8.0 is EOL | 8.0 leaves the matrix |
 | `260-cve-2026-128064-mixed-case-tls-url` | CVE-2026-128064 (high): mixed-case https and ftps URLs can send data without TLS. | own | never: no php-src release for 8.0; 8.0 is EOL | 8.0 leaves the matrix |
+| `262-cve-2026-9672-gd-gif-read` | CVE-2026-9672: the bundled libgd GIF reader uses uninitialized memory on a crafted image. | own | never: fixed in PHP 8.2.33; EOL branches will not get it | 8.0 leaves the matrix |
 | `272-soap-schema-self-reference` | A WSDL whose schema group or attributeGroup references itself recurses until the C stack overflows. | [`797e3ea975`](https://github.com/php/php-src/commit/797e3ea975) | never: merged upstream after these branches ended; EOL branches will not get it | 8.0 leaves the matrix |
 
 ### PHP 8.0: apcu 5.2.0
@@ -293,6 +299,7 @@ the same change with that version's line numbers; the version-independent fields
 | `125-cve-2026-150691-jit-interrupted-compile` | CVE-2026-150691 (critical): JIT memory corruption after a process is terminated during a compilation. | own | never: no php-src release for 8.1; 8.1 is EOL | 8.1 leaves the matrix |
 | `130-cve-2026-151070-mysqlnd-gb18030` | CVE-2026-151070 (critical): string escaping bypass with the gb18030 charset (SQL injection). | own | never: no php-src release for 8.1; 8.1 is EOL | 8.1 leaves the matrix |
 | `135-cve-2026-150739-date-transitions-loop` | CVE-2026-150739 (high): unbounded loop in DateTimeZone::getTransitions() (denial of service). | own | never: no php-src release for 8.1; 8.1 is EOL | 8.1 leaves the matrix |
+| `262-cve-2026-9672-gd-gif-read` | CVE-2026-9672: the bundled libgd GIF reader uses uninitialized memory on a crafted image. | own | never: fixed in PHP 8.2.33; EOL branches will not get it | 8.1 leaves the matrix |
 | `272-soap-schema-self-reference` | A WSDL whose schema group or attributeGroup references itself recurses until the C stack overflows. | [`797e3ea975`](https://github.com/php/php-src/commit/797e3ea975) | never: merged upstream after these branches ended; EOL branches will not get it | 8.1 leaves the matrix |
 
 ### PHP 8.1: apcu 5.2.0

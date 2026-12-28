@@ -1,0 +1,39 @@
+Fixes:     getimagesize() with $imageinfo returns uninitialized heap memory in an APPn entry after a short read.
+Origin:    own
+Upstream:  never: fixed in PHP 7.1.0; 7.0 is EOL
+Drop-when: 7.0 leaves the matrix
+
+Same effect as CVE-2025-14177, whose chunked reader this release does not have: its single read accepts any
+non-zero result and then copies the whole declared segment length. Only the bytes read are returned; unlike
+7.1+, which gives up on a short read, the rest of getimagesize() is unchanged.
+
+diff --git a/ext/standard/image.c b/ext/standard/image.c
+--- a/ext/standard/image.c
++++ b/ext/standard/image.c
+@@ -437,6 +437,7 @@ static int php_read_APP(php_stream * stream, unsigned int marker, zval *info)
+ 	char *buffer;
+ 	char markername[16];
+ 	zval *tmp;
++	size_t read_length;
+ 
+ 	length = php_read2(stream);
+ 	if (length < 2)	{
+@@ -446,7 +447,8 @@ static int php_read_APP(php_stream * stream, unsigned int marker, zval *info)
+ 
+ 	buffer = emalloc(length);
+ 
+-	if (php_stream_read(stream, buffer, (zend_long) length) <= 0) {
++	read_length = php_stream_read(stream, buffer, (zend_long) length);
++	if (read_length == 0) {
+ 		efree(buffer);
+ 		return 0;
+ 	}
+@@ -455,7 +457,7 @@ static int php_read_APP(php_stream * stream, unsigned int marker, zval *info)
+ 
+ 	if ((tmp = zend_hash_str_find(Z_ARRVAL_P(info), markername, strlen(markername))) == NULL) {
+ 		/* XXX we only catch the 1st tag of it's kind! */
+-		add_assoc_stringl(info, markername, buffer, length);
++		add_assoc_stringl(info, markername, buffer, read_length);
+ 	}
+ 
+ 	efree(buffer);

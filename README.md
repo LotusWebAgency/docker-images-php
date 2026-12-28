@@ -804,6 +804,9 @@ directories. Other modes pass through. Enable it with `PHP_CHMOD_SHIM=true`.
   | 7.1 | 7.1 | 1.7.8.11 | 5.8.35 | 4.4 | 6.5.15 | none |
   | 7.0 | 7.0 | 1.6.1.24 | 5.5.28 | 3.4 | 6.5.15 | none |
 
+  The Symfony 7 applications of the `8.4` tier and up resolve `http-kernel` to 7.4, not 8.x: every
+  8.x `http-kernel` without a known advisory conflicts with their `framework-bundle` 7.4.
+
 - **Pinned sources.** Every fetched tarball is verified by sha256 (`deps/fetch-verified.sh`). PHP
   releases are also GPG-verified against php.net's release keys (`php/release-keys.asc`); PECL
   sources are pinned in `php/pecl.lock`. The one exception among fetched source tarballs is

@@ -242,7 +242,7 @@ the same change with that version's line numbers; the version-independent fields
 |---|---|---|---|---|
 | `010-ini-macros-removed` | PHP 8.6 removed the INI_BOOL, INI_INT and INI_STR macros, so the extension does not compile | [krakjoe/pcov/commit/9e4f26711c](https://github.com/krakjoe/pcov/commit/9e4f26711c) | merged | a release builds against PHP 8.6 |
 
-### PHP 8.6: protobuf 5.37.0
+### PHP 8.6: protobuf 5.37.1
 
 | Patch | Fixes | Origin | Upstream | Drop when |
 |---|---|---|---|---|

@@ -75,6 +75,12 @@ the same change with that version's line numbers; the version-independent fields
 | `120-cve-2026-129291-fpm-epoll-uaf` | CVE-2026-129291 (high): use-after-free in the PHP-FPM epoll event loop allows local privilege escalation. | own | never: no php-src release for 7.0; 7.0 is EOL | 7.0 leaves the matrix |
 | `130-cve-2026-129496-timezone-cache-uaf` | CVE-2026-129496 (critical): use-after-free of the timezone cache, exploitable for remote code execution. | own | never: no php-src release for 7.0; 7.0 is EOL | 7.0 leaves the matrix |
 
+### PHP 7.0: apcu 5.2.0
+
+| Patch | Fixes | Origin | Upstream | Drop when |
+|---|---|---|---|---|
+| `010-release-locks-on-hard-exit` | a worker that ran out of memory exits holding APCu's shared locks, and every later use of the cache hangs. | own | never: APCu releases its locks by unwinding, which the CVE-2026-109618 patch of 7.0 ends | 7.0 leaves the matrix |
+
 ### PHP 7.1
 
 | Patch | Fixes | Origin | Upstream | Drop when |
@@ -90,6 +96,12 @@ the same change with that version's line numbers; the version-independent fields
 | `100-cve-2026-129289-fpm-unread-body` | CVE-2026-129289 (critical): PHP-FPM request smuggling through an unread HTTP request body. | own | never: no php-src release for 7.1; 7.1 is EOL | 7.1 leaves the matrix |
 | `110-cve-2026-129291-fpm-epoll-uaf` | CVE-2026-129291 (high): use-after-free in the PHP-FPM epoll event loop allows local privilege escalation. | own | never: no php-src release for 7.1; 7.1 is EOL | 7.1 leaves the matrix |
 | `120-cve-2026-129496-timezone-cache-uaf` | CVE-2026-129496 (critical): use-after-free of the timezone cache, exploitable for remote code execution. | own | never: no php-src release for 7.1; 7.1 is EOL | 7.1 leaves the matrix |
+
+### PHP 7.1: apcu 5.2.0
+
+| Patch | Fixes | Origin | Upstream | Drop when |
+|---|---|---|---|---|
+| `010-release-locks-on-hard-exit` | a worker that ran out of memory exits holding APCu's shared locks, and every later use of the cache hangs. | own | never: APCu releases its locks by unwinding, which the CVE-2026-109618 patch of 7.1 ends | 7.1 leaves the matrix |
 
 ### PHP 7.2
 
@@ -107,6 +119,12 @@ the same change with that version's line numbers; the version-independent fields
 | `120-cve-2026-129291-fpm-epoll-uaf` | CVE-2026-129291 (high): use-after-free in the PHP-FPM epoll event loop allows local privilege escalation. | own | never: no php-src release for 7.2; 7.2 is EOL | 7.2 leaves the matrix |
 | `130-cve-2026-129496-timezone-cache-uaf` | CVE-2026-129496 (critical): use-after-free of the timezone cache, exploitable for remote code execution. | own | never: no php-src release for 7.2; 7.2 is EOL | 7.2 leaves the matrix |
 
+### PHP 7.2: apcu 5.2.0
+
+| Patch | Fixes | Origin | Upstream | Drop when |
+|---|---|---|---|---|
+| `010-release-locks-on-hard-exit` | a worker that ran out of memory exits holding APCu's shared locks, and every later use of the cache hangs. | own | never: APCu releases its locks by unwinding, which the CVE-2026-109618 patch of 7.2 ends | 7.2 leaves the matrix |
+
 ### PHP 7.3
 
 | Patch | Fixes | Origin | Upstream | Drop when |
@@ -122,6 +140,12 @@ the same change with that version's line numbers; the version-independent fields
 | `110-cve-2026-129289-fpm-unread-body` | CVE-2026-129289 (critical): PHP-FPM request smuggling through an unread HTTP request body. | own | never: no php-src release for 7.3; 7.3 is EOL | 7.3 leaves the matrix |
 | `120-cve-2026-129291-fpm-epoll-uaf` | CVE-2026-129291 (high): use-after-free in the PHP-FPM epoll event loop allows local privilege escalation. | own | never: no php-src release for 7.3; 7.3 is EOL | 7.3 leaves the matrix |
 | `130-cve-2026-129496-timezone-cache-uaf` | CVE-2026-129496 (critical): use-after-free of the timezone cache, exploitable for remote code execution. | own | never: no php-src release for 7.3; 7.3 is EOL | 7.3 leaves the matrix |
+
+### PHP 7.3: apcu 5.2.0
+
+| Patch | Fixes | Origin | Upstream | Drop when |
+|---|---|---|---|---|
+| `010-release-locks-on-hard-exit` | a worker that ran out of memory exits holding APCu's shared locks, and every later use of the cache hangs. | own | never: APCu releases its locks by unwinding, which the CVE-2026-109618 patch of 7.3 ends | 7.3 leaves the matrix |
 
 ### PHP 7.4
 
@@ -142,6 +166,12 @@ the same change with that version's line numbers; the version-independent fields
 | `105-cve-2026-129496-timezone-cache-uaf` | CVE-2026-129496 (critical): use-after-free of the timezone cache, exploitable for remote code execution. | own | never: no php-src release for 7.4; 7.4 is EOL | 7.4 leaves the matrix |
 | `110-cve-2026-151070-mysqlnd-gb18030` | CVE-2026-151070 (critical): string escaping bypass with the gb18030 charset (SQL injection). | own | never: no php-src release for 7.4; 7.4 is EOL | 7.4 leaves the matrix |
 
+### PHP 7.4: apcu 5.2.0
+
+| Patch | Fixes | Origin | Upstream | Drop when |
+|---|---|---|---|---|
+| `010-release-locks-on-hard-exit` | a worker that ran out of memory exits holding APCu's shared locks, and every later use of the cache hangs. | own | never: APCu releases its locks by unwinding, which the CVE-2026-109618 patch of 7.4 ends | 7.4 leaves the matrix |
+
 ### PHP 8.0
 
 | Patch | Fixes | Origin | Upstream | Drop when |
@@ -156,6 +186,12 @@ the same change with that version's line numbers; the version-independent fields
 | `100-cve-2026-129291-fpm-epoll-uaf` | CVE-2026-129291 (high): use-after-free in the PHP-FPM epoll event loop allows local privilege escalation. | own | never: no php-src release for 8.0; 8.0 is EOL | 8.0 leaves the matrix |
 | `110-cve-2026-129496-timezone-cache-uaf` | CVE-2026-129496 (critical): use-after-free of the timezone cache, exploitable for remote code execution. | own | never: no php-src release for 8.0; 8.0 is EOL | 8.0 leaves the matrix |
 | `120-cve-2026-151070-mysqlnd-gb18030` | CVE-2026-151070 (critical): string escaping bypass with the gb18030 charset (SQL injection). | own | never: no php-src release for 8.0; 8.0 is EOL | 8.0 leaves the matrix |
+
+### PHP 8.0: apcu 5.2.0
+
+| Patch | Fixes | Origin | Upstream | Drop when |
+|---|---|---|---|---|
+| `010-release-locks-on-hard-exit` | a worker that ran out of memory exits holding APCu's shared locks, and every later use of the cache hangs. | own | never: APCu releases its locks by unwinding, which the CVE-2026-109618 patch of 8.0 ends | 8.0 leaves the matrix |
 
 ### PHP 8.1
 
@@ -180,6 +216,12 @@ the same change with that version's line numbers; the version-independent fields
 | `120-cve-2026-129496-timezone-cache-uaf` | CVE-2026-129496 (critical): use-after-free of the timezone cache, exploitable for remote code execution. | own | never: no php-src release for 8.1; 8.1 is EOL | 8.1 leaves the matrix |
 | `125-cve-2026-150691-jit-interrupted-compile` | CVE-2026-150691 (critical): JIT memory corruption after a process is terminated during a compilation. | own | never: no php-src release for 8.1; 8.1 is EOL | 8.1 leaves the matrix |
 | `130-cve-2026-151070-mysqlnd-gb18030` | CVE-2026-151070 (critical): string escaping bypass with the gb18030 charset (SQL injection). | own | never: no php-src release for 8.1; 8.1 is EOL | 8.1 leaves the matrix |
+
+### PHP 8.1: apcu 5.2.0
+
+| Patch | Fixes | Origin | Upstream | Drop when |
+|---|---|---|---|---|
+| `010-release-locks-on-hard-exit` | a worker that ran out of memory exits holding APCu's shared locks, and every later use of the cache hangs. | own | never: APCu releases its locks by unwinding, which the CVE-2026-109618 patch of 8.1 ends | 8.1 leaves the matrix |
 
 ### PHP 8.2
 

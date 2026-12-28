@@ -20,10 +20,11 @@ set -euo pipefail
 #     pool directive and produce a confusing startup error.
 #   * Set but empty: an unset shell variable in a compose file or Helm template
 #     renders as empty, and PHP_FPM_MAX_REQUESTS= would silently become
-#     pm.max_requests = 0 (no worker recycling) while PHP_FPM_STATUS_PATH= would
-#     unpublish the status endpoint. Unset the variable to get the image default.
-# PHP_INI_SCAN_DIR is excluded: empty is PHP's own "scan nothing" and the only way
-# to opt out of the baked conf.d (handled below).
+#     pm.max_requests = 0 (no worker recycling). Unset the variable to get the image
+#     default.
+# Two variables accept empty as a setting: PHP_INI_SCAN_DIR, PHP's own "scan
+# nothing" and the only way to opt out of the baked conf.d (handled below), and
+# PHP_FPM_STATUS_PATH, where empty (or `off`) disables the status page.
 for _v in PHP_MEMORY_LIMIT PHP_MAX_EXECUTION_TIME PHP_MAX_INPUT_TIME PHP_MAX_INPUT_VARS \
           PHP_UPLOAD_MAX_FILESIZE PHP_POST_MAX_SIZE PHP_TIMEZONE PHP_ERROR_REPORTING \
           PHP_DISPLAY_ERRORS PHP_DISABLE_FUNCTIONS PHP_SESSION_COOKIE_SECURE \
@@ -46,6 +47,7 @@ for _v in PHP_MEMORY_LIMIT PHP_MAX_EXECUTION_TIME PHP_MAX_INPUT_TIME PHP_MAX_INP
       exit 1
       ;;
     "")
+      [ "$_v" != PHP_FPM_STATUS_PATH ] || continue
       echo "docker-php-entrypoint: refusing ${_v}: set but empty. Unset it to use the image default -- an empty value is a typo, not a setting." >&2
       exit 1
       ;;
@@ -373,6 +375,10 @@ if [ -n "${PHP_FPM_MAX_CHILDREN_EFFECTIVE+set}" ]; then
     echo "docker-php-entrypoint: invalid PHP_FPM_PROCESS_CONTROL_TIMEOUT=${PHP_FPM_PROCESS_CONTROL_TIMEOUT} (expected seconds, or a number with an s, m, h or d suffix, e.g. 8s; 0 kills in-flight requests at once)" >&2
     exit 1
   fi
+  # pm.status_path takes a path or nothing; FPM refuses the word "off".
+  case "${PHP_FPM_STATUS_PATH-}" in
+    [Oo][Ff][Ff]) export PHP_FPM_STATUS_PATH= ;;
+  esac
 fi
 
 # ---------------------------------------------------------------- memory

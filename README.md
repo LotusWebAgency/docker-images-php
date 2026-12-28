@@ -273,7 +273,8 @@ every tag unless the row says otherwise.
 
 `docker-php-entrypoint` turns environment variables into ini files and FPM pool settings once, then
 `exec`s the command. A variable that is set but empty, or contains a newline, stops the container
-with a message naming it. Unset a variable to get the image default.
+with a message naming it (`PHP_INI_SCAN_DIR` and `PHP_FPM_STATUS_PATH` take empty as a setting).
+Unset a variable to get the image default.
 
 | Variable | Default | Sets |
 |---|---|---|
@@ -312,7 +313,7 @@ with a message naming it. Unset a variable to get the image default.
 | `PHP_FPM_WORKER_MEMORY` | `64` | Memory assumed per worker when autotuning (MB, or `K`/`M`/`G` suffix). |
 | `PHP_FPM_MAX_REQUESTS` | `1000` | `pm.max_requests` |
 | `PHP_FPM_LISTEN` | `0.0.0.0:9000` | `listen` |
-| `PHP_FPM_STATUS_PATH` | `/fpm-status` | `pm.status_path` |
+| `PHP_FPM_STATUS_PATH` | `/fpm-status` | `pm.status_path`. `off` or empty disables the status page. Read [status page](#status-page) before putting a web server in front. |
 | `PHP_FPM_ACCESS_LOG` | `/proc/self/fd/2` | `access.log` |
 | `PHP_FPM_SLOWLOG_TIMEOUT` | `10s` | `request_slowlog_timeout` |
 | `PHP_FPM_PROCESS_CONTROL_TIMEOUT` | `8s` | `process_control_timeout` in `php-fpm.conf`: how long a stop or reload waits for busy workers. `s`, `m`, `h` or `d` (a bare number is seconds); `0` kills in-flight requests at once. |
@@ -334,6 +335,17 @@ probe's 2 s, the probe fails, and after three failures (about 30 s) the containe
 a working, saturated pool. Docker only marks it; Swarm, or anything else that acts on health,
 replaces it. If long requests can fill the pool, raise `PHP_FPM_MAX_CHILDREN` or the healthcheck's
 `retries`.
+
+#### Status page
+
+The status page is on by default. FPM serves it for any request whose `SCRIPT_NAME` is the status
+path, whatever `SCRIPT_FILENAME` says. A front-controller config that sends every URI to FPM with
+`SCRIPT_NAME $fastcgi_script_name` therefore publishes `/fpm-status`, and with `?full` other
+visitors' request URIs. Set `PHP_FPM_STATUS_PATH=off`, or block it in nginx:
+
+```nginx
+location = /fpm-status { return 404; }
+```
 
 **Huge pages.** Both switches are off by default and need transparent huge pages in `madvise` or `always`
 mode on the host (`/sys/kernel/mm/transparent_hugepage/enabled`). With `never` the entrypoint logs one

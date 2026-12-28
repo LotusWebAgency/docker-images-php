@@ -673,10 +673,10 @@ fi
 
 if [ "$FLAVOR" = fpm ]; then
 # 31. Set-but-empty is what an unset shell variable renders to in a compose file or
-# Helm template; PHP_FPM_MAX_REQUESTS= would otherwise become pm.max_requests = 0 and
-# PHP_FPM_STATUS_PATH= would unpublish the status endpoint. Asserts on the branded
-# message, not just a non-zero exit.
-for v in PHP_FPM_MAX_REQUESTS PHP_FPM_STATUS_PATH PHP_FPM_MAX_CHILDREN \
+# Helm template; PHP_FPM_MAX_REQUESTS= would otherwise become pm.max_requests = 0.
+# Asserts on the branded message, not just a non-zero exit. PHP_FPM_STATUS_PATH is
+# not here: empty disables the status page (tested below).
+for v in PHP_FPM_MAX_REQUESTS PHP_FPM_PROCESS_CONTROL_TIMEOUT PHP_SESSION_COOKIE_SECURE PHP_FPM_MAX_CHILDREN \
          PHP_FPM_EMERGENCY_RESTART_THRESHOLD PHP_FPM_EMERGENCY_RESTART_INTERVAL \
          PHP_MEMORY_LIMIT PHP_OPCACHE_JIT PHP_EXT_ENABLE; do
   set +e
@@ -1850,6 +1850,13 @@ gs_stop
 [ "$stop_rc" = 0 ] && [ "$stop_ms" -lt 6000 ] || fail "graceful stop: an idle pool took ${stop_ms}ms to stop (exit $stop_rc)"
 echo "ok: an idle pool stops at once (${stop_ms}ms)"
 
+for off in off OFF ""; do
+  gs_start -e "PHP_FPM_STATUS_PATH=$off"
+  status=$(docker exec -e SCRIPT_NAME=/fpm-status -e SCRIPT_FILENAME=/fpm-status "$gs" php-fcgi 127.0.0.1:9000 2>&1)
+  grep -q '^pool:' <<<"$status" && fail "PHP_FPM_STATUS_PATH='$off' still serves the status page: $status"
+  docker exec "$gs" php-fpm-healthcheck || fail "PHP_FPM_STATUS_PATH='$off': the healthcheck stopped working"
+done
+echo "ok: PHP_FPM_STATUS_PATH=off (or empty) disables the status page, not the healthcheck"
 
 gs_start
 gs_request 4

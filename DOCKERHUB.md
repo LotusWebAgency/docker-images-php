@@ -93,6 +93,7 @@ Tags move with patch releases and weekly rebuilds. Pin `@sha256:...` in producti
 | `PHP_FPM_MAX_CHILDREN` | from the memory limit | FPM pool size; `PHP_FPM_WORKER_MEMORY` (64 MB) tunes it |
 | `PHP_FPM_PM`, `PHP_FPM_MAX_REQUESTS` | `dynamic`, `1000` | FPM process manager |
 | `PHP_FPM_PROCESS_CONTROL_TIMEOUT` | `8s` | How long `docker stop` and reloads let requests finish |
+| `PHP_FPM_STATUS_PATH` | `/fpm-status` | `off` disables it; [block it behind a web server](https://github.com/LotusWebAgency/docker-images-php#status-page) |
 
 Drop-in ini files go in `/usr/local/etc/php/conf.d/` and must sort after `10-php.ini`. The full list,
 the autotuning rules and the Kubernetes setup are in the

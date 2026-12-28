@@ -323,10 +323,12 @@ fi
 # Accepts a bare non-negative integer (already MB) or a php.ini-style size with a
 # K/M/G suffix (case-insensitive), normalizes to whole MB and prints it. An
 # unparseable or zero value aborts here so downstream division never sees it.
+# Digits are decimal here and in to_int: bash would read "010" as octal and reject
+# "08".
 to_mb() {
   local name="$1" val="$2" n unit mb
   if [[ "$val" =~ ^([0-9]+)([kKmMgG]?)$ ]]; then
-    n="${BASH_REMATCH[1]}"; unit="${BASH_REMATCH[2]}"
+    n=$(( 10#${BASH_REMATCH[1]} )); unit="${BASH_REMATCH[2]}"
     case "$unit" in
       [kK]) mb=$(( (n + 1023) / 1024 )) ;;
       [gG]) mb=$(( n * 1024 )) ;;
@@ -348,7 +350,7 @@ to_mb() {
 to_int() {
   local name="$1" val="$2"
   if [[ "$val" =~ ^[0-9]+$ ]]; then
-    echo "$val"
+    echo "$(( 10#$val ))"
   else
     echo "docker-php-entrypoint: invalid ${name}=${val} (expected a non-negative integer)" >&2
     exit 1

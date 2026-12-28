@@ -1779,6 +1779,20 @@ err=$(drun --rm -v "$mm_dir/dir":/usr/local/etc/php/php-major-minor:ro "$IMAGE" 
 rm -rf "$mm_dir"
 grep -qi "read error" <<<"$err" && fail "$FLAVOR: a directory at php-major-minor made the entrypoint print a read error: $err"
 echo "ok: $FLAVOR -- a directory at php-major-minor is skipped without a read error"
+# Zero-padded numbers are decimal: bash reads "0300" as octal (192) and rejects "08".
+got=$(drun --rm -m 4g -e PHP_OPCACHE_MEMORY=0300 "$IMAGE" php -r 'echo ini_get("opcache.memory_consumption");')
+[ "$got" = 300 ] || fail "$FLAVOR: PHP_OPCACHE_MEMORY=0300 gave opcache.memory_consumption=$got, expected 300"
+got=$(drun --rm -m 4g -e PHP_OPCACHE_MEMORY=0384M "$IMAGE" php -r 'echo ini_get("opcache.memory_consumption");')
+[ "$got" = 384 ] || fail "$FLAVOR: PHP_OPCACHE_MEMORY=0384M gave opcache.memory_consumption=$got, expected 384"
+if [ "$FLAVOR" = fpm ]; then
+  for pair in 08:8 010:10; do
+    tt=$(drun --rm -m 4g -e "PHP_FPM_MAX_CHILDREN=${pair%:*}" "$IMAGE" php-fpm -tt 2>&1) \
+      || fail "PHP_FPM_MAX_CHILDREN=${pair%:*} was refused: $tt"
+    grep -q "pm\.max_children = ${pair#*:}\$" <<<"$tt" || fail "PHP_FPM_MAX_CHILDREN=${pair%:*} is not ${pair#*:}: $tt"
+  done
+fi
+echo "ok: $FLAVOR -- zero-padded numbers are read as decimal"
+
 cookie() { drun --rm "$@" "$IMAGE" php -r 'echo ini_get("session.cookie_secure");'; }
 [ "$(cookie)" = 1 ] || fail "$FLAVOR: session.cookie_secure is not 1 by default"
 [ "$(cookie -e PHP_SESSION_COOKIE_SECURE=off)" = 0 ] || fail "$FLAVOR: PHP_SESSION_COOKIE_SECURE=off ignored"

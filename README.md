@@ -322,6 +322,8 @@ Unset a variable to get the image default.
 
 The ping endpoint is fixed at `/fpm-ping` (response `pong`) and is what the healthcheck uses.
 
+Integer values are decimal, also with leading zeros.
+
 #### Stopping and health
 
 `docker stop` sends `SIGQUIT`. An idle pool stops at once. Busy workers get

@@ -13,6 +13,10 @@
 # FETCH_VERIFIED_RETRIES / FETCH_VERIFIED_RETRY_DELAY (default 40 / 15 s) the
 # curl retry budget, which the test shrinks so an unreachable origin fails fast.
 #
+# A file of the URL's name in vendor/ beside this script is used instead of the
+# URL, for the sources whose origin does not keep superseded versions. The same
+# sha256 check applies.
+#
 # A missing cache directory (no mount, or a stage that did not declare it) is a
 # plain uncached fetch, not an error: creating one on the fly would hide the
 # missing mount, and a later stage that does mount the real cache would never
@@ -44,8 +48,14 @@ elif [ -d "$CACHE_DIR" ] && [ -f "$entry" ]; then
   rm -f "$entry" || true
 fi
 
-echo "fetch-verified: fetching $url" >&2
-curl -fsSL --retry "${FETCH_VERIFIED_RETRIES:-40}" --retry-all-errors --retry-delay "${FETCH_VERIFIED_RETRY_DELAY:-15}" --connect-timeout 10 -o "$dest" "$url"
+vendored="$(dirname "${BASH_SOURCE[0]}")/vendor/${url##*/}"
+if [ -f "$vendored" ]; then
+  echo "fetch-verified: using the vendored copy of ${url##*/}" >&2
+  cp "$vendored" "$dest"
+else
+  echo "fetch-verified: fetching $url" >&2
+  curl -fsSL --retry "${FETCH_VERIFIED_RETRIES:-40}" --retry-all-errors --retry-delay "${FETCH_VERIFIED_RETRY_DELAY:-15}" --connect-timeout 10 -o "$dest" "$url"
+fi
 echo "${sha}  ${dest}" | sha256sum -c -
 
 # Storing is best effort: the download is already verified, so a cache directory

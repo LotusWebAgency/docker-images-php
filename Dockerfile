@@ -203,6 +203,7 @@ RUN --mount=type=cache,target=/var/cache/apk,sharing=locked \
       libmcrypt-dev tidy-html5-dev util-linux-dev \
       yaml-dev libevent-dev pcre2-dev
 COPY deps/build-deps.sh deps/versions.lock deps/fetch-verified.sh /build/deps/
+COPY deps/vendor/ /build/deps/vendor/
 COPY php/arch.sh php/cflags.sh php/ldflags.sh /build/php/
 RUN --mount=type=cache,target=/var/cache/src,id=php-src-cache,sharing=locked \
     bash /build/deps/build-deps.sh "$PHP_VERSION" /opt/php-deps

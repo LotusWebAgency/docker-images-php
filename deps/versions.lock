@@ -12,20 +12,27 @@
 # snapshot does not. The orig tarballs stay on the pool, where they persist.
 # libxslt is built against the libxml2 above it, so the order of these rows
 # matters.
+# openssl is upstream's last 1.1.1 tarball plus Debian 11 LTS's patch series,
+# applied the same way.
 # era     name         version   applies-to   sha256                                                             url
 legacy    libxml2         2.9.14                                  7.0-8.0      4fe913dec8b1ab89d13b489b419a8203176ea39e931eaa0d25b17eafb9c279e9   https://deb.debian.org/debian/pool/main/libx/libxml2/libxml2_2.12.7+dfsg+really2.9.14.orig.tar.xz
 legacy    libxml2-debian  2.12.7+dfsg+really2.9.14-2.1+deb13u3    7.0-8.0      3b6d265f482d6a8fbe3c056d2006fb3b563b4a838f7258b388ac5f0b29206921   https://snapshot.debian.org/archive/debian/20260609T203938Z/pool/main/libx/libxml2/libxml2_2.12.7+dfsg+really2.9.14-2.1+deb13u3.debian.tar.xz
 legacy    libxslt         1.1.35                                  7.0-8.0      8247f33e9a872c6ac859aa45018bc4c4d00b97e2feac9eebc10c93ce1f34dd79   https://deb.debian.org/debian/pool/main/libx/libxslt/libxslt_1.1.35.orig.tar.xz
 legacy    libxslt-debian  1.1.35-1.2+deb13u3                      7.0-8.0      6a51679fd4ccf179d5018cea8c50681248b595c2e3911d9b2f38b07ac79e7deb   https://snapshot.debian.org/archive/debian/20260503T204801Z/pool/main/libx/libxslt/libxslt_1.1.35-1.2+deb13u3.debian.tar.xz
 legacy    openssl      1.1.1w    7.0-8.0      cf3098950cb4d853ad95c0841f1f9c6d3dc102dccfcacd521d93925208b76ac8   https://www.openssl.org/source/old/1.1.1/openssl-1.1.1w.tar.gz
+legacy    openssl-debian  1.1.1w-0+deb11u8                        7.0-8.0      1b9aab73493a39ccab81f22092abce8d4857deeb5a084c2dcf89e60ec108c818   https://snapshot.debian.org/archive/debian-security/20260615T021930Z/pool/updates/main/o/openssl/openssl_1.1.1w-0+deb11u8.debian.tar.xz
 legacy    icu          67.1      7.0-7.3      94a80cd6f251a53bd2a997f6f1b5ac6653fe791dfab66e1eb0227740fb86d5dc   https://github.com/unicode-org/icu/releases/download/release-67-1/icu4c-67_1-src.tgz
 legacy    icu          70.1      7.4-8.0      8d205428c17bf13bb535300669ed28b338a157b1c01ae66d31d0d3e2d47c3fd5   https://github.com/unicode-org/icu/releases/download/release-70-1/icu4c-70_1-src.tgz
 # curl stays on 8.17.x: 8.18.0 raised its OpenSSL floor to 3.0.0 (m4/curl-openssl.m4,
 # "OpenSSL 3.0.0 or upper required"), and this era links the vendored 1.1.1w above.
+# The -debian and -ubuntu rows are side inputs: deps/build-deps.sh applies the
+# security backports it names from them, those that apply to 8.17.0 with zero fuzz.
 legacy    curl         8.17.0    7.0-7.2      955f6e729ad6b3566260e8fef68620e76ba3c31acf0a18524416a185acf77992   https://curl.se/download/curl-8.17.0.tar.xz
+legacy    curl-debian  8.14.1-2+deb13u7  7.0-7.2      e0f627ee2b9ae61078b2835edc25c8b94a0b57e180a1bc72dd8636ef260c370b   https://snapshot.debian.org/archive/debian-security/20261014T061051Z/pool/updates/main/c/curl/curl_8.14.1-2+deb13u7.debian.tar.xz
+legacy    curl-ubuntu  8.18.0-1ubuntu2.9  7.0-7.2      7c9ee7764883fe85543c9c94aafe55eab746572893faef7d451c3175c76a251c   https://launchpad.net/ubuntu/+archive/primary/+sourcefiles/curl/8.18.0-1ubuntu2.9/curl_8.18.0-1ubuntu2.9.debian.tar.xz
 # HEIC/AVIF decoding for ImageMagick (deps/build-heif.sh): dav1d, libde265 and libheif, static, decoders only.
-both      dav1d        1.5.5     all          ca96b1d0ba3f01f55de7231d775892b64994ba061aaeeaaa4f662a390b3abf9e   https://downloads.videolan.org/pub/videolan/dav1d/1.5.5/dav1d-1.5.5.tar.xz
+both      dav1d        1.6.0     all          bf6e056c1260cd0de03bacc41a49c738809750c7c3544ec2629070dc512562b7   https://downloads.videolan.org/pub/videolan/dav1d/1.6.0/dav1d-1.6.0.tar.xz
 both      libde265     1.1.3     all          554228bd17788c99a7e63b37ab5634722190e6e2bf60c1dcb01cef328e133905   https://github.com/strukturag/libde265/releases/download/v1.1.3/libde265-1.1.3.tar.gz
 both      libheif      1.23.7    all          f7483e818503ea6224c8863e4a56ac02c7089021a98472c811c12aa19faf2475   https://github.com/strukturag/libheif/releases/download/v1.23.7/libheif-1.23.7.tar.gz
-# imagemagick stays on 7.1.2-36: 7.1.2-37 no longer applies conf/imagemagick-policy.xml's `fd:*` path rule (readImage("png:fd:0") opens the descriptor instead of NotAuthorized; tests/smoke.sh's policy check fails). 7.1.2-38 (re-tested 2026-12-18 with this policy) behaves the same.
+# imagemagick stays on 7.1.2-36: 7.1.2-37 no longer applies conf/imagemagick-policy.xml's `fd:*` path rule (readImage("png:fd:0") opens the descriptor instead of NotAuthorized; tests/smoke.sh's policy check fails). 7.1.2-38 and 7.1.2-39 (re-tested 2026-12-28 with this policy) behave the same.
 both      imagemagick  7.1.2-36  all          5ba807e38a6bcb7c3c96a166485e270c5017aaa6b166f0440dc4b2badf6e6167   https://github.com/ImageMagick/ImageMagick/archive/refs/tags/7.1.2-36.tar.gz

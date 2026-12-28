@@ -32,6 +32,13 @@ class TestLock(unittest.TestCase):
         self.assertEqual(len(ssl), 1)
         self.assertEqual(ssl[0][2], "1.1.1w")
 
+    def test_openssl_carries_debian_lts_patches(self):
+        by_name = {ROW.match(l).group(2): ROW.match(l).groups() for l in rows()}
+        era, _, version, applies, _, url = by_name["openssl-debian"]
+        self.assertEqual((era, applies), ("legacy", "7.0-8.0"))
+        self.assertRegex(version, r"^1\.1\.1w-0\+deb11u\d+$")
+        self.assertRegex(url, r"^https://snapshot\.debian\.org/archive/debian-security/\d{8}T\d{6}Z/pool/updates/main/")
+
     def test_icu_split_across_eras(self):
         icu = sorted(ROW.match(l).group(3) for l in rows() if ROW.match(l).group(2) == "icu")
         self.assertEqual(icu, ["67.1", "70.1"])

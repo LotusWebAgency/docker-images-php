@@ -15,7 +15,7 @@
 composer-lts      -     2.2.34      8ccdb1cb7916d8e383802388065308e2f3360f0d94f96490d1eb7a4b603fd3ef  https://getcomposer.org/download/2.2.34/composer.phar
 composer          -     2.11.4      564e8ef1c09f08d3e3244b652e61379ee5153a8ea014debce0490ac9f81ec8de  https://getcomposer.org/download/2.11.4/composer.phar
 #
-# PrestaShop: two sources, by release. 9.2.1 has no zip anywhere, so its tree comes
+# PrestaShop: two sources, by release. 9.2.2 has no zip anywhere, so its tree comes
 # from the vendor's own Docker image (the sha256 column of a prestashop-image row is
 # the manifest digest; host-prep.sh streams /var/www/html out of it). 1.6 to 8.2 are
 # the official GitHub release zips (prestashop-zip rows, sha256 of the file fetched
@@ -24,16 +24,16 @@ composer          -     2.11.4      564e8ef1c09f08d3e3244b652e61379ee5153a8ea014
 # index.php and a readme; 1.6 is a flat zip with a prestashop/ directory) that build.sh
 # unpacks. 1.7 to 8.2 carry vendor/ and composer.lock (1.6 has neither); the tree is the
 # release, not an image built on top of it.
-prestashop-image     9.2  9.2.1  bfe62297c2b52344c679eaf74f9dfde26ab6a6db2d33dc7cdc692e554d51120a  docker://prestashop/prestashop:9.2.1-8.1
+prestashop-image     9.2  9.2.2  9516bbb5543a33449f1673f5911a644225fc8549bdaeeb3dc82eca2342779018  docker://prestashop/prestashop:9.2.2-8.1
 # The installer downloads the en-US pack even for English, with no offline path.
 # Upstream re-exports these zips in place with every release, so the lang rows
 # are `latest`: fetch.sh checks the zip's shape (en-US/*.xlf only) instead of a
 # hash and logs the sha256 it got.
-prestashop-lang      9.2  9.2.1  latest  https://i18n.prestashop-project.org/translations/9.2.1/en-US/en-US.zip
+prestashop-lang      9.2  9.2.2  latest  https://i18n.prestashop-project.org/translations/9.2.2/en-US/en-US.zip
 # The release image ships composer.lock but no composer.json; the tag's own file
 # is what the lock's content-hash was made from and what suite/builder.sh needs.
 # (The release zips are the same: composer.lock, no composer.json.)
-prestashop-composer  9.2  9.2.1  8647a4ac746e67fabbf140a77c62236f22eca5cc699db9797928f009a545ec9d  https://raw.githubusercontent.com/PrestaShop/PrestaShop/9.2.1/composer.json
+prestashop-composer  9.2  9.2.2  deecb0289465d6522c0a7d6d7c37e63af3fe1f16c886e72eb856a018909c2990  https://raw.githubusercontent.com/PrestaShop/PrestaShop/9.2.2/composer.json
 # 8.2: the newest 8.2.x patch. PrestaShop's devdocs stop 8.2 at PHP 8.1; tests/apps/sets
 # runs it up to 8.4, cache:warmup excepted (tests/apps/known-failures has why).
 prestashop-zip       8.2  8.2.9  fdf5c1134404369d765a9f8c611af63da0d176c2d316a12f7725a84bd6bedf0d  https://github.com/PrestaShop/PrestaShop/releases/download/8.2.9/prestashop_8.2.9.zip

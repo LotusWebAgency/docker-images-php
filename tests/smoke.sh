@@ -1767,6 +1767,51 @@ for b in mariadbd mysqld mariadb-install-db mysql_install_db; do
 done
 echo "ok: mariadb-server binaries (mariadbd, mysqld, mariadb-install-db, mysql_install_db) absent from the runtime image"
 
+# sp-upload-check reads the whole upload, 1 MiB at a time after the first 4096 bytes:
+# both open tags far into a file and across a read boundary are rejected, and a
+# `<?=` that compressed data produces by chance is not.
+upload_cases=$(drun --rm -i --entrypoint php "$IMAGE" -n <<'PHP'
+<?php
+$z = function ($n) { return str_repeat("\0", $n); };
+$edge = 4096 + 1048576;
+$noise = "\x8f\x00\xd1\x13\x80\xfe\x02\x91";
+$cases = [
+    'far-php' => $z(100000) . '<?php system($_GET[0]);',
+    'far-php-caps' => $z(100000) . '<?PHP system($_GET[0]);',
+    'far-echo' => $z(100000) . '<?= system($_GET[0]) ?>' . $noise,
+    'split-php' => $z($edge - 2) . '<?php system($_GET[0]);' . $z(100),
+    'split-echo' => $z($edge - 2) . '<?=`$_GET[0]`?>' . $z(2000000),
+    'end-echo' => $z(5000) . '<?=1;',
+    'comment-echo' => $z(5000) . "<?=/*" . $noise . '*/system($_GET[0]);',
+    'head-echo' => '<?=' . $noise . $noise,
+    'chance-echo' => $z(100000) . '<?=' . $noise . $z(100000),
+    'chance-split' => $z($edge - 2) . '<?=' . $noise . $z(100),
+    'script-tag' => '<script language="php">system("id");</script>',
+    'clean-large' => $z(3000000),
+];
+foreach ($cases as $name => $body) {
+    file_put_contents('/tmp/upload', $body);
+    exec('/usr/local/bin/sp-upload-check /tmp/upload', $out, $rc);
+    echo "$name=$rc\n";
+}
+PHP
+)
+upload_want='far-php=1
+far-php-caps=1
+far-echo=1
+split-php=1
+split-echo=1
+end-echo=1
+comment-echo=1
+head-echo=1
+chance-echo=0
+chance-split=0
+script-tag=0
+clean-large=0'
+[ "$upload_cases" = "$upload_want" ] \
+  || { echo "FAIL: sp-upload-check verdicts differ (1 = rejected): $(diff <(echo "$upload_want") <(echo "$upload_cases") | tr '\n' ' ')"; exit 1; }
+echo "ok: sp-upload-check scans the whole upload, across read boundaries"
+
 # The slim flavors (fpm-slim, cli-slim): the same php build and entrypoint contract as
 # the base flavor with the native tooling an attacker who reaches proc_open could use
 # removed. Everything above ran against it (the base flavor's checks, minus the ones

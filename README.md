@@ -606,9 +606,13 @@ ENV PHP_EXT_ENABLE=myext
   `mysqli.allow_local_infile = 0` (PHP 7.0 compiles in 1, 8.x 0, so a hostile MySQL server cannot ask the
   client for its files on any version) and `fatal_error_backtraces = Off` (a PHP 8.5 directive that older
   versions ignore). cli-builder keeps assertions on for test suites. Override any of them with a drop-in
-  `99-*.ini`. 8.6 leaves
-  `session.sid_length` and `session.sid_bits_per_character` at PHP's defaults: any other value is a
-  startup deprecation there.
+  `99-*.ini`.
+**Upload check.** Under Snuffleupagus, `sp-upload-check` rejects an upload containing `<?php` or
+`<?=`, scanning the whole file (under 0.3 s for 100 MB). Past the first 4096 bytes `<?=` counts only
+when text follows it (a comment, or 8 bytes of printable ASCII), because compressed media contains
+those three bytes by chance. Limits: bare `<?` (`short_open_tag` is on) is not matched, a `<?=` past
+4096 bytes followed by binary bytes passes, and a valid zip, gzip, bzip2 or xz file is not looked
+into. It catches ordinary webshells; keep upload directories non-executable.
 
 **ImageMagick policy.** Every image ships `/opt/imagemagick/etc/ImageMagick-7/policy.xml` (source:
 `conf/imagemagick-policy.xml`, derived from upstream's `policy-secure` and `policy-websafe`

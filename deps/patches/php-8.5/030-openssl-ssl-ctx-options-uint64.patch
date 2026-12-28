@@ -1,8 +1,8 @@
 Fixes: php_openssl_setup_crypto() keeps the SSL_CTX options in an int, sign-extending SSL_OP_ALL; with OpenSSL 4 every TLS client stream sends an ECH GREASE extension and the handshake aborts under the FIPS provider.
-Origin: php-src pull 24304 commit d27328ca66
+Origin: php-src pull 24304 commit 886d6c1387
 Upstream: open: php-src PR #24304 (base PHP-8.4) is not merged; Wolfi carries the same change
 Drop-when: a release of this version carries the fix, or the version stops building against OpenSSL 4
-Source: wolfi-dev/os php-8.2/openssl-ssl-ctx-options-uint64.patch (php-8.5/ for the 8.5 backport), regenerated against php-8.5 with exact offsets.
+Source: wolfi-dev/os php-8.2/openssl-ssl-ctx-options-uint64.patch (php-8.5/ for the 8.5 backport), regenerated against php-8.5 with exact offsets; the FTP and server-option hunks are from the pull request.
 
 From d27328ca666e4577a5c00298eb822381b4b6d038 Mon Sep 17 00:00:00 2001
 From: Kevin Monroe <kevin.monroe@chainguard.dev>
@@ -26,8 +26,9 @@ hunk; that function no longer exists on this branch.]
 Signed-off-by: Kevin Monroe <kevin.monroe@chainguard.dev>
 ---
  .../tests/client_hello_no_ech_grease.phpt     | 49 +++++++++++++++++++
- ext/openssl/xp_ssl.c                          |  2 +-
- 2 files changed, 50 insertions(+), 1 deletion(-)
+ ext/ftp/ftp.c                                 |  2 +-
+ ext/openssl/xp_ssl.c                          |  4 ++--
+ 3 files changed, 52 insertions(+), 3 deletions(-)
  create mode 100644 ext/openssl/tests/client_hello_no_ech_grease.phpt
 
 diff --git a/ext/openssl/tests/client_hello_no_ech_grease.phpt b/ext/openssl/tests/client_hello_no_ech_grease.phpt
@@ -87,7 +88,16 @@ new file mode 100644
 diff --git a/ext/openssl/xp_ssl.c b/ext/openssl/xp_ssl.c
 --- a/ext/openssl/xp_ssl.c
 +++ b/ext/openssl/xp_ssl.c
-@@ -1575,7 +1575,7 @@
+@@ -1285,7 +1285,7 @@ static zend_result php_openssl_set_serve
+ static zend_result php_openssl_set_server_specific_opts(php_stream *stream, SSL_CTX *ctx) /* {{{ */
+ {
+ 	zval *zv;
+-	long ssl_ctx_options = SSL_CTX_get_options(ctx);
++	uint64_t ssl_ctx_options = SSL_CTX_get_options(ctx);
+ 
+ 	/* We now use php_openssl_tmp_rsa_cb to generate a key of appropriate size whenever necessary */
+ 	if (php_stream_context_get_option(PHP_STREAM_CONTEXT(stream), "ssl", "rsa_key_size") != NULL) {
+@@ -1600,7 +1600,7 @@ static zend_result php_openssl_setup_cry
  		php_stream_xport_crypto_param *cparam) /* {{{ */
  {
  	const SSL_METHOD *method;
@@ -96,3 +106,15 @@ diff --git a/ext/openssl/xp_ssl.c b/ext/openssl/xp_ssl.c
  	int method_flags;
  	zend_long min_version = 0;
  	zend_long max_version = 0;
+diff --git a/ext/ftp/ftp.c b/ext/ftp/ftp.c
+--- a/ext/ftp/ftp.c
++++ b/ext/ftp/ftp.c
+@@ -235,7 +235,7 @@ bool ftp_login(ftpbuf_t *ftp, const char
+ {
+ #ifdef HAVE_FTP_SSL
+ 	SSL_CTX	*ctx = NULL;
+-	long ssl_ctx_options = SSL_OP_ALL;
++	uint64_t ssl_ctx_options = SSL_OP_ALL;
+ 	int err, res;
+ 	bool retry;
+ #endif

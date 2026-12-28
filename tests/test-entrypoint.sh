@@ -1823,9 +1823,10 @@ trap gs_cleanup EXIT
 
 # gs_start <docker run args>: a serving pool with a CPU-bound script in /tmp. It does
 # not sleep(): a signal cuts sleep() short, which would hide a killed request.
+GS_CMD=(php-fpm -F)
 gs_start() {
   gs_cleanup
-  drun -d --name "$gs" -m 512m "$@" "$IMAGE" >/dev/null
+  drun -d --name "$gs" -m 512m "$@" "$IMAGE" "${GS_CMD[@]}" >/dev/null
   for _ in $(seq 1 50); do
     docker exec "$gs" php-fpm-healthcheck >/dev/null 2>&1 && break
     sleep 0.2
@@ -1871,12 +1872,31 @@ gs_stop
 [ "$stop_rc" = 0 ] && [ "$stop_ms" -lt 6000 ] || fail "graceful stop: an idle pool took ${stop_ms}ms to stop (exit $stop_rc)"
 echo "ok: an idle pool stops at once (${stop_ms}ms)"
 
+# Off and empty must leave no pm.status_path at all: FPM matches an empty one
+# against an empty request URI, which a request has when SCRIPT_NAME is empty, or
+# PATH_INFO is empty under cgi.fix_pathinfo=0.
 for off in off OFF ""; do
-  gs_start -e "PHP_FPM_STATUS_PATH=$off"
-  status=$(docker exec -e SCRIPT_NAME=/fpm-status -e SCRIPT_FILENAME=/fpm-status "$gs" php-fcgi 127.0.0.1:9000 2>&1)
-  grep -q '^pool:' <<<"$status" && fail "PHP_FPM_STATUS_PATH='$off' still serves the status page: $status"
-  docker exec "$gs" php-fpm-healthcheck || fail "PHP_FPM_STATUS_PATH='$off': the healthcheck stopped working"
+  for fix in 1 0; do
+    GS_CMD=(php-fpm -F -d "cgi.fix_pathinfo=$fix")
+    gs_start -e "PHP_FPM_STATUS_PATH=$off"
+    status=$(docker exec -e SCRIPT_NAME=/fpm-status -e SCRIPT_FILENAME=/fpm-status "$gs" php-fcgi 127.0.0.1:9000 2>&1)
+    grep -q '^pool:' <<<"$status" && fail "PHP_FPM_STATUS_PATH='$off' still serves the status page: $status"
+    docker exec -i "$gs" sh -c 'cat >/tmp/site.php' <<<'<?php echo "the-site";'
+    if [ "$fix" = 1 ]; then params=(-p SCRIPT_NAME=); else params=(-p SCRIPT_NAME=/index.php -p PATH_INFO=); fi
+    got=$(docker exec -e SCRIPT_FILENAME=/tmp/site.php "$gs" php-fcgi "${params[@]}" '127.0.0.1:9000' 2>&1)
+    [ "$got" = the-site ] \
+      || fail "PHP_FPM_STATUS_PATH='$off', cgi.fix_pathinfo=$fix: a request with ${params[*]} got instead of the site: $got"
+    docker exec "$gs" php-fpm-healthcheck || fail "PHP_FPM_STATUS_PATH='$off': the healthcheck stopped working"
+    docker kill --signal USR2 "$gs" >/dev/null
+    sleep 1
+    got=$(docker exec -e SCRIPT_FILENAME=/tmp/site.php "$gs" php-fcgi "${params[@]}" 127.0.0.1:9000 2>&1)
+    [ "$got" = the-site ] || fail "PHP_FPM_STATUS_PATH='$off', cgi.fix_pathinfo=$fix: after a reload: $got"
+  done
 done
+GS_CMD=(php-fpm -F)
+out=$(drun --rm -e PHP_FPM_STATUS_CONF_EFFECTIVE=/tmp/x.conf "$IMAGE" php-fpm -tt 2>&1) \
+  && fail "an operator-set PHP_FPM_STATUS_CONF_EFFECTIVE was accepted: $out"
+grep -q "refusing PHP_FPM_STATUS_CONF_EFFECTIVE" <<<"$out" || fail "PHP_FPM_STATUS_CONF_EFFECTIVE refused for the wrong reason: $out"
 echo "ok: PHP_FPM_STATUS_PATH=off (or empty) disables the status page, not the healthcheck"
 
 gs_start

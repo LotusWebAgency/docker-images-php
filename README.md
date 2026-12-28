@@ -382,6 +382,9 @@ visitors' request URIs. Set `PHP_FPM_STATUS_PATH=off`, or block it in nginx:
 location = /fpm-status { return 404; }
 ```
 
+In a pool config of your own, or with the entrypoint bypassed, do not leave `pm.status_path` empty:
+FPM then answers a request with an empty `SCRIPT_NAME` with the status page. Omit the directive.
+
 **Huge pages.** Both switches are off by default and need transparent huge pages in `madvise` or `always`
 mode on the host (`/sys/kernel/mm/transparent_hugepage/enabled`). With `never` the entrypoint logs one
 warning and starts anyway, and the request has no effect. The gain depends on the workload, so measure

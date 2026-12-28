@@ -808,6 +808,8 @@ COPY --from=php-build /usr/local/etc/php-fpm.conf /usr/local/etc/php-fpm.conf
 COPY --from=php-build /usr/local/etc/php-fpm.d /usr/local/etc/php-fpm.d
 COPY --from=runtime-conf /ini/php-fpm.ini /usr/local/etc/php/conf.d/10-php.ini
 COPY conf/www.conf /usr/local/etc/php-fpm.d/www.conf
+# Outside php-fpm.d: www.conf includes it, php-fpm.conf's glob must not.
+COPY conf/fpm-status.conf /usr/local/etc/php-fpm.status.conf
 
 FROM runtime-base AS fpm
 # ARG does not cross a FROM; without this redeclaration the version gates below
@@ -837,6 +839,7 @@ ENV PHP_FPM_PM=dynamic \
     PHP_FPM_MAX_REQUESTS=1000 \
     PHP_FPM_LISTEN=0.0.0.0:9000 \
     PHP_FPM_STATUS_PATH=/fpm-status \
+    PHP_FPM_STATUS_CONF_EFFECTIVE=/usr/local/etc/php-fpm.status.conf \
     PHP_FPM_ACCESS_LOG=/proc/self/fd/2 \
     PHP_FPM_SLOWLOG_TIMEOUT=10s \
     PHP_FPM_REQUEST_TERMINATE_TIMEOUT=600s \
@@ -903,7 +906,8 @@ RUN set -eux; \
     for pair in "MAX_CHILDREN=$PHP_FPM_MAX_CHILDREN_EFFECTIVE" \
                 "START_SERVERS=$PHP_FPM_START_SERVERS_EFFECTIVE" \
                 "MIN_SPARE=$PHP_FPM_MIN_SPARE_EFFECTIVE" \
-                "MAX_SPARE=$PHP_FPM_MAX_SPARE_EFFECTIVE"; do \
+                "MAX_SPARE=$PHP_FPM_MAX_SPARE_EFFECTIVE" \
+                "STATUS_CONF=$PHP_FPM_STATUS_CONF_EFFECTIVE"; do \
       grep -qx "BAKED_${pair}" /usr/local/bin/docker-php-entrypoint \
         || { echo "FATAL: docker-php-entrypoint has no 'BAKED_${pair}' -- its constants disagree with this stage's PHP_FPM_*_EFFECTIVE ENV defaults" >&2; exit 1; }; \
     done; \

@@ -150,6 +150,7 @@ BAKED_MAX_CHILDREN=16
 BAKED_START_SERVERS=4
 BAKED_MIN_SPARE=4
 BAKED_MAX_SPARE=8
+BAKED_STATUS_CONF=/usr/local/etc/php-fpm.status.conf
 for _pair in "PHP_FPM_MAX_CHILDREN_EFFECTIVE:${BAKED_MAX_CHILDREN}:PHP_FPM_MAX_CHILDREN" \
              "PHP_FPM_START_SERVERS_EFFECTIVE:${BAKED_START_SERVERS}:PHP_FPM_START_SERVERS" \
              "PHP_FPM_MIN_SPARE_EFFECTIVE:${BAKED_MIN_SPARE}:PHP_FPM_MIN_SPARE" \
@@ -162,6 +163,10 @@ for _pair in "PHP_FPM_MAX_CHILDREN_EFFECTIVE:${BAKED_MAX_CHILDREN}:PHP_FPM_MAX_C
     fi
   fi
 done
+if [ -n "${PHP_FPM_STATUS_CONF_EFFECTIVE+set}" ] && [ "$PHP_FPM_STATUS_CONF_EFFECTIVE" != "$BAKED_STATUS_CONF" ]; then
+  echo "docker-php-entrypoint: refusing PHP_FPM_STATUS_CONF_EFFECTIVE=${PHP_FPM_STATUS_CONF_EFFECTIVE}: this entrypoint computes it from PHP_FPM_STATUS_PATH. Set that instead." >&2
+  exit 1
+fi
 
 CONF_DIR=/usr/local/etc/php/conf.d
 BAKED_INI_DEFAULT=/usr/local/etc/php/conf.d
@@ -390,9 +395,12 @@ if [ -n "${PHP_FPM_MAX_CHILDREN_EFFECTIVE+set}" ]; then
     echo "docker-php-entrypoint: invalid PHP_FPM_PROCESS_CONTROL_TIMEOUT=${PHP_FPM_PROCESS_CONTROL_TIMEOUT} (expected seconds, or a number with an s, m, h or d suffix, e.g. 8s; 0 kills in-flight requests at once)" >&2
     exit 1
   fi
-  # pm.status_path takes a path or nothing; FPM refuses the word "off".
+  # FPM refuses the word "off", and matches an empty pm.status_path against an
+  # empty request URI. Off and empty therefore include no status_path line at all.
   case "${PHP_FPM_STATUS_PATH-}" in
-    [Oo][Ff][Ff]) export PHP_FPM_STATUS_PATH= ;;
+    ""|[Oo][Ff][Ff])
+      export PHP_FPM_STATUS_PATH='' PHP_FPM_STATUS_CONF_EFFECTIVE=/dev/null
+      ;;
   esac
 fi
 
@@ -1282,7 +1290,8 @@ fi
 # The passthrough directives (pm, listen, max_requests, status_path, access.log,
 # slowlog timeout) keep their plain names in www.conf: nothing derives them, so
 # Docker's ENV/-e layering is the whole implementation, and `-e PHP_FPM_LISTEN=...`
-# keeps working when the entrypoint is bypassed. The four autotuned values do not:
+# keeps working when the entrypoint is bypassed (status_path's off and empty do need
+# it, see above). The four autotuned values do not:
 # they resolve to the baked 16/4/4/8 and PHP_FPM_MAX_CHILDREN is read by nothing.
 #
 # PHP_FPM_MAX_CHILDREN_EFFECTIVE exists only for the fpm flavor (cli and cli-builder

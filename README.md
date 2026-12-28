@@ -75,7 +75,8 @@ reproducible builds: `FROM lotuswebagency/php:8.4-fpm@sha256:...`.
 
 ## Older PHP versions
 
-These caveats apply to the end-of-life tags. PHP 8.2 and later have none of them.
+These caveats apply to the end-of-life tags. PHP 8.2 and later have none of them,
+except one noted below.
 
 - **Only some security fixes.** php.net releases nothing more for PHP 8.1 and below (php-src has
   published a few backport branches, with no release). The images add the fixes below as
@@ -107,7 +108,11 @@ These caveats apply to the end-of-life tags. PHP 8.2 and later have none of them
   not tracked here; many are open. Windows, EBCDIC, Apache-module and thread-safe (ZTS) advisories
   do not apply to these images.
 - **What these fixes refuse or change.**
+  - 7.0-8.4: `preg_replace()`, `preg_replace_callback()` and `preg_split()` fail with
+    `PREG_INTERNAL_ERROR` when `\K` inside a lookbehind makes matches overlap; PHP overflows a buffer
+    there. 8.5 and later reject such a pattern.
   - 7.0-8.1: a WSDL schema group that references itself is a parse error.
+  - 7.0-8.0: the JSON status page of PHP-FPM escapes `/` and non-ASCII characters.
   - 7.0-8.0: request variables whose name only becomes `__Host-...` or `__Secure-...` through PHP's
     renaming are dropped. In the `http` stream context's `header` option a header is recognized only
     at the start or after CRLF, not after a bare LF. A redirect `Location` over 8182 bytes fails the

@@ -232,13 +232,13 @@ binaries=("$tmp/php")
 if docker cp "$cid:/usr/local/sbin/php-fpm" "$tmp/php-fpm" >/dev/null 2>&1; then
   binaries+=("$tmp/php-fpm")
 fi
-# opcache is a shared module on every branch except 8.5, which compiles it in (so
+# opcache is a shared module on every branch before 8.5, which compiles it in (so
 # php and php-fpm already carry its code). The shared one is part of the profile
 # claim: it holds the JIT and the compile path.
 docker cp "$cid:/usr/local/lib/php/extensions" "$tmp/extensions" >/dev/null 2>&1 || true
 opcache_so="$(find "$tmp/extensions" -name opcache.so 2>/dev/null | head -1)"
-if [ "$VERSION" = 8.5 ]; then
-  [ -z "$opcache_so" ] || fail "php 8.5 compiles opcache in, yet the image ships a shared $opcache_so"
+if [ "$VERSION" = 8.5 ] || [ "$VERSION" = 8.6 ]; then
+  [ -z "$opcache_so" ] || fail "php $VERSION compiles opcache in, yet the image ships a shared $opcache_so"
 else
   [ -s "$opcache_so" ] || fail "php $VERSION ships opcache as a shared module but the image has no opcache.so under /usr/local/lib/php/extensions"
   binaries+=("$opcache_so")

@@ -652,19 +652,25 @@ echo "ok: shared modules present on disk"
 # accidental extra build/copy would drift. Assert set equality against the
 # files actually on disk.
 #
-# opcache.so is the one documented exception on every version except 8.5
+# opcache.so is the one documented exception on every version before 8.5
 # (php/ext.json's opcache entry): --enable-opcache always produces a loadable
 # opcache.so, even though ext.json marks it "linkage": "static" and it ships
 # pre-activated via conf.d. It is not a member of SHARED_EXTS but is a real file.
 disk_exts=$(drun --rm "$IMAGE" sh -c "ls \"$extdir\"" | sed -n 's/\.so$//p' | sort -u)
 # shellcheck disable=SC2086  # SHARED_EXTS is a space-separated list, meant to word-split
 expected_disk_exts=$(printf '%s\n' $SHARED_EXTS | sort -u)
-if [ "$EXPECT" != "8.5" ]; then
+if [ "$EXPECT" != "8.5" ] && [ "$EXPECT" != "8.6" ]; then
   expected_disk_exts=$(printf '%s\nopcache\n' "$expected_disk_exts" | sort -u)
 fi
 extra=$(comm -13 <(echo "$expected_disk_exts") <(echo "$disk_exts"))
 [ -z "$extra" ] || { echo "FAIL: extension_dir has unexplained .so files not in the derived shared set (or opcache exception): $extra"; exit 1; }
 echo "ok: extension_dir has no unexplained .so files"
+
+if [ "$EXPECT" = "8.6" ]; then
+  startup=$(drun --rm "$IMAGE" php -d error_reporting=E_ALL -d display_startup_errors=1 -d display_errors=1 -r 'echo "ok";' 2>&1)
+  [ "$startup" = ok ] || { echo "FAIL: php $EXPECT does not start silently with E_ALL: $startup"; exit 1; }
+  echo "ok: php starts without warnings or deprecations"
+fi
 
 # ...but are not loaded by default (ffi is in the list above; it is called out
 # by name because it matters most: ffi escapes every PHP-level sandbox, so it

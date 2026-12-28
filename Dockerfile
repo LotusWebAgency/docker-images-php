@@ -537,13 +537,22 @@ RUN set -eux; \
 # PHP 8.5 folded opcache into the engine (configure-args.sh omits --enable-opcache
 # from 8.5), so conf/opcache.ini suffices there. On 7.0-8.4 a statically compiled
 # opcache still needs zend_extension= to register as a Zend extension (php -m
-# shows no opcache otherwise). On 8.5 the line produces "Failed loading Zend
+# shows no opcache otherwise). From 8.5 the line produces "Failed loading Zend
 # extension 'opcache'" on every request, so it is version-gated.
 # The ".so" matters: on 7.0 and 7.1 "zend_extension=opcache" resolves to
 # <extension_dir>/opcache without a suffix and every php invocation prints
 # "Failed loading .../opcache: cannot open shared object file". The suffixed form
 # works on every version, so it is not gated.
-RUN [ "$PHP_VERSION" = "8.5" ] || echo "zend_extension=opcache.so" >> /stage/usr/local/etc/php/conf.d/15-opcache.ini
+RUN case "$PHP_VERSION" in 8.5|8.6) ;; *) echo "zend_extension=opcache.so" >> /stage/usr/local/etc/php/conf.d/15-opcache.ini ;; esac
+
+# The flavors' 10-php.ini sources. 8.6 reports any non-default session.sid_*
+# value as a startup deprecation, so those two settings are left out there.
+COPY conf/php-fpm.ini conf/php-cli.ini conf/php-builder.ini /ini/
+RUN set -eu; \
+    if [ "$PHP_VERSION" = "8.6" ]; then \
+      sed -i '/^session\.sid_\(length\|bits_per_character\)[[:space:]]*=/d' /ini/*.ini; \
+      ! grep -q '^session\.sid_' /ini/*.ini; \
+    fi
 
 # Snuffleupagus rulesets: present in every flavor but inert until
 # PHP_SNUFFLEUPAGUS names one. The module is a dormant shared .so and no baked ini
@@ -795,7 +804,7 @@ FROM scratch AS fpm-payload
 COPY --from=php-build /usr/local/sbin/php-fpm /usr/local/sbin/php-fpm
 COPY --from=php-build /usr/local/etc/php-fpm.conf /usr/local/etc/php-fpm.conf
 COPY --from=php-build /usr/local/etc/php-fpm.d /usr/local/etc/php-fpm.d
-COPY conf/php-fpm.ini /usr/local/etc/php/conf.d/10-php.ini
+COPY --from=runtime-conf /ini/php-fpm.ini /usr/local/etc/php/conf.d/10-php.ini
 COPY conf/www.conf /usr/local/etc/php-fpm.d/www.conf
 
 FROM runtime-base AS fpm
@@ -921,7 +930,7 @@ USER www-data
 CMD ["php-fpm", "-F"]
 
 FROM runtime-base AS cli
-COPY conf/php-cli.ini /usr/local/etc/php/conf.d/10-php.ini
+COPY --from=runtime-conf /ini/php-cli.ini /usr/local/etc/php/conf.d/10-php.ini
 USER www-data
 CMD ["php", "-a"]
 
@@ -996,7 +1005,7 @@ RUN --mount=type=cache,target=/var/cache/apk,sharing=locked \
       done; \
     done; \
     find / -xdev -perm /6000 -type f -exec chmod a-s {} + || true
-COPY conf/php-builder.ini /usr/local/etc/php/conf.d/10-php.ini
+COPY --from=runtime-conf /ini/php-builder.ini /usr/local/etc/php/conf.d/10-php.ini
 # Verify the installer against Composer's published signature rather than piping
 # the download into php.
 RUN set -eux; \

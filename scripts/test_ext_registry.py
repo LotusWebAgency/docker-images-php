@@ -298,6 +298,14 @@ class TestConfigureArgs(unittest.TestCase):
         # removed, so emitting it aborts --enable-option-checking=fatal.
         self.assertNotIn("--enable-opcache", self.run_args("8.5"))
 
+    def test_86_uses_the_renamed_pic_flag(self):
+        # 8.6 UPGRADING.INTERNALS: --with-pic became --enable-pic.
+        args = self.run_args("8.6")
+        self.assertIn("--enable-pic", args)
+        self.assertNotIn("--with-pic", args)
+        self.assertNotIn("--enable-opcache", args)
+        self.assertIn("--with-pic", self.run_args("8.5"))
+
     def test_84_and_below_still_get_the_opcache_flag(self):
         for version in ("7.0", "8.4"):
             self.assertIn("--enable-opcache", self.run_args(version))

@@ -1627,12 +1627,17 @@ PHP
           echo "ok: max_execution_time waits for APCu to release its lock"
         fi
 
+        # Until the new master is ready the old one may still answer, and before 7.4 a
+        # stop signal that arrives while it starts kills it.
+        ready() { docker logs "$oc" 2>&1 | grep -c 'ready to handle connections' || true; }
+        before=$(ready)
         docker kill --signal USR2 "$oc" >/dev/null
-        for _ in $(seq 1 50); do
-          next=$(oom_request ok) && [[ "$next" == pid=* ]] && break
+        for _ in $(seq 1 100); do
+          [ "$(ready)" -gt "$before" ] && break
           sleep 0.2
         done
-        [[ "$next" == pid=* ]] || oom_fail "not served after a reload: $next"
+        [ "$(ready)" -gt "$before" ] || oom_fail "the pool did not come back after a reload"
+        next=$(oom_request ok) && [[ "$next" == pid=* ]] || oom_fail "not served after a reload: $next"
         docker stop "$oc" >/dev/null
         rc=$(docker inspect --format '{{.State.ExitCode}}' "$oc")
         [ "$rc" = 0 ] || oom_fail "docker stop ended with exit $rc"

@@ -118,6 +118,7 @@ These caveats apply to the end-of-life tags. PHP 8.2 and later have none of them
   - 7.0-7.3: a phar compressed three or more times over does not open.
   - 7.0-7.2: `FILTER_VALIDATE_URL` rejects invalid userinfo.
   - 7.0: `rename()` to another filesystem leaves the copy at mode 0600 when it may not set the mode.
+    A tar-based phar whose link names reach 100 characters cannot be written.
 - **Behavior that changes with the CVE-2026-109618 and CVE-2026-109619 patches** (7.0-8.1):
   exceeding `memory_limit`, or any failed allocation, ends the process at once, so no error handler,
   shutdown function or `error_log` entry runs and FPM replaces the worker (the request fails, and the

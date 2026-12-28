@@ -129,7 +129,7 @@ seed() {
   trap 'rm -rf "$seedctx"' RETURN
   for f in "$dir"/*; do
     [ -f "$f" ] || continue
-    printf '%s\n' "$(basename "$f")" | grep -Eq '^[0-9a-f]{64}$' || continue
+    [[ "${f##*/}" =~ ^[0-9a-f]{64}$ ]] || continue
     cp "$f" "$seedctx/"
     entries=$((entries + 1))
   done
@@ -146,7 +146,9 @@ seed() {
   local mount_root="type=cache,target=${CACHE_TARGET},id=${CACHE_ID},sharing=${CACHE_SHARING}"
   local mount_corpus="${mount_root},uid=33,gid=33"
   local output=(--output type=cacheonly)
-  if docker buildx inspect | grep -Eq '^Driver:[[:space:]]+docker$'; then
+  # A here-string, not a pipe: under pipefail, grep -q leaving early can fail
+  # docker with SIGPIPE and turn a match into a miss.
+  if grep -Eq '^Driver:[[:space:]]+docker$' <<<"$(docker buildx inspect)"; then
     output=()
   fi
   docker buildx build --network none --progress=plain --build-arg "SEED_NONCE=$(date +%s%N)-$$" "${output[@]}" -f - "$seedctx" <<EOF

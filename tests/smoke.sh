@@ -1416,6 +1416,25 @@ echo "OK";
 [ "$ssl_probe" = "OK" ] || { echo "FAIL: ext/openssl without an explicit config: ${ssl_probe#FAIL:}"; exit 1; }
 echo "ok: openssl_pkey_new(2048) and openssl_csr_new() work with no explicit config, and the compiled-in CA locations resolve"
 
+# CVE-2026-109618/-109619 (deps/patches/php-*/050-*): 7.0-8.1 end the process when
+# memory_limit is exceeded instead of unwinding into request shutdown, so a
+# shutdown function no longer runs (php-src's observer tests changed the same
+# way). The supported branches got a different fix, in which it still runs.
+case "$EXPECT" in
+  7.*|8.0|8.1)
+    oom_probe='register_shutdown_function(function () { echo "SHUTDOWN-RAN"; }); str_repeat("x", 1 << 27);'
+    oom_rc=0
+    oom_out=$(drun --rm "$IMAGE" php -d memory_limit=16M -r "$oom_probe" 2>&1) || oom_rc=$?
+    grep -q 'Allowed memory size of' <<<"$oom_out" \
+      || { echo "FAIL: control failed -- the probe did not exhaust memory_limit: $oom_out"; exit 1; }
+    { [ "$oom_rc" -eq 1 ] && ! grep -q 'SHUTDOWN-RAN' <<<"$oom_out"; } \
+      || { echo "FAIL: exceeding memory_limit unwound into request shutdown (exit $oom_rc), so CVE-2026-109618 is not patched: $oom_out"; exit 1; }
+    parts=$(drun --rm "$IMAGE" php -r 'echo ini_get("max_multipart_body_parts");')
+    [ "$parts" = "-1" ] || { echo "FAIL: max_multipart_body_parts is '$parts', expected -1"; exit 1; }
+    echo "ok: exceeding memory_limit ends the process with no request shutdown, and max_multipart_body_parts exists"
+    ;;
+esac
+
 # The endpoint every TLS check below uses. Overridable because these are the
 # only assertions in this script that need outbound HTTPS, and an
 # egress-filtered CI runner would otherwise report every image as broken with a

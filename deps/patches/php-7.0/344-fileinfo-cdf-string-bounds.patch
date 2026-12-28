@@ -1,0 +1,39 @@
+Fixes:     fileinfo reads past the end of a crafted OLE document's property section (string length and string data).
+Origin:    own
+Upstream:  never: bounded in later libmagic releases, not in any 7.0 release; 7.0 is EOL
+Drop-when: 7.0 leaves the matrix
+
+Source: the bounds of cdf_read_property_info() in the libmagic bundled with PHP 7.2.34 (file/file), on the 7.0
+code. The old check compared a count of 32-bit words with a byte pointer. Applies after 342-cve-2019-18218.
+
+--- a/ext/fileinfo/libmagic/cdf.c
++++ b/ext/fileinfo/libmagic/cdf.c
+@@ -952,10 +952,17 @@ cdf_read_property_info(const cdf_stream_
+ 			for (j = 0; j < nelements && i < sh.sh_properties;
+ 			    j++, i++)
+ 			{
+-				uint32_t l = CDF_GETUINT32(q, o);
++				uint32_t l;
++
++				if (o4 + sizeof(l) > (size_t)(e - q))
++					goto out;
++				l = CDF_GETUINT32(q, o);
++				o4 += sizeof(l);
++				if (l > (size_t)(e - q) - o4)
++					goto out;
+ 				inp[i].pi_str.s_len = l;
+ 				inp[i].pi_str.s_buf = (const char *)
+-				    (const void *)(&q[o4 + sizeof(l)]);
++				    (const void *)(&q[o4]);
+ 				DPRINTF(("l = %d, r = %" SIZE_T_FORMAT
+ 				    "u, s = %s\n", l,
+ 				    CDF_ROUND(l, sizeof(l)),
+@@ -963,8 +970,6 @@ cdf_read_property_info(const cdf_stream_
+ 				if (l & 1)
+ 					l++;
+ 				o += l >> 1;
+-				if (q + o >= e)
+-					goto out;
+ 				o4 = o * sizeof(uint32_t);
+ 			}
+ 			i--;

@@ -13,6 +13,30 @@ The hook only unlocks and decrements, so it can run inside APCu's allocator and 
 a signal handler. Locks the kernel releases on exit were not taken: fcntl() locks cost
 a system call for every lock and unlock, and robust mutexes would end concurrent reads.
 
+On 7.0, whose HANDLE_BLOCK_INTERRUPTIONS is empty, APCu also holds back the end of a
+process over max_execution_time while it holds a lock (php-src patch 056).
+
+diff --git a/apc.h b/apc.h
+index cd9fa5852c5e..9d5e244589ad 100644
+--- a/apc.h
++++ b/apc.h
+@@ -67,6 +67,16 @@
+ #include "php.h"
+ #include "main/php_streams.h"
+ 
++/* 7.0 compiles these out, while the signal that ends a process over max_execution_time
++ * arrives at any instruction: hold it back while a lock is held (php-src patch 056) */
++#if PHP_VERSION_ID < 70100 && !defined(ZEND_SIGNALS) && !defined(PHP_WIN32)
++# include "zend_execute.h"
++# undef HANDLE_BLOCK_INTERRUPTIONS
++# undef HANDLE_UNBLOCK_INTERRUPTIONS
++# define HANDLE_BLOCK_INTERRUPTIONS()   zend_timeout_hold()
++# define HANDLE_UNBLOCK_INTERRUPTIONS() zend_timeout_release()
++#endif
++
+ /* ZEND_UNREACHABLE() was added in PHP 8.0. Provide fallback for PHP 7.x.
+  * Remove this block when APCu drops support for PHP < 8.0. */
+ #if PHP_VERSION_ID < 80000
 diff --git a/apc_cache.c b/apc_cache.c
 index 1c5a8cdd61ee..fab9ad9962f3 100644
 --- a/apc_cache.c

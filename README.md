@@ -110,7 +110,8 @@ These caveats apply to the end-of-life tags. PHP 8.2 and later have none of them
   multipart part's headers only `Content-Disposition` and `Content-Type` are read; and
   `max_multipart_body_parts` limits the parts of a request on every version. On 7.0, exceeding
   `max_execution_time` or `max_input_time` ends the process the same way (exit status 124): no
-  shutdown function runs, the session is not written and FPM replaces the worker.
+  shutdown function runs, the session is not written and FPM replaces the worker. While APCu holds a
+  lock the end waits for its release, so an `apcu_entry()` callback is not cut short, as on 7.1+.
 - **Vendored libraries on 7.0 to 8.0.** OpenSSL 1.1.1w, ICU (67.1 on 7.0-7.3, 70.1 on 7.4-8.0),
   libxml2 2.9.14 and libxslt 1.1.35 are linked statically, and curl 8.17.0 too on 7.0-7.2. OpenSSL
   1.1.1 is end-of-life upstream; it carries Debian 11 LTS's security patches, and that series has

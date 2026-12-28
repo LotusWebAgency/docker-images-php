@@ -94,8 +94,8 @@ echo "ok: PHP_MEMORY_LIMIT"
 # bz2/yaml rather than mongodb: ext.json declares them php>=7.0, so they exist on
 # every image this script runs against (mongodb needs php>=8.1).
 mods=$(drun --rm -e PHP_EXT_ENABLE=bz2,yaml "$IMAGE" php -m)
-echo "$mods" | grep -qix bz2 || fail "PHP_EXT_ENABLE did not load bz2"
-echo "$mods" | grep -qix yaml || fail "PHP_EXT_ENABLE did not load yaml"
+grep -qix bz2 <<<"$mods" || fail "PHP_EXT_ENABLE did not load bz2"
+grep -qix yaml <<<"$mods" || fail "PHP_EXT_ENABLE did not load yaml"
 echo "ok: PHP_EXT_ENABLE"
 
 if [ "$FLAVOR" = fpm ]; then
@@ -106,7 +106,7 @@ if [ "$FLAVOR" = fpm ]; then
 
 # 3. autotune scales down on a small container
 tt=$(drun --rm -m 512m "$IMAGE" php-fpm -tt 2>&1)
-echo "$tt" | grep -q "test is successful" || fail "512m: php-fpm rejected the config: $tt"
+grep -q "test is successful" <<<"$tt" || fail "512m: php-fpm rejected the config: $tt"
 children=$(echo "$tt" | grep -oE 'pm\.max_children = [0-9]+' | grep -oE '[0-9]+' | single_value)
 [[ "$children" -ge 4 && "$children" -le 8 ]] || fail "512m container got max_children=$children"
 echo "ok: autotune small ($children children)"
@@ -119,7 +119,7 @@ echo "ok: autotune large ($children_l children)"
 
 # 5. explicit override wins over autotune
 tt=$(drun --rm -m 4g -e PHP_FPM_MAX_CHILDREN=3 "$IMAGE" php-fpm -tt 2>&1)
-echo "$tt" | grep -q 'pm\.max_children = 3$' || fail "PHP_FPM_MAX_CHILDREN ignored: $tt"
+grep -q 'pm\.max_children = 3$' <<<"$tt" || fail "PHP_FPM_MAX_CHILDREN ignored: $tt"
 echo "ok: explicit override wins"
 
 # 5b. emergency restart: both directives are set in php-fpm.conf from the environment
@@ -129,11 +129,11 @@ itv=$(echo "$tt" | grep -oE 'emergency_restart_interval = [0-9a-z]+' | grep -oE 
 [ "$thr" = 10 ] || fail "default emergency_restart_threshold is '$thr', expected 10: $tt"
 [ "$itv" = 60s ] || fail "default emergency_restart_interval is '$itv', expected 60s (1m): $tt"
 tt=$(drun --rm -m 512m -e PHP_FPM_EMERGENCY_RESTART_THRESHOLD=3 -e PHP_FPM_EMERGENCY_RESTART_INTERVAL=2m "$IMAGE" php-fpm -tt 2>&1)
-echo "$tt" | grep -q 'emergency_restart_threshold = 3$' || fail "PHP_FPM_EMERGENCY_RESTART_THRESHOLD ignored: $tt"
-echo "$tt" | grep -q 'emergency_restart_interval = 2m$\|emergency_restart_interval = 120s$' || fail "PHP_FPM_EMERGENCY_RESTART_INTERVAL ignored: $tt"
+grep -q 'emergency_restart_threshold = 3$' <<<"$tt" || fail "PHP_FPM_EMERGENCY_RESTART_THRESHOLD ignored: $tt"
+grep -q 'emergency_restart_interval = 2m$\|emergency_restart_interval = 120s$' <<<"$tt" || fail "PHP_FPM_EMERGENCY_RESTART_INTERVAL ignored: $tt"
 for bad in "THRESHOLD=ten" "THRESHOLD=-1" "INTERVAL=1w" "INTERVAL=m" "INTERVAL=1 m"; do
   out=$(drun --rm -m 512m -e "PHP_FPM_EMERGENCY_RESTART_${bad}" "$IMAGE" php-fpm -tt 2>&1) && fail "PHP_FPM_EMERGENCY_RESTART_${bad} was accepted: $out"
-  echo "$out" | grep -qi "PHP_FPM_EMERGENCY_RESTART_${bad%%=*}" || fail "PHP_FPM_EMERGENCY_RESTART_${bad} rejected without naming the variable: $out"
+  grep -qi "PHP_FPM_EMERGENCY_RESTART_${bad%%=*}" <<<"$out" || fail "PHP_FPM_EMERGENCY_RESTART_${bad} rejected without naming the variable: $out"
 done
 echo "ok: emergency restart defaults to 10 failures per minute, is configurable, and rejects malformed values"
 fi
@@ -163,7 +163,7 @@ out=$(drun --rm -e PHP_EXT_ENABLE=../etc "$IMAGE" php -v 2>&1 >/dev/null)
 rc=$?
 set -e
 [ "$rc" -ne 0 ] || fail "../ traversal in PHP_EXT_ENABLE was not rejected"
-echo "$out" | grep -q "invalid extension name" || fail "../ rejected for the wrong reason: $out"
+grep -q "invalid extension name" <<<"$out" || fail "../ rejected for the wrong reason: $out"
 echo "ok: ../ rejected by guard"
 
 # 9. a leading / is rejected by the guard
@@ -172,7 +172,7 @@ out=$(drun --rm -e PHP_EXT_ENABLE=/etc/passwd "$IMAGE" php -v 2>&1 >/dev/null)
 rc=$?
 set -e
 [ "$rc" -ne 0 ] || fail "leading / in PHP_EXT_ENABLE was not rejected"
-echo "$out" | grep -q "invalid extension name" || fail "leading / rejected for the wrong reason: $out"
+grep -q "invalid extension name" <<<"$out" || fail "leading / rejected for the wrong reason: $out"
 echo "ok: leading / rejected by guard"
 
 # 10. an empty element (stray/doubled comma) is tolerated, not fatal -- reached by
@@ -189,7 +189,7 @@ out=$(drun --rm -e 'PHP_EXT_ENABLE=bz2;id' "$IMAGE" php -v 2>&1 >/dev/null)
 rc=$?
 set -e
 [ "$rc" -ne 0 ] || fail "a shell metacharacter in PHP_EXT_ENABLE was not rejected"
-echo "$out" | grep -q "invalid extension name" || fail "metacharacter rejected for the wrong reason: $out"
+grep -q "invalid extension name" <<<"$out" || fail "metacharacter rejected for the wrong reason: $out"
 echo "ok: shell metacharacter rejected by guard"
 
 # --- snuffleupagus and chmod shim ------------------------------------------
@@ -201,7 +201,7 @@ echo "ok: shell metacharacter rejected by guard"
 # should be present at all is smoke.sh's registry-derived check.
 if drun --rm --entrypoint sh "$IMAGE" -c 'test -f "$(php -r "echo ini_get(\"extension_dir\");")/snuffleupagus.so"'; then
   mods=$(drun --rm -e PHP_SNUFFLEUPAGUS=laravel "$IMAGE" php -m)
-  echo "$mods" | grep -qi snuffleupagus || fail "PHP_SNUFFLEUPAGUS=laravel did not load the snuffleupagus module"
+  grep -qi snuffleupagus <<<"$mods" || fail "PHP_SNUFFLEUPAGUS=laravel did not load the snuffleupagus module"
   echo "ok: PHP_SNUFFLEUPAGUS enables the module"
 else
   set +e
@@ -209,7 +209,7 @@ else
   rc=$?
   set -e
   [ "$rc" -ne 0 ] || fail "PHP_SNUFFLEUPAGUS=laravel started on an image without snuffleupagus: $out"
-  echo "$out" | grep -q "no such extension: snuffleupagus" \
+  grep -q "no such extension: snuffleupagus" <<<"$out" \
     || fail "PHP_SNUFFLEUPAGUS=laravel on an image without the module failed for the wrong reason: $out"
   echo "ok: PHP_SNUFFLEUPAGUS refuses on an image that ships without the module"
 fi
@@ -219,7 +219,7 @@ out=$(drun --rm -e PHP_SNUFFLEUPAGUS=foo "$IMAGE" php -v 2>&1 >/dev/null)
 rc=$?
 set -e
 [ "$rc" -ne 0 ] || fail "PHP_SNUFFLEUPAGUS=foo (no such ruleset) was not rejected"
-echo "$out" | grep -qi "no such snuffleupagus ruleset" || fail "unknown ruleset rejected for the wrong reason: $out"
+grep -qi "no such snuffleupagus ruleset" <<<"$out" || fail "unknown ruleset rejected for the wrong reason: $out"
 echo "ok: an unknown ruleset name still fails loudly"
 
 # 12b. PHP_SNUFFLEUPAGUS is a bare ruleset name, never a path ('../x' would resolve
@@ -232,7 +232,7 @@ for v in '../etc/passwd' 'a/b' 'UPPER' '-x' '_x' 'a b' 'a.b'; do
   rc=$?
   set -e
   [ "$rc" -ne 0 ] || fail "PHP_SNUFFLEUPAGUS='${v}' was not rejected"
-  echo "$out" | grep -qF "refusing PHP_SNUFFLEUPAGUS=${v}: a ruleset name is lowercase letters" \
+  grep -qF "refusing PHP_SNUFFLEUPAGUS=${v}: a ruleset name is lowercase letters" <<<"$out" \
     || fail "PHP_SNUFFLEUPAGUS='${v}' rejected for the wrong reason: $out"
 done
 set +e
@@ -240,7 +240,7 @@ out=$(drun --rm -e PHP_SNUFFLEUPAGUS= "$IMAGE" php -v 2>&1 >/dev/null)
 rc=$?
 set -e
 [ "$rc" -ne 0 ] || fail "PHP_SNUFFLEUPAGUS= (set but empty) was accepted"
-echo "$out" | grep -q "refusing PHP_SNUFFLEUPAGUS: set but empty" \
+grep -q "refusing PHP_SNUFFLEUPAGUS: set but empty" <<<"$out" \
   || fail "PHP_SNUFFLEUPAGUS= rejected for the wrong reason: $out"
 echo "ok: a PHP_SNUFFLEUPAGUS that is not a bare lowercase name is refused"
 
@@ -256,7 +256,7 @@ if drun --rm --entrypoint sh "$IMAGE" -c 'test -f "$(php -r "echo ini_get(\"exte
         -e PHP_SNUFFLEUPAGUS=my-site_2 "$IMAGE" php 2>&1) \
     || { rm -rf "$sp_custom_dir"; fail "a mounted custom ruleset did not load: $out"; }
   rm -rf "$sp_custom_dir"
-  echo "$out" | grep -q "loaded:/usr/local/etc/php/snuffleupagus/my-site_2.rules" \
+  grep -q "loaded:/usr/local/etc/php/snuffleupagus/my-site_2.rules" <<<"$out" \
     || fail "the custom ruleset is not the one snuffleupagus was pointed at: $out"
   echo "ok: a custom ruleset mounted into the ruleset directory loads by name"
 fi
@@ -270,7 +270,7 @@ out=$(drun --rm -e PHP_CHMOD_SHIM=1 "$IMAGE" env 2>&1)
 rc=$?
 set -e
 [ "$rc" -eq 0 ] || fail "PHP_CHMOD_SHIM=1 did not start: $out"
-echo "$out" | grep -q '^LD_PRELOAD=.*php-chmod-sanitize\.so' || fail "PHP_CHMOD_SHIM=1 did not set LD_PRELOAD: $out"
+grep -q '^LD_PRELOAD=.*php-chmod-sanitize\.so' <<<"$out" || fail "PHP_CHMOD_SHIM=1 did not set LD_PRELOAD: $out"
 echo "ok: PHP_CHMOD_SHIM=1 sets LD_PRELOAD"
 
 for v in true TRUE yes on; do
@@ -279,13 +279,13 @@ for v in true TRUE yes on; do
   rc=$?
   set -e
   [ "$rc" -eq 0 ] || fail "PHP_CHMOD_SHIM=${v} did not start: $out"
-  echo "$out" | grep -q '^LD_PRELOAD=.*php-chmod-sanitize\.so' || fail "PHP_CHMOD_SHIM=${v} did not set LD_PRELOAD: $out"
+  grep -q '^LD_PRELOAD=.*php-chmod-sanitize\.so' <<<"$out" || fail "PHP_CHMOD_SHIM=${v} did not set LD_PRELOAD: $out"
 done
 echo "ok: PHP_CHMOD_SHIM accepts true/TRUE/yes/on"
 
 for v in 0 false FALSE no off; do
   out=$(drun --rm -e "PHP_CHMOD_SHIM=${v}" "$IMAGE" env 2>&1)
-  echo "$out" | grep -q '^LD_PRELOAD=' && fail "PHP_CHMOD_SHIM=${v} unexpectedly set LD_PRELOAD: $out"
+  grep -q '^LD_PRELOAD=' <<<"$out" && fail "PHP_CHMOD_SHIM=${v} unexpectedly set LD_PRELOAD: $out"
 done
 echo "ok: PHP_CHMOD_SHIM accepts 0/false/no/off and leaves the shim inert"
 
@@ -295,7 +295,7 @@ for v in 2 maybe TRUEX; do
   rc=$?
   set -e
   [ "$rc" -ne 0 ] || fail "PHP_CHMOD_SHIM=${v} (neither on nor off) was not rejected"
-  echo "$out" | grep -qi "invalid PHP_CHMOD_SHIM=${v}" || fail "PHP_CHMOD_SHIM=${v} rejected for the wrong reason: $out"
+  grep -qi "invalid PHP_CHMOD_SHIM=${v}" <<<"$out" || fail "PHP_CHMOD_SHIM=${v} rejected for the wrong reason: $out"
 done
 echo "ok: PHP_CHMOD_SHIM rejects ambiguous values instead of silently treating them as off"
 
@@ -365,7 +365,7 @@ want_capped="32 $want_cap_mb started"
 got=$(opcache_sizes -e PHP_OPCACHE_MEMORY=32 -e PHP_OPCACHE_INTERNED_STRINGS=40)
 [ "$got" = "$want_capped" ] || fail "PHP_OPCACHE_MEMORY=32 + PHP_OPCACHE_INTERNED_STRINGS=40: opcache memory/interned/state is '$got', expected '$want_capped' on PHP $PHP_MM"
 err=$(drun --rm -e PHP_OPCACHE_MEMORY=32 -e PHP_OPCACHE_INTERNED_STRINGS=40 "$IMAGE" php -v 2>&1 >/dev/null)
-echo "$err" | grep -q "PHP_OPCACHE_INTERNED_STRINGS=40 exceeds .*using ${want_cap_mb} instead" || fail "PHP_OPCACHE_INTERNED_STRINGS=40 over the cap for 32MB logged no warning naming both numbers: $err"
+grep -q "PHP_OPCACHE_INTERNED_STRINGS=40 exceeds .*using ${want_cap_mb} instead" <<<"$err" || fail "PHP_OPCACHE_INTERNED_STRINGS=40 over the cap for 32MB logged no warning naming both numbers: $err"
 echo "ok: an explicit PHP_OPCACHE_INTERNED_STRINGS over the cap for the segment is lowered, with a warning, and opcache starts"
 
 for v in 0 abc 8M -4 1.5 18446744073709551617; do
@@ -374,7 +374,7 @@ for v in 0 abc 8M -4 1.5 18446744073709551617; do
   rc=$?
   set -e
   [ "$rc" -ne 0 ] || fail "PHP_OPCACHE_INTERNED_STRINGS=${v} was not rejected"
-  echo "$out" | grep -q "invalid PHP_OPCACHE_INTERNED_STRINGS=${v}" || fail "PHP_OPCACHE_INTERNED_STRINGS=${v} rejected for the wrong reason: $out"
+  grep -q "invalid PHP_OPCACHE_INTERNED_STRINGS=${v}" <<<"$out" || fail "PHP_OPCACHE_INTERNED_STRINGS=${v} rejected for the wrong reason: $out"
 done
 echo "ok: PHP_OPCACHE_INTERNED_STRINGS rejects anything but a positive integer of up to 6 digits (20 digits wrap to 1 in bash arithmetic)"
 
@@ -400,14 +400,14 @@ fi
 
 for v in true TRUE yes on 1; do
   out=$(drun --rm -e "PHP_ZEND_ALLOC_HUGE_PAGES=${v}" "$IMAGE" env 2>/dev/null)
-  echo "$out" | grep -qx 'USE_ZEND_ALLOC_HUGE_PAGES=1' || fail "PHP_ZEND_ALLOC_HUGE_PAGES=${v} did not export USE_ZEND_ALLOC_HUGE_PAGES=1: $out"
+  grep -qx 'USE_ZEND_ALLOC_HUGE_PAGES=1' <<<"$out" || fail "PHP_ZEND_ALLOC_HUGE_PAGES=${v} did not export USE_ZEND_ALLOC_HUGE_PAGES=1: $out"
 done
 for v in 0 false no off; do
   out=$(drun --rm -e "PHP_ZEND_ALLOC_HUGE_PAGES=${v}" "$IMAGE" env 2>/dev/null)
-  echo "$out" | grep -q '^USE_ZEND_ALLOC_HUGE_PAGES=' && fail "PHP_ZEND_ALLOC_HUGE_PAGES=${v} unexpectedly exported USE_ZEND_ALLOC_HUGE_PAGES: $out"
+  grep -q '^USE_ZEND_ALLOC_HUGE_PAGES=' <<<"$out" && fail "PHP_ZEND_ALLOC_HUGE_PAGES=${v} unexpectedly exported USE_ZEND_ALLOC_HUGE_PAGES: $out"
 done
 out=$(drun --rm "$IMAGE" env 2>/dev/null)
-echo "$out" | grep -q '^USE_ZEND_ALLOC_HUGE_PAGES=' && fail "USE_ZEND_ALLOC_HUGE_PAGES is exported by default: $out"
+grep -q '^USE_ZEND_ALLOC_HUGE_PAGES=' <<<"$out" && fail "USE_ZEND_ALLOC_HUGE_PAGES is exported by default: $out"
 echo "ok: PHP_ZEND_ALLOC_HUGE_PAGES exports USE_ZEND_ALLOC_HUGE_PAGES=1 only when on"
 
 for var in PHP_OPCACHE_HUGE_CODE_PAGES PHP_ZEND_ALLOC_HUGE_PAGES; do
@@ -417,7 +417,7 @@ for var in PHP_OPCACHE_HUGE_CODE_PAGES PHP_ZEND_ALLOC_HUGE_PAGES; do
     rc=$?
     set -e
     [ "$rc" -ne 0 ] || fail "${var}=${v} (neither on nor off) was not rejected"
-    echo "$out" | grep -qi "invalid ${var}=${v}" || fail "${var}=${v} rejected for the wrong reason: $out"
+    grep -qi "invalid ${var}=${v}" <<<"$out" || fail "${var}=${v} rejected for the wrong reason: $out"
   done
 done
 echo "ok: the huge page switches reject ambiguous values"
@@ -433,7 +433,7 @@ rc=$?
 set -e
 rm -rf "$thp_dir"
 [ "$rc" -eq 0 ] || fail "a host with THP=never refused to start: $out"
-echo "$out" | grep -q "transparent huge pages are 'never'" || fail "THP=never did not log the warning: $out"
+grep -q "transparent huge pages are 'never'" <<<"$out" || fail "THP=never did not log the warning: $out"
 [ "$(echo "$out" | grep -c "transparent huge pages are 'never'")" -eq 1 ] || fail "THP=never warning was not exactly one line: $out"
 echo "ok: THP=never on the host logs one warning and the container still starts"
 
@@ -443,8 +443,8 @@ if [ "$FLAVOR" = fpm ]; then
 # 14. An M-suffixed size (PHP_FPM_WORKER_MEMORY=64M) must not silently fall back to
 # the baked static pm.max_children.
 tt=$(drun --rm -m 512m -e PHP_FPM_WORKER_MEMORY=64M "$IMAGE" php-fpm -tt 2>&1)
-echo "$tt" | grep -q "test is successful" || fail "PHP_FPM_WORKER_MEMORY=64M was rejected: $tt"
-echo "$tt" | grep -q 'pm\.max_children = 4$' || fail "PHP_FPM_WORKER_MEMORY=64M did not autotune: $tt"
+grep -q "test is successful" <<<"$tt" || fail "PHP_FPM_WORKER_MEMORY=64M was rejected: $tt"
+grep -q 'pm\.max_children = 4$' <<<"$tt" || fail "PHP_FPM_WORKER_MEMORY=64M did not autotune: $tt"
 echo "ok: M-suffixed PHP_FPM_WORKER_MEMORY accepted"
 
 # also: a value that parses to zero must abort loudly, not silently
@@ -462,7 +462,7 @@ out=$(drun --rm -e PHP_FPM_WORKER_MEMORY=64 "$IMAGE" php-fpm -tt 2>&1)
 rc=$?
 set -e
 [ "$rc" -eq 0 ] || fail "no-limit case did not exit 0: $out"
-echo "$out" | grep -qi "no container memory limit detected" || fail "no-limit case did not warn: $out"
+grep -qi "no container memory limit detected" <<<"$out" || fail "no-limit case did not warn: $out"
 children_nolimit=$(echo "$out" | grep -oE 'pm\.max_children = [0-9]+' | grep -oE '[0-9]+' | single_value)
 [[ "$children_nolimit" -le 16 ]] || fail "no-limit case derived $children_nolimit children from host RAM instead of a conservative default"
 echo "ok: no cgroup limit warns and assumes a conservative default ($children_nolimit children)"
@@ -472,13 +472,13 @@ if [ "$FLAVOR" = fpm ]; then
 # 16. A read-only rootfs must autotune regardless of invocation shape: direct
 # argv[0]=php-fpm, and wrapped in a shell.
 tt=$(drun --rm --read-only --tmpfs /tmp -m 512m "$IMAGE" php-fpm -tt 2>&1)
-echo "$tt" | grep -q "test is successful" || fail "read-only rootfs: php-fpm rejected the config: $tt"
-echo "$tt" | grep -q 'pm\.max_children = 16$' && fail "read-only rootfs fell back to the static default: $tt"
+grep -q "test is successful" <<<"$tt" || fail "read-only rootfs: php-fpm rejected the config: $tt"
+grep -q 'pm\.max_children = 16$' <<<"$tt" && fail "read-only rootfs fell back to the static default: $tt"
 # The real ENTRYPOINT still runs; only the COMMAND is a wrapper, so the entrypoint's
 # "$@" is ["sh", "-c", "exec php-fpm -tt"] and $1 is not php-fpm.
 tt_wrapped=$(drun --rm --read-only --tmpfs /tmp -m 256m "$IMAGE" \
   sh -c 'exec php-fpm -tt' 2>&1)
-echo "$tt_wrapped" | grep -q 'pm\.max_children = 4$' \
+grep -q 'pm\.max_children = 4$' <<<"$tt_wrapped" \
   || fail "read-only rootfs did not autotune when php-fpm was wrapped in a shell: $tt_wrapped"
 echo "ok: read-only rootfs autotunes, direct and wrapped"
 fi
@@ -490,27 +490,27 @@ out=$(drun --rm -e "PHP_MEMORY_LIMIT=$(printf '128M\nauto_prepend_file=/tmp/x.ph
 rc=$?
 set -e
 [ "$rc" -ne 0 ] || fail "newline-embedded PHP_MEMORY_LIMIT was not rejected: $out"
-echo "$out" | grep -qi "refusing PHP_MEMORY_LIMIT" || fail "newline injection rejected for the wrong reason: $out"
+grep -qi "refusing PHP_MEMORY_LIMIT" <<<"$out" || fail "newline injection rejected for the wrong reason: $out"
 echo "ok: newline injection rejected"
 
 if [ "$FLAVOR" = fpm ]; then
 # 18. PHP_FPM_ACCESS_LOG. /dev/null, not an arbitrary path: `-tt` opens the access log
 # while validating, so a missing path would fail for an unrelated reason.
 tt=$(drun --rm -m 512m -e PHP_FPM_ACCESS_LOG=/dev/null "$IMAGE" php-fpm -tt 2>&1)
-echo "$tt" | grep -q "test is successful" || fail "PHP_FPM_ACCESS_LOG=/dev/null was rejected: $tt"
-echo "$tt" | grep -q 'access\.log = /dev/null$' || fail "PHP_FPM_ACCESS_LOG ignored: $tt"
+grep -q "test is successful" <<<"$tt" || fail "PHP_FPM_ACCESS_LOG=/dev/null was rejected: $tt"
+grep -q 'access\.log = /dev/null$' <<<"$tt" || fail "PHP_FPM_ACCESS_LOG ignored: $tt"
 echo "ok: PHP_FPM_ACCESS_LOG"
 
 # 19. PHP_FPM_MAX_CHILDREN=1 must produce a config php-fpm accepts (min_spare,
 # max_spare and start_servers all clamped to 1).
 tt=$(drun --rm -m 512m -e PHP_FPM_MAX_CHILDREN=1 "$IMAGE" php-fpm -tt 2>&1)
-echo "$tt" | grep -q "test is successful" || fail "PHP_FPM_MAX_CHILDREN=1 produced a config php-fpm rejects: $tt"
+grep -q "test is successful" <<<"$tt" || fail "PHP_FPM_MAX_CHILDREN=1 produced a config php-fpm rejects: $tt"
 echo "ok: PHP_FPM_MAX_CHILDREN=1 starts cleanly"
 
 # 20. An explicit small PHP_FPM_START_SERVERS is honored exactly, not raised to the
 # derived-default floor of 2.
 tt=$(drun --rm -m 4g -e PHP_FPM_START_SERVERS=1 "$IMAGE" php-fpm -tt 2>&1)
-echo "$tt" | grep -q 'pm\.start_servers = 1$' || fail "explicit PHP_FPM_START_SERVERS=1 was overridden: $tt"
+grep -q 'pm\.start_servers = 1$' <<<"$tt" || fail "explicit PHP_FPM_START_SERVERS=1 was overridden: $tt"
 echo "ok: explicit start_servers honored below the derived-default floor"
 fi
 
@@ -521,7 +521,7 @@ out=$(drun --rm -w /usr/local/etc/php/conf.d -e 'PHP_EXT_ENABLE=*' "$IMAGE" php 
 rc=$?
 set -e
 [ "$rc" -ne 0 ] || fail "PHP_EXT_ENABLE=* was not rejected: $out"
-echo "$out" | grep -q "invalid extension name: '\*'" || fail "PHP_EXT_ENABLE=* expanded to real filenames instead of being rejected literally: $out"
+grep -q "invalid extension name: '\*'" <<<"$out" || fail "PHP_EXT_ENABLE=* expanded to real filenames instead of being rejected literally: $out"
 echo "ok: PHP_EXT_ENABLE=* is not glob-expanded"
 
 # 22. PHP_EXT_ENABLE reducing to nothing after splitting on commas is a typo, not a
@@ -541,8 +541,8 @@ out=$(drun --rm --read-only --tmpfs /tmp -m 512m -e PHP_MEMORY_LIMIT=321M --entr
   echo "auto_prepend_file=/tmp/pwn.php" > /tmp/php-conf.d/99-zzz-evil.ini
   docker-php-entrypoint php -r "echo \"AP=[\".ini_get(\"auto_prepend_file\").\"] ML=\".ini_get(\"memory_limit\");"
 ')
-echo "$out" | grep -q "AP=\[\]" || fail "ini file planted at the old fixed fallback path was adopted: $out"
-echo "$out" | grep -q "ML=321M" || fail "legitimate PHP_MEMORY_LIMIT override broke alongside the planted-file test: $out"
+grep -q "AP=\[\]" <<<"$out" || fail "ini file planted at the old fixed fallback path was adopted: $out"
+grep -q "ML=321M" <<<"$out" || fail "legitimate PHP_MEMORY_LIMIT override broke alongside the planted-file test: $out"
 echo "ok: a file planted at the old world-writable conf.d fallback path is ignored"
 
 # 24. The private conf.d fallback directory must be mode 0700, not merely unused by
@@ -551,14 +551,14 @@ perm=$(drun --rm --read-only --tmpfs /tmp -m 512m --entrypoint sh "$IMAGE" -c '
   docker-php-entrypoint busybox true >/dev/null 2>&1
   stat -c "%a %U" /tmp/php-conf.* 2>/dev/null | head -1
 ')
-echo "$perm" | grep -qE '^700 www-data$' || fail "private conf.d fallback directory is not mode 700 owned by www-data: $perm"
+grep -qE '^700 www-data$' <<<"$perm" || fail "private conf.d fallback directory is not mode 700 owned by www-data: $perm"
 echo "ok: private conf.d fallback directory is mode 700, not world-writable"
 
 if [ "$FLAVOR" = fpm ]; then
 # 25. The writable case uses the baked php-fpm.conf directly, with no /tmp fallback
 # directory.
 tt=$(drun --rm -m 512m "$IMAGE" php-fpm -tt 2>&1)
-echo "$tt" | grep -q "/usr/local/etc/php-fpm.conf test is successful" \
+grep -q "/usr/local/etc/php-fpm.conf test is successful" <<<"$tt" \
   || fail "writable case unexpectedly used something other than the baked config: $tt"
 echo "ok: writable case still uses the baked php-fpm.conf directly"
 fi
@@ -594,14 +594,14 @@ out=$(drun --rm --read-only --tmpfs /tmp -m 512m -e PHP_INI_SCAN_DIR=/nonexisten
   php -m | grep -qix bz2 && echo EXT_OK || echo EXT_MISSING
   php -r "echo \"DISABLE=[\".ini_get(\"disable_functions\").\"]\";"
 ')
-echo "$out" | grep -q EXT_OK || fail "read-only + operator PHP_INI_SCAN_DIR dropped the requested extension: $out"
+grep -q EXT_OK <<<"$out" || fail "read-only + operator PHP_INI_SCAN_DIR dropped the requested extension: $out"
 if [ "$FLAVOR" = cli-builder ]; then
   # cli-builder bakes no disable_functions (conf/php-builder.ini omits it because
   # build tooling needs proc_open et al), so there is no hardening to check; confirm
   # it stays that way.
-  echo "$out" | grep -q "DISABLE=\[\]" || fail "cli-builder: read-only + operator PHP_INI_SCAN_DIR unexpectedly introduced a disable_functions value: $out"
+  grep -q "DISABLE=\[\]" <<<"$out" || fail "cli-builder: read-only + operator PHP_INI_SCAN_DIR unexpectedly introduced a disable_functions value: $out"
 else
-  echo "$out" | grep -q "DISABLE=\[passthru" || fail "read-only + operator PHP_INI_SCAN_DIR dropped baked hardening (disable_functions): $out"
+  grep -q "DISABLE=\[passthru" <<<"$out" || fail "read-only + operator PHP_INI_SCAN_DIR dropped baked hardening (disable_functions): $out"
 fi
 echo "ok: $FLAVOR -- read-only rootfs with an operator PHP_INI_SCAN_DIR keeps the baked conf.d"
 
@@ -612,17 +612,17 @@ out=$(drun --rm --read-only -m 512m "$IMAGE" php -v 2>&1)
 rc=$?
 set -e
 [ "$rc" -eq 0 ] || fail "--read-only without --tmpfs /tmp failed to start: $out"
-echo "$out" | grep -qi "docker-php-entrypoint:.*is writable" || fail "--read-only without --tmpfs /tmp gave no branded diagnostic: $out"
+grep -qi "docker-php-entrypoint:.*is writable" <<<"$out" || fail "--read-only without --tmpfs /tmp gave no branded diagnostic: $out"
 # Match any PHP version: this proves only that `php -v` ran after the diagnostic.
-echo "$out" | grep -qE "PHP [0-9]+\." || fail "--read-only without --tmpfs /tmp printed a diagnostic but did not actually start: $out"
+grep -qE "PHP [0-9]+\." <<<"$out" || fail "--read-only without --tmpfs /tmp printed a diagnostic but did not actually start: $out"
 echo "ok: --read-only without --tmpfs /tmp degrades with a branded diagnostic"
 
 if [ "$FLAVOR" = fpm ]; then
 # 29. Bypassing the entrypoint must still produce a valid FPM config: the Dockerfile
 # bakes ENV defaults for exactly this.
 tt=$(drun --rm --entrypoint php-fpm "$IMAGE" -tt 2>&1)
-echo "$tt" | grep -q "test is successful" || fail "bypassing the entrypoint produced an invalid FPM config: $tt"
-echo "$tt" | grep -q 'pm\.max_children = 16$' || fail "bypassing the entrypoint did not show the baked legacy default: $tt"
+grep -q "test is successful" <<<"$tt" || fail "bypassing the entrypoint produced an invalid FPM config: $tt"
+grep -q 'pm\.max_children = 16$' <<<"$tt" || fail "bypassing the entrypoint did not show the baked legacy default: $tt"
 echo "ok: bypassing the entrypoint entirely still yields a valid config"
 fi
 
@@ -636,16 +636,16 @@ if [ "$FLAVOR" = fpm ]; then
 tt=$(drun --rm -m 4g \
   -e PHP_FPM_MAX_CHILDREN=16 -e PHP_FPM_START_SERVERS=4 \
   -e PHP_FPM_MIN_SPARE=4 -e PHP_FPM_MAX_SPARE=8 "$IMAGE" php-fpm -tt 2>&1)
-echo "$tt" | grep -q "test is successful" || fail "explicit baked-default pool sizes were rejected: $tt"
+grep -q "test is successful" <<<"$tt" || fail "explicit baked-default pool sizes were rejected: $tt"
 for want in 'pm\.max_children = 16' 'pm\.start_servers = 4' \
             'pm\.min_spare_servers = 4' 'pm\.max_spare_servers = 8'; do
-  echo "$tt" | grep -qE "${want}\$" \
+  grep -qE "${want}\$" <<<"$tt" \
     || fail "an explicit pool size equal to the baked default was replaced by the autotuned one (wanted ${want}): $tt"
 done
 # ... while an untouched pool on the same container still autotunes, so the
 # above is "explicit wins", not "autotuning quietly stopped working".
 tt=$(drun --rm -m 4g "$IMAGE" php-fpm -tt 2>&1)
-echo "$tt" | grep -q 'pm\.max_children = 16$' && fail "autotuning stopped: a 4g container with no overrides got the baked default: $tt"
+grep -q 'pm\.max_children = 16$' <<<"$tt" && fail "autotuning stopped: a 4g container with no overrides got the baked default: $tt"
 echo "ok: explicit pool sizes equal to the baked defaults are honored, unset ones still autotune"
 
 # 34. A pinned pool value can contradict a neighbor the script derived: `-e
@@ -654,11 +654,11 @@ echo "ok: explicit pool sizes equal to the baked defaults are honored, unset one
 # derived neighbor has to move, not the pinned value and not the container's ability
 # to start.
 tt=$(drun --rm -m 4g -e PHP_FPM_MAX_SPARE=8 "$IMAGE" php-fpm -tt 2>&1)
-echo "$tt" | grep -q "test is successful" || fail "a pinned pm.max_spare_servers alongside autotuned neighbors produced a config php-fpm rejects: $tt"
-echo "$tt" | grep -q 'pm\.max_spare_servers = 8$' || fail "the pinned pm.max_spare_servers was moved instead of its derived neighbors: $tt"
+grep -q "test is successful" <<<"$tt" || fail "a pinned pm.max_spare_servers alongside autotuned neighbors produced a config php-fpm rejects: $tt"
+grep -q 'pm\.max_spare_servers = 8$' <<<"$tt" || fail "the pinned pm.max_spare_servers was moved instead of its derived neighbors: $tt"
 tt=$(drun --rm -m 4g -e PHP_FPM_MIN_SPARE=30 "$IMAGE" php-fpm -tt 2>&1)
-echo "$tt" | grep -q "test is successful" || fail "a pinned pm.min_spare_servers alongside autotuned neighbors produced a config php-fpm rejects: $tt"
-echo "$tt" | grep -q 'pm\.min_spare_servers = 30$' || fail "the pinned pm.min_spare_servers was moved instead of its derived neighbors: $tt"
+grep -q "test is successful" <<<"$tt" || fail "a pinned pm.min_spare_servers alongside autotuned neighbors produced a config php-fpm rejects: $tt"
+grep -q 'pm\.min_spare_servers = 30$' <<<"$tt" || fail "the pinned pm.min_spare_servers was moved instead of its derived neighbors: $tt"
 # ...while two pinned values that contradict *each other* stay exactly as
 # typed: neither is ours to overrule, and php-fpm's own error names the
 # offending pair.
@@ -667,7 +667,7 @@ out=$(drun --rm -m 4g -e PHP_FPM_MIN_SPARE=10 -e PHP_FPM_MAX_SPARE=8 "$IMAGE" ph
 rc=$?
 set -e
 [ "$rc" -ne 0 ] || fail "two contradictory pinned pool values were silently reconciled: $out"
-echo "$out" | grep -q "must not be less than pm.min_spare_servers" || fail "contradictory pinned values failed for the wrong reason: $out"
+grep -q "must not be less than pm.min_spare_servers" <<<"$out" || fail "contradictory pinned values failed for the wrong reason: $out"
 echo "ok: derived pool values yield to pinned ones; contradictory pinned values stay as typed"
 fi
 
@@ -684,7 +684,7 @@ for v in PHP_FPM_MAX_REQUESTS PHP_FPM_STATUS_PATH PHP_FPM_MAX_CHILDREN \
   rc=$?
   set -e
   [ "$rc" -ne 0 ] || fail "${v}= (set but empty) was accepted: $out"
-  echo "$out" | grep -q "refusing ${v}: set but empty" || fail "${v}= rejected for the wrong reason: $out"
+  grep -q "refusing ${v}: set but empty" <<<"$out" || fail "${v}= rejected for the wrong reason: $out"
 done
 fi
 # The one deliberate exception: an empty PHP_INI_SCAN_DIR is PHP's own "scan nothing
@@ -700,7 +700,7 @@ if [ "$FLAVOR" = fpm ]; then
   rc=$?
   set -e
   [ "$rc" -ne 0 ] || fail "fpm: PHP_INI_SCAN_DIR= started despite dropping the image's own baked PHP_DISABLE_FUNCTIONS default: $out"
-  echo "$out" | grep -q "PHP_INI_SCAN_DIR is also set to the empty string" \
+  grep -q "PHP_INI_SCAN_DIR is also set to the empty string" <<<"$out" \
     || fail "fpm: PHP_INI_SCAN_DIR= + baked PHP_DISABLE_FUNCTIONS refusal did not name PHP_INI_SCAN_DIR: $out"
   echo "ok: fpm -- set-but-empty values rejected loudly; PHP_INI_SCAN_DIR= also refuses (it would drop the image's own baked PHP_DISABLE_FUNCTIONS)"
 else
@@ -778,14 +778,14 @@ for pair in 'PHP_FPM_MAX_CHILDREN_EFFECTIVE:PHP_FPM_MAX_CHILDREN' \
   rc=$?
   set -e
   [ "$rc" -ne 0 ] || fail "${internal}=999 was accepted, then silently overwritten by the autotuned value: $out"
-  echo "$out" | grep -q "refusing ${internal}=999" || fail "${internal}=999 was rejected for the wrong reason: $out"
-  echo "$out" | grep -q "Set ${knob}=999 instead" \
+  grep -q "refusing ${internal}=999" <<<"$out" || fail "${internal}=999 was rejected for the wrong reason: $out"
+  grep -q "Set ${knob}=999 instead" <<<"$out" \
     || fail "${internal}=999 was rejected without naming ${knob}, the variable that actually works: $out"
 done
 # The bypass path legitimately reads the baked _EFFECTIVE defaults, so the refusal
 # must live where the entrypoint runs and nowhere else.
 tt=$(drun --rm --entrypoint php-fpm -e PHP_FPM_MAX_CHILDREN_EFFECTIVE=999 "$IMAGE" -tt 2>&1)
-echo "$tt" | grep -q 'pm\.max_children = 999$' \
+grep -q 'pm\.max_children = 999$' <<<"$tt" \
   || fail "the entrypoint-bypass path does not read PHP_FPM_MAX_CHILDREN_EFFECTIVE: $tt"
 echo "ok: the internal _EFFECTIVE names are refused with a signpost; the bypass path still reads them"
 fi
@@ -798,7 +798,7 @@ out=$(drun --rm --read-only -m 512m -e PHP_SNUFFLEUPAGUS=laravel "$IMAGE" php -v
 rc=$?
 set -e
 [ "$rc" -ne 0 ] || fail "PHP_SNUFFLEUPAGUS with no writable conf dir was not rejected: $out"
-echo "$out" | grep -q "PHP_SNUFFLEUPAGUS=laravel requested but no writable ini directory is available" \
+grep -q "PHP_SNUFFLEUPAGUS=laravel requested but no writable ini directory is available" <<<"$out" \
   || fail "PHP_SNUFFLEUPAGUS with no writable conf dir failed for the wrong reason: $out"
 echo "ok: PHP_SNUFFLEUPAGUS fails with a branded message when no writable conf dir is available"
 
@@ -830,12 +830,12 @@ out=$(drun --rm --read-only -e PHP_DISABLE_FUNCTIONS=proc_open "$IMAGE" php -r "
 rc=$?
 set -e
 [ "$rc" -ne 0 ] || fail "$FLAVOR: --read-only + PHP_DISABLE_FUNCTIONS=proc_open started instead of refusing: $out"
-if echo "$out" | grep -q "SENTINEL_RAN"; then
+if grep -q "SENTINEL_RAN" <<<"$out"; then
   fail "$FLAVOR: proc_open() ran despite the entrypoint refusing to start (regression): $out"
 fi
-echo "$out" | grep -q "refusing to start: PHP_DISABLE_FUNCTIONS=proc_open" \
+grep -q "refusing to start: PHP_DISABLE_FUNCTIONS=proc_open" <<<"$out" \
   || fail "$FLAVOR: refusal did not name PHP_DISABLE_FUNCTIONS=proc_open: $out"
-echo "$out" | grep -q "missing: proc_open" \
+grep -q "missing: proc_open" <<<"$out" \
   || fail "$FLAVOR: refusal did not name proc_open as the function not in force: $out"
 echo "ok: $FLAVOR -- bare --read-only + PHP_DISABLE_FUNCTIONS=proc_open refuses to start (names the setting, sentinel never ran)"
 
@@ -844,7 +844,7 @@ echo "ok: $FLAVOR -- bare --read-only + PHP_DISABLE_FUNCTIONS=proc_open refuses 
 # about --read-only, proc_open(), or the image itself being broken. Unlike
 # exec(), proc_open() is not baked-disabled, so it actually runs here.
 out=$(drun --rm --read-only "$IMAGE" php -r "$proc_open_probe" 2>&1)
-echo "$out" | grep -q "SENTINEL_RAN" \
+grep -q "SENTINEL_RAN" <<<"$out" \
   || fail "$FLAVOR: positive control -- proc_open() did not run with no PHP_DISABLE_FUNCTIONS set under bare --read-only: $out"
 echo "ok: $FLAVOR -- positive control -- proc_open() runs under bare --read-only with nothing set"
 
@@ -856,7 +856,7 @@ out=$(drun --rm --read-only -e PHP_MEMORY_LIMIT=256M "$IMAGE" \
 rc=$?
 set -e
 [ "$rc" -eq 0 ] || fail "$FLAVOR: PHP_MEMORY_LIMIT dropped under bare --read-only failed to start: $out"
-echo "$out" | grep -q "PHP_MEMORY_LIMIT=256M requested but no ini directory is writable" \
+grep -q "PHP_MEMORY_LIMIT=256M requested but no ini directory is writable" <<<"$out" \
   || fail "$FLAVOR: PHP_MEMORY_LIMIT drop warning did not name the variable and value: $out"
 echo "ok: $FLAVOR -- PHP_MEMORY_LIMIT dropped under bare --read-only warns by name and value, still starts"
 
@@ -865,9 +865,9 @@ echo "ok: $FLAVOR -- PHP_MEMORY_LIMIT dropped under bare --read-only warns by na
 # firing. On fpm this also proves the image's baked PHP_DISABLE_FUNCTIONS ENV default
 # (always present there for www.conf) is told apart from a real override.
 out=$(drun --rm --read-only "$IMAGE" php -r 'echo "CLEAN_START";' 2>&1)
-echo "$out" | grep -q "CLEAN_START" \
+grep -q "CLEAN_START" <<<"$out" \
   || fail "$FLAVOR: bare --read-only with nothing set failed to start clean: $out"
-if echo "$out" | grep -qE "PHP_DISABLE_FUNCTIONS=|PHP_MEMORY_LIMIT=|not in force|missing:"; then
+if grep -qE "PHP_DISABLE_FUNCTIONS=|PHP_MEMORY_LIMIT=|not in force|missing:" <<<"$out"; then
   fail "$FLAVOR: bare --read-only with nothing set produced a named warning/refusal about a variable nobody set: $out"
 fi
 echo "ok: $FLAVOR -- bare --read-only with nothing set starts clean"
@@ -878,7 +878,7 @@ echo "ok: $FLAVOR -- bare --read-only with nothing set starts clean"
 set +e
 out=$(drun --rm --read-only --tmpfs /tmp -e PHP_DISABLE_FUNCTIONS=proc_open "$IMAGE" php -r "$proc_open_probe" 2>&1)
 set -e
-if echo "$out" | grep -q "SENTINEL_RAN"; then
+if grep -q "SENTINEL_RAN" <<<"$out"; then
   fail "$FLAVOR: proc_open() actually ran under --tmpfs /tmp despite PHP_DISABLE_FUNCTIONS=proc_open: $out"
 fi
 # A disabled proc_open() is not the same shape on every PHP version: 8.0+ removes it
@@ -888,12 +888,12 @@ fi
 # Gated by PHP_MAJOR; the 7.x branch requires the warning's own text, not just the
 # marker, which any unrelated proc_open() failure would also print.
 if [ "$PHP_MAJOR" -ge 8 ]; then
-  echo "$out" | grep -qF "Call to undefined function proc_open()" \
+  grep -qF "Call to undefined function proc_open()" <<<"$out" \
     || fail "$FLAVOR: proc_open() did not fail with PHP $PHP_MAJOR's disabled-function fatal under --tmpfs /tmp: $out"
 else
-  echo "$out" | grep -q "has been disabled for security reasons" \
+  grep -q "has been disabled for security reasons" <<<"$out" \
     || fail "$FLAVOR: proc_open() did not show PHP $PHP_MAJOR's own 'has been disabled for security reasons' warning under --tmpfs /tmp: $out"
-  echo "$out" | grep -qF "PROC_OPEN_BLOCKED" \
+  grep -qF "PROC_OPEN_BLOCKED" <<<"$out" \
     || fail "$FLAVOR: PHP $PHP_MAJOR disabled proc_open() but the probe's own is_resource() check did not report PROC_OPEN_BLOCKED: $out"
 fi
 echo "ok: $FLAVOR -- PHP_DISABLE_FUNCTIONS applies for real under --tmpfs /tmp (proc_open() actually fails, not just ini_get())"
@@ -906,12 +906,12 @@ out=$(drun --rm -e PHP_INI_SCAN_DIR= -e PHP_DISABLE_FUNCTIONS=proc_open "$IMAGE"
 rc=$?
 set -e
 [ "$rc" -ne 0 ] || fail "$FLAVOR: PHP_INI_SCAN_DIR= + PHP_DISABLE_FUNCTIONS=proc_open started instead of refusing: $out"
-if echo "$out" | grep -q "SENTINEL_RAN"; then
+if grep -q "SENTINEL_RAN" <<<"$out"; then
   fail "$FLAVOR: proc_open() ran despite PHP_INI_SCAN_DIR= dropping every ini, baked hardening included: $out"
 fi
-echo "$out" | grep -q "missing: proc_open" \
+grep -q "missing: proc_open" <<<"$out" \
   || fail "$FLAVOR: PHP_INI_SCAN_DIR= + PHP_DISABLE_FUNCTIONS refusal did not name proc_open: $out"
-echo "$out" | grep -qi "PHP_INI_SCAN_DIR is also set to the empty string" \
+grep -qi "PHP_INI_SCAN_DIR is also set to the empty string" <<<"$out" \
   || fail "$FLAVOR: PHP_INI_SCAN_DIR= + PHP_DISABLE_FUNCTIONS refusal did not name PHP_INI_SCAN_DIR too: $out"
 echo "ok: $FLAVOR -- empty PHP_INI_SCAN_DIR + PHP_DISABLE_FUNCTIONS refuses, naming both variables"
 
@@ -947,7 +947,7 @@ fpm_e2e_out=$(fcgi_request "$fpm_e2e_name" -e SCRIPT_FILENAME=/probe/e2e-probe.p
 fpm_e2e_logs=$(docker logs "$fpm_e2e_name" 2>&1)
 docker rm -f "$fpm_e2e_name" >/dev/null 2>&1
 trap - EXIT
-if echo "$fpm_e2e_out" | grep -q "SENTINEL_RAN"; then
+if grep -q "SENTINEL_RAN" <<<"$fpm_e2e_out"; then
   fail "fpm: proc_open() actually ran in a live FastCGI worker despite PHP_DISABLE_FUNCTIONS=proc_open under bare --read-only: $fpm_e2e_out"
 fi
 # A disabled-function fatal in a live worker is a bare HTTP 500 with an empty body
@@ -960,15 +960,15 @@ fi
 # the 7.x warning goes to php-fpm's error log rather than the response body, so that
 # branch checks $fpm_e2e_logs.
 if [ "$PHP_MAJOR" -lt 8 ]; then
-  echo "$fpm_e2e_out" | grep -q "PROC_OPEN_BLOCKED" \
+  grep -q "PROC_OPEN_BLOCKED" <<<"$fpm_e2e_out" \
     || fail "fpm: PHP $PHP_MAJOR's live FastCGI worker did not report PROC_OPEN_BLOCKED for a disabled proc_open(): $fpm_e2e_out"
-  echo "$fpm_e2e_logs" | grep -q "has been disabled for security reasons" \
+  grep -q "has been disabled for security reasons" <<<"$fpm_e2e_logs" \
     || fail "fpm: got PROC_OPEN_BLOCKED from the live FastCGI worker, but its own logs show no PHP $PHP_MAJOR 'has been disabled for security reasons' warning -- the marker alone does not prove disable_functions caused it. Logs were: $fpm_e2e_logs"
   echo "ok: fpm -- PHP_DISABLE_FUNCTIONS reaches a live FastCGI worker via www.conf's admin_value regardless of conf.d writability (PHP 7.x shape: proc_open() warns and returns false, no fatal)"
 else
-  echo "$fpm_e2e_out" | grep -q "Status: 500" \
+  grep -q "Status: 500" <<<"$fpm_e2e_out" \
     || fail "fpm: proc_open() did not fail with a 500 in a live FastCGI worker: $fpm_e2e_out"
-  echo "$fpm_e2e_logs" | grep -q "Call to undefined function proc_open()" \
+  grep -q "Call to undefined function proc_open()" <<<"$fpm_e2e_logs" \
     || fail "fpm: got a 500 from the live FastCGI worker, but its own logs show no 'Call to undefined function proc_open()' fatal -- 500 alone does not prove disable_functions caused it. Logs were: $fpm_e2e_logs"
   echo "ok: fpm -- PHP_DISABLE_FUNCTIONS reaches a live FastCGI worker via www.conf's admin_value regardless of conf.d writability, proven through a real request"
 fi
@@ -996,12 +996,12 @@ echo is_resource($p) ? stream_get_contents($pipes[1]) : "PROC_OPEN_BLOCKED";
 fpm_e2e_ctrl_out=$(fcgi_request "$fpm_e2e_ctrl_name" -e SCRIPT_FILENAME=/probe/e2e-probe.php -e SCRIPT_NAME=/e2e-probe.php -e REQUEST_METHOD=GET)
 docker rm -f "$fpm_e2e_ctrl_name" >/dev/null 2>&1
 trap - EXIT
-echo "$fpm_e2e_ctrl_out" | grep -q "SENTINEL_RAN" \
+grep -q "SENTINEL_RAN" <<<"$fpm_e2e_ctrl_out" \
   || fail "fpm: positive control -- proc_open() did not run in a live FastCGI worker with no PHP_DISABLE_FUNCTIONS set: $fpm_e2e_ctrl_out"
 echo "ok: fpm -- positive control -- the same live-worker probe runs proc_open() successfully with nothing disabled"
 
 tt=$(drun --rm --read-only "$IMAGE" php-fpm -tt 2>&1)
-echo "$tt" | grep -q "test is successful" \
+grep -q "test is successful" <<<"$tt" \
   || fail "fpm: bare --read-only with nothing set failed to start (php-fpm -tt): $tt"
 echo "ok: fpm -- bare --read-only with nothing set starts clean (php-fpm -tt)"
 
@@ -1025,6 +1025,7 @@ CONF
 # into a named failure; the container is force-removed afterwards either way.
 stockconf_fpmf_name="stockconf-fpmF-$$"
 set +e
+# shellcheck disable=SC2033  # deliberately the docker binary: timeout cannot run the function
 out=$(timeout 10 docker run "${DRUN_FLAGS[@]}" --rm --name "$stockconf_fpmf_name" --read-only -m 512m \
   -v "$stockconf_conf":/usr/local/etc/php-fpm.d/www.conf:ro \
   -e PHP_DISABLE_FUNCTIONS=proc_open "$IMAGE" php-fpm -F 2>&1)
@@ -1036,7 +1037,7 @@ if [ "$rc" -eq 124 ]; then
   fail "php-fpm -F for a pool lacking disable_functions did not refuse within 10s (timed out instead) -- the refusal regressed: $out"
 fi
 [ "$rc" -ne 0 ] || fail "a mounted fpm pool config lacking disable_functions entirely started instead of refusing under bare --read-only: $out"
-echo "$out" | grep -q "missing: proc_open" \
+grep -q "missing: proc_open" <<<"$out" \
   || fail "refusal for a pool lacking disable_functions did not name proc_open: $out"
 echo "ok: fpm -- a mounted pool config that sets neither php_admin_value nor php_value[disable_functions] refuses under bare --read-only"
 
@@ -1058,7 +1059,7 @@ docker exec "$stockconf_name" sh -c "printf '<?php echo \"REACHED\";' > /probe/s
 stockconf_out=$(fcgi_request "$stockconf_name" -e SCRIPT_FILENAME=/probe/stockconf-probe.php -e SCRIPT_NAME=/stockconf-probe.php -e REQUEST_METHOD=GET)
 docker rm -f "$stockconf_name" >/dev/null 2>&1
 trap - EXIT
-echo "$stockconf_out" | grep -q "REACHED" \
+grep -q "REACHED" <<<"$stockconf_out" \
   || fail "the stock www.conf (php_admin_value covers disable_functions) failed to start/serve under bare --read-only: $stockconf_out"
 echo "ok: fpm -- the stock www.conf still starts and serves under bare --read-only"
 
@@ -1109,10 +1110,10 @@ set -e
 rm -f "$mixconf_conf"
 [ "$rc" -ne 0 ] || fail "a pool config with unusual pool names started instead of refusing: $out"
 for pool in 'app@site' 'a b' 'app:1'; do
-  echo "$out" | grep -qF "pool [${pool}] missing: proc_open" \
+  grep -qF "pool [${pool}] missing: proc_open" <<<"$out" \
     || fail "refusal did not individually name pool [${pool}] as missing proc_open (skipped or merged into a neighbor's coverage): $out"
 done
-echo "$out" | grep -qF "pool [www] missing" \
+grep -qF "pool [www] missing" <<<"$out" \
   && fail "the protected [www] pool was incorrectly named in the refusal too: $out"
 echo "ok: fpm -- pool headers named [app@site], [a b] and [app:1] are each recognized and individually checked, not skipped or merged"
 fi
@@ -1129,9 +1130,9 @@ out=$(drun --rm --read-only --tmpfs /tmp -e 'PHP_DISABLE_FUNCTIONS=EXEC, System'
 rc=$?
 set -e
 [ "$rc" -ne 0 ] || fail "$FLAVOR: PHP_DISABLE_FUNCTIONS='EXEC, System' started instead of being refused: $out"
-echo "$out" | grep -qi "refusing PHP_DISABLE_FUNCTIONS" \
+grep -qi "refusing PHP_DISABLE_FUNCTIONS" <<<"$out" \
   || fail "$FLAVOR: 'EXEC, System' was rejected for the wrong reason: $out"
-echo "$out" | grep -qF "'EXEC'" \
+grep -qF "'EXEC'" <<<"$out" \
   || fail "$FLAVOR: refusal did not name the offending token 'EXEC': $out"
 echo "ok: $FLAVOR -- PHP_DISABLE_FUNCTIONS='EXEC, System' is refused up front, naming the bad token"
 
@@ -1143,7 +1144,7 @@ out=$(drun --rm --read-only --tmpfs /tmp -e "PHP_DISABLE_FUNCTIONS=${tab_value}"
 rc=$?
 set -e
 [ "$rc" -ne 0 ] || fail "$FLAVOR: a tab-separated PHP_DISABLE_FUNCTIONS started instead of being refused: $out"
-echo "$out" | grep -qi "refusing PHP_DISABLE_FUNCTIONS" \
+grep -qi "refusing PHP_DISABLE_FUNCTIONS" <<<"$out" \
   || fail "$FLAVOR: tab-separated value was rejected for the wrong reason: $out"
 echo "ok: $FLAVOR -- a tab between function names (not a valid PHP separator) is refused, not silently accepted"
 
@@ -1153,18 +1154,18 @@ echo "ok: $FLAVOR -- a tab between function names (not a valid PHP separator) is
 set +e
 out=$(drun --rm --read-only --tmpfs /tmp -e 'PHP_DISABLE_FUNCTIONS=exec, proc_open' "$IMAGE" php -r "$proc_open_probe" 2>&1)
 set -e
-if echo "$out" | grep -q "SENTINEL_RAN"; then
+if grep -q "SENTINEL_RAN" <<<"$out"; then
   fail "$FLAVOR: proc_open() ran despite 'exec, proc_open' (comma+space) requesting it disabled: $out"
 fi
 # Accept either disabled-function shape (see the fpm live-worker check above), gated
 # by PHP_MAJOR and the real warning text like the other proc_open assertions.
 if [ "$PHP_MAJOR" -ge 8 ]; then
-  echo "$out" | grep -qF "Call to undefined function proc_open()" \
+  grep -qF "Call to undefined function proc_open()" <<<"$out" \
     || fail "$FLAVOR: positive control -- 'exec, proc_open' (valid comma+space separator) did not fail with PHP $PHP_MAJOR's disabled-function fatal: $out"
 else
-  echo "$out" | grep -q "has been disabled for security reasons" \
+  grep -q "has been disabled for security reasons" <<<"$out" \
     || fail "$FLAVOR: positive control -- 'exec, proc_open' did not show PHP $PHP_MAJOR's own 'has been disabled for security reasons' warning: $out"
-  echo "$out" | grep -qF "PROC_OPEN_BLOCKED" \
+  grep -qF "PROC_OPEN_BLOCKED" <<<"$out" \
     || fail "$FLAVOR: positive control -- PHP $PHP_MAJOR disabled proc_open() but the probe's own is_resource() check did not report PROC_OPEN_BLOCKED: $out"
 fi
 echo "ok: $FLAVOR -- positive control -- a comma-plus-space-separated value still splits and applies correctly"
@@ -1179,7 +1180,7 @@ drun -d --name "$execenv_name" --read-only --tmpfs /tmp -m 512m "$IMAGE" php -r 
 # the freshly exec'd environment (a new private conf.d, PHP_INI_SCAN_DIR recomputed)
 # and sees an override supplied only at exec time.
 execenv_out=$(docker exec -e PHP_MEMORY_LIMIT=654M "$execenv_name" docker-php-entrypoint php -r 'echo ini_get("memory_limit");' 2>&1)
-echo "$execenv_out" | grep -q "654M" \
+grep -q "654M" <<<"$execenv_out" \
   || fail "docker exec <c> docker-php-entrypoint php did not see an override set only at exec time: $execenv_out"
 echo "ok: docker exec <c> docker-php-entrypoint php ... applies overrides set only at exec time"
 
@@ -1188,13 +1189,13 @@ echo "ok: docker exec <c> docker-php-entrypoint php ... applies overrides set on
 # container started with (the image default, since nothing was set at
 # `docker run` time), not the exec-time override.
 execenv_bare_out=$(docker exec -e PHP_MEMORY_LIMIT=654M "$execenv_name" php -r 'echo ini_get("memory_limit");' 2>&1)
-if echo "$execenv_bare_out" | grep -q "654M"; then
+if grep -q "654M" <<<"$execenv_bare_out"; then
   fail "bare 'docker exec <c> php' unexpectedly picked up an exec-time-only override (should only see docker-php-entrypoint's own re-run do that): $execenv_bare_out"
 fi
 # A failed `docker exec` (container gone, php missing) would also print no "654M", so
 # require php to have run and read back the baked cli default (conf/php-cli.ini
 # memory_limit = 512M; nothing set PHP_MEMORY_LIMIT at `docker run` time).
-echo "$execenv_bare_out" | grep -qx "512M" \
+grep -qx "512M" <<<"$execenv_bare_out" \
   || fail "positive control -- bare 'docker exec <c> php' did not run successfully at all (expected the baked cli default 512M): $execenv_bare_out"
 echo "ok: bare docker exec <c> php ... does not see an override set only at exec time (unchanged, documented baseline)"
 docker rm -f "$execenv_name" >/dev/null 2>&1
@@ -1214,9 +1215,9 @@ fi
 if [ "$FLAVOR" != cli-builder ]; then
   out=$(drun --rm -e PHP_DISABLE_FUNCTIONS=get_current_user "$IMAGE" \
     php -r 'echo function_exists("dl") ? "DL_LIVE" : "DL_GONE", " ", function_exists("get_current_user") ? "GCU_LIVE" : "GCU_GONE";' 2>&1)
-  echo "$out" | grep -q "DL_GONE" \
+  grep -q "DL_GONE" <<<"$out" \
     || fail "$FLAVOR: PHP_DISABLE_FUNCTIONS=get_current_user (writable conf.d) let dl() come back, although it is in the baked default: $out"
-  echo "$out" | grep -q "GCU_GONE" \
+  grep -q "GCU_GONE" <<<"$out" \
     || fail "$FLAVOR: PHP_DISABLE_FUNCTIONS=get_current_user did not actually disable it: $out"
   echo "ok: $FLAVOR -- PHP_DISABLE_FUNCTIONS unions with the baked disable_functions list on a writable conf.d (dl stays disabled, the requested name is added)"
 fi
@@ -1229,23 +1230,23 @@ out=$(drun --rm --read-only --tmpfs /tmp -e 'PHP_DISABLE_FUNCTIONS=eval,assert_o
 rc=$?
 set -e
 [ "$rc" -ne 0 ] || fail "$FLAVOR: PHP_DISABLE_FUNCTIONS=eval,assert_options,shel_exec started instead of being refused: $out"
-if echo "$out" | grep -q "EVAL_RAN"; then
+if grep -q "EVAL_RAN" <<<"$out"; then
   fail "$FLAVOR: refused for the wrong reason -- the command still ran: $out"
 fi
-echo "$out" | grep -qi "cannot resolve to a real function" \
+grep -qi "cannot resolve to a real function" <<<"$out" \
   || fail "$FLAVOR: refusal was not the 'cannot resolve' message: $out"
 # The offender list is the phrase right before "cannot resolve", checked as that
 # exact comma-joined phrase: the message also echoes the operator's whole original
 # value, which itself contains "assert_options", so a bare substring search would
 # always pass.
-echo "$out" | grep -qF "eval, shel_exec cannot resolve to a real function" \
+grep -qF "eval, shel_exec cannot resolve to a real function" <<<"$out" \
   || fail "$FLAVOR: refusal did not name exactly 'eval, shel_exec' (not assert_options) as unresolvable: $out"
 echo "ok: $FLAVOR -- eval (language construct) and shel_exec (typo) are refused as unresolvable; assert_options (real) is not"
 
 # negative control: two genuinely real, resolvable functions must never be refused at
 # the resolve stage (whether they end up disabled is a different question).
 out=$(drun --rm --tmpfs /tmp -e 'PHP_DISABLE_FUNCTIONS=assert_options,proc_open' "$IMAGE" php -r 'echo "REACHED";' 2>&1)
-if echo "$out" | grep -qi "cannot resolve to a real function"; then
+if grep -qi "cannot resolve to a real function" <<<"$out"; then
   fail "$FLAVOR: negative control -- assert_options/proc_open (both real functions) were wrongly refused as unresolvable: $out"
 fi
 echo "ok: $FLAVOR -- negative control -- two real functions are not refused at the resolve stage"
@@ -1264,16 +1265,16 @@ rm -f "$confd1_confd/99-env.ini" "$confd1_confd/90-opcache-env.ini"
 confd1_probe='foreach (["ini_get","exec","system","dl"] as $f) { echo $f, "=", function_exists($f) ? "LIVE" : "gone", " "; }'
 out1=$(drun --rm -v "$confd1_confd":/usr/local/etc/php/conf.d \
   -e PHP_DISABLE_FUNCTIONS=ini_get "$IMAGE" php -r "$confd1_probe")
-echo "$out1" | grep -qw "ini_get=gone" || fail "$FLAVOR: first start did not disable ini_get: $out1"
-echo "$out1" | grep -qw "exec=gone" || fail "$FLAVOR: first start did not carry the baked list (exec) alongside ini_get: $out1"
+grep -qw "ini_get=gone" <<<"$out1" || fail "$FLAVOR: first start did not disable ini_get: $out1"
+grep -qw "exec=gone" <<<"$out1" || fail "$FLAVOR: first start did not carry the baked list (exec) alongside ini_get: $out1"
 out2=$(drun --rm -v "$confd1_confd":/usr/local/etc/php/conf.d \
   -e PHP_DISABLE_FUNCTIONS=ini_get "$IMAGE" php -r "$confd1_probe")
 rm -rf "$confd1_confd"
-echo "$out2" | grep -qw "exec=gone" \
+grep -qw "exec=gone" <<<"$out2" \
   || fail "$FLAVOR: second start on the same persistent conf.d dropped the baked list (exec came back LIVE) after ini_get had already disabled itself on the first start: $out2"
-echo "$out2" | grep -qw "system=gone" \
+grep -qw "system=gone" <<<"$out2" \
   || fail "$FLAVOR: second start dropped the baked list (system came back LIVE): $out2"
-echo "$out2" | grep -qw "dl=gone" \
+grep -qw "dl=gone" <<<"$out2" \
   || fail "$FLAVOR: second start dropped the baked list (dl came back LIVE): $out2"
 echo "ok: $FLAVOR -- PHP_DISABLE_FUNCTIONS=ini_get survives a restart on a persistent conf.d without silently dropping the baked disable_functions list"
 fi
@@ -1294,11 +1295,11 @@ mine_probe='foreach (["proc_open","proc_nice","exec","dl"] as $f) { echo $f, "="
 mine_check() {
   local label="$1" out="$2" f
   for f in proc_open proc_nice exec; do
-    echo "$out" | grep -qw "${f}=gone" \
+    grep -qw "${f}=gone" <<<"$out" \
       || fail "$FLAVOR: $label: ${f} is callable although the mounted ini and/or PHP_DISABLE_FUNCTIONS name it: $out"
   done
   if [ "$FLAVOR" != cli-builder ]; then
-    echo "$out" | grep -qw "dl=gone" \
+    grep -qw "dl=gone" <<<"$out" \
       || fail "$FLAVOR: $label: the baked list lost dl() when a mounted ini set its own disable_functions: $out"
   fi
 }
@@ -1321,14 +1322,14 @@ out=$(drun --rm -e PHP_DISABLE_FUNCTIONS=proc_nice \
 rc=$?
 set -e
 [ "$rc" -ne 0 ] || fail "$FLAVOR: a later-sorting conf.d/zzz-late.ini replacing disable_functions started instead of refusing: $out"
-echo "$out" | grep -q "missing: proc_nice" \
+grep -q "missing: proc_nice" <<<"$out" \
   || fail "$FLAVOR: refusal for the later-sorting ini did not name proc_nice as missing: $out"
-echo "$out" | grep -qF "zz-disable-functions-env.ini" \
+grep -qF "zz-disable-functions-env.ini" <<<"$out" \
   || fail "$FLAVOR: refusal for the later-sorting ini did not name the generated file: $out"
-echo "$out" | grep -q "proc_nice=" && fail "$FLAVOR: the command ran despite the refusal: $out"
+grep -q "proc_nice=" <<<"$out" && fail "$FLAVOR: the command ran despite the refusal: $out"
 out=$(drun --rm --read-only --tmpfs /tmp -e PHP_DISABLE_FUNCTIONS=proc_nice \
   -v "$mine_dir/zzz-late.ini":/usr/local/etc/php/conf.d/zzz-late.ini:ro "$IMAGE" php -r "$mine_probe" 2>&1)
-echo "$out" | grep -qw "proc_nice=gone" \
+grep -qw "proc_nice=gone" <<<"$out" \
   || fail "$FLAVOR: --read-only: the private scan dir did not win over a later-sorting conf.d ini: $out"
 echo "ok: $FLAVOR -- a later-sorting conf.d ini that replaces disable_functions is refused on a writable conf.d (names the generated file) and cannot win under --read-only"
 
@@ -1344,11 +1345,11 @@ out=$(drun --rm -v "$mine_persist":/usr/local/etc/php/conf.d -e PHP_DISABLE_FUNC
 mine_check "persistent conf.d, first start" "$out"
 out=$(drun --rm -v "$mine_persist":/usr/local/etc/php/conf.d -e PHP_DISABLE_FUNCTIONS=get_current_user "$IMAGE" \
   php -r 'foreach (["proc_open","proc_nice","get_current_user"] as $f) { echo $f, "=", function_exists($f) ? "LIVE" : "gone", " "; }' 2>&1)
-echo "$out" | grep -qw "get_current_user=gone" || fail "$FLAVOR: persistent conf.d, second start did not disable the newly requested function: $out"
-echo "$out" | grep -qw "proc_open=gone" || fail "$FLAVOR: persistent conf.d, second start lost the mounted list: $out"
-echo "$out" | grep -qw "proc_nice=LIVE" || fail "$FLAVOR: persistent conf.d, second start kept the previous start's request (proc_nice): $out"
+grep -qw "get_current_user=gone" <<<"$out" || fail "$FLAVOR: persistent conf.d, second start did not disable the newly requested function: $out"
+grep -qw "proc_open=gone" <<<"$out" || fail "$FLAVOR: persistent conf.d, second start lost the mounted list: $out"
+grep -qw "proc_nice=LIVE" <<<"$out" || fail "$FLAVOR: persistent conf.d, second start kept the previous start's request (proc_nice): $out"
 out=$(drun --rm -v "$mine_persist":/usr/local/etc/php/conf.d "$IMAGE" php -r "$mine_probe" 2>&1)
-echo "$out" | grep -qw "proc_nice=LIVE" \
+grep -qw "proc_nice=LIVE" <<<"$out" \
   || fail "$FLAVOR: persistent conf.d, a start without PHP_DISABLE_FUNCTIONS still carried a stale generated disable_functions file: $out"
 rm -rf "$mine_persist"
 echo "ok: $FLAVOR -- a persistent conf.d restart rebuilds the disable_functions union from the base list (mounted names kept, previous request dropped, no stale file)"
@@ -1362,7 +1363,7 @@ out=$(drun --rm --read-only --tmpfs /tmp -e PHP_DISABLE_FUNCTIONS=proc_nice \
   -v "$mine_dir/60-ig.ini":/usr/local/etc/php/conf.d/60-ig.ini:ro "$IMAGE" php -r "$mine_probe" 2>&1) \
   || fail "$FLAVOR: a mounted disable_functions=ini_get,exec refused to start: $out"
 for f in proc_nice exec; do
-  echo "$out" | grep -qw "${f}=gone" || fail "$FLAVOR: mounted ini_get,exec ini: ${f} is callable: $out"
+  grep -qw "${f}=gone" <<<"$out" || fail "$FLAVOR: mounted ini_get,exec ini: ${f} is callable: $out"
 done
 echo "ok: $FLAVOR -- a mounted disable_functions that disables ini_get does not break the start (value read without ini_get)"
 
@@ -1372,7 +1373,7 @@ echo "ok: $FLAVOR -- a mounted disable_functions that disables ini_get does not 
 out=$(drun --rm --read-only --tmpfs /tmp -e PHP_DISABLE_FUNCTIONS=proc_open,getallheaders \
   "$IMAGE" php -r "$mine_probe" 2>&1) \
   || fail "$FLAVOR: PHP_DISABLE_FUNCTIONS=proc_open,getallheaders refused to start: $out"
-echo "$out" | grep -qw "proc_open=gone" || fail "$FLAVOR: proc_open,getallheaders: proc_open is callable: $out"
+grep -qw "proc_open=gone" <<<"$out" || fail "$FLAVOR: proc_open,getallheaders: proc_open is callable: $out"
 echo "ok: $FLAVOR -- an allowlisted name next to a real one in PHP_DISABLE_FUNCTIONS starts and applies"
 
 # Restarting the entrypoint on a writable conf.d must never leave a window in which
@@ -1389,7 +1390,7 @@ wait
 echo "LIVE=$(grep -c L /tmp/probe.out) TOTAL=$(wc -l </tmp/probe.out) STRAY=$(ls -A /usr/local/etc/php/conf.d | grep -c "pdf-probe\|\.tmp")"
 ' 2>&1)
 set -e
-echo "$out" | grep -q "LIVE=0 TOTAL=100 STRAY=0" \
+grep -q "LIVE=0 TOTAL=100 STRAY=0" <<<"$out" \
   || fail "$FLAVOR: concurrent entrypoint restarts let proc_open come back, or left temp files in conf.d: $out"
 echo "ok: $FLAVOR -- concurrent entrypoint restarts never expose a window without the list and leave no temp files"
 
@@ -1426,7 +1427,7 @@ for mine_mode in readonly-tmpfs writable; do
   docker rm -f "$mine_fpm_name" >/dev/null 2>&1
   trap - EXIT
   for f in "${mine_fpm_names[@]}"; do
-    echo "$mine_fpm_out" | grep -qw "${f}=gone" \
+    grep -qw "${f}=gone" <<<"$mine_fpm_out" \
       || fail "fpm: $mine_mode: ${f} is callable in a live worker although the baked list, the mounted ini and/or PHP_DISABLE_FUNCTIONS name it: $mine_fpm_out"
   done
   echo "ok: fpm -- $mine_mode: a live FastCGI worker has every baked name, the mounted ini's list and PHP_DISABLE_FUNCTIONS all in force"
@@ -1443,9 +1444,9 @@ out=$(drun --rm --read-only -m 512m -e PHP_DISABLE_FUNCTIONS=proc_nice \
 rc=$?
 set -e
 [ "$rc" -ne 0 ] || fail "fpm: bare --read-only + mounted conf.d list + PHP_DISABLE_FUNCTIONS started instead of refusing: $out"
-echo "$out" | grep -q "missing: .*passthru" \
+grep -q "missing: .*passthru" <<<"$out" \
   || fail "fpm: bare --read-only refusal did not name the baked passthru as missing: $out"
-echo "$out" | grep -q "mount a tmpfs at /tmp" \
+grep -q "mount a tmpfs at /tmp" <<<"$out" \
   || fail "fpm: bare --read-only refusal did not say a writable /tmp is needed: $out"
 echo "ok: fpm -- bare --read-only with a mounted list and a request is refused, pointing at --tmpfs /tmp"
 
@@ -1457,9 +1458,9 @@ out=$(drun --rm -m 512m -e PHP_DISABLE_FUNCTIONS=proc_nice \
 rc=$?
 set -e
 [ "$rc" -ne 0 ] || fail "fpm: writable conf.d + late-sorting zzz-late.ini replacing disable_functions started instead of refusing: $out"
-echo "$out" | grep -q "missing: .*passthru" \
+grep -q "missing: .*passthru" <<<"$out" \
   || fail "fpm: refusal for the late-sorting ini did not name the baked passthru as missing: $out"
-echo "$out" | grep -qF "/usr/local/etc/php/conf.d/zzz-late.ini" \
+grep -qF "/usr/local/etc/php/conf.d/zzz-late.ini" <<<"$out" \
   || fail "fpm: refusal for the late-sorting ini did not name the offending file: $out"
 echo "ok: fpm -- a late-sorting conf.d ini replacing disable_functions is refused on a writable conf.d, naming the file"
 fi
@@ -1487,7 +1488,7 @@ rc=$?
 set -e
 rm -f "$pool_conf"
 [ "$rc" -ne 0 ] || fail "a pool disable_functions value containing ';' started instead of refusing: $out"
-echo "$out" | grep -qi "cannot safely re-parse" \
+grep -qi "cannot safely re-parse" <<<"$out" \
   || fail "refusal for the ';'-containing pool value was not the charset-refusal message: $out"
 echo "ok: fpm -- a pool disable_functions value this script cannot safely re-tokenize (';') refuses rather than silently under- or over-disabling"
 
@@ -1507,7 +1508,7 @@ out=$(drun --rm --read-only -m 512m \
   -v "$pooln_conf":/usr/local/etc/php-fpm.d/www.conf:ro \
   -e PHP_DISABLE_FUNCTIONS=proc_open "$IMAGE" php-fpm -tt 2>&1)
 rm -f "$pooln_conf"
-echo "$out" | grep -q "test is successful" \
+grep -q "test is successful" <<<"$out" \
   || fail "negative control: an ordinary comma-separated pool value was wrongly refused: $out"
 echo "ok: fpm -- negative control -- an ordinary pool disable_functions value still verifies fine"
 
@@ -1531,7 +1532,7 @@ rc=$?
 set -e
 rm -f "$ext_conf"
 [ "$rc" -ne 0 ] || fail "a pool loading its own extension started instead of refusing: $out"
-echo "$out" | grep -qi "loads its own extension" \
+grep -qi "loads its own extension" <<<"$out" \
   || fail "refusal for a pool loading its own extension was not the expected message: $out"
 echo "ok: fpm -- a pool that loads its own extension (php_admin_value[extension]) refuses rather than certifying a probe that cannot see it (negative control: the stock www.conf, which loads none, already passes above and elsewhere in this file)"
 
@@ -1556,7 +1557,7 @@ rc=$?
 set -e
 rm -f "$mix1_conf"
 [ "$rc" -ne 0 ] || fail "a pool whose error_log value spoofs a disable_functions NOTICE line started instead of refusing: $out"
-echo "$out" | grep -qF "pool [www] missing: proc_open" \
+grep -qF "pool [www] missing: proc_open" <<<"$out" \
   || fail "the spoofed pool was not correctly refused as missing proc_open (the spoofed value may have been trusted instead): $out"
 echo "ok: fpm -- a directive value that spoofs a disable_functions NOTICE line is not mistaken for a real directive"
 
@@ -1587,9 +1588,9 @@ rc=$?
 set -e
 rm -f "$mix2_conf"
 [ "$rc" -ne 0 ] || fail "a pool named '[a NOTICE: [global]' started instead of refusing: $out"
-echo "$out" | grep -qF "pool [a NOTICE: [global] missing: proc_open" \
+grep -qF "pool [a NOTICE: [global] missing: proc_open" <<<"$out" \
   || fail "the oddly-named pool was not individually recognized and refused (merged into [global] or [www]?): $out"
-echo "$out" | grep -qF "pool [www] missing" \
+grep -qF "pool [www] missing" <<<"$out" \
   && fail "the protected [www] pool was incorrectly named in the refusal too: $out"
 echo "ok: fpm -- a pool whose own name contains 'NOTICE: [global]' is still recognized as its own distinct, unprotected pool"
 
@@ -1598,7 +1599,7 @@ echo "ok: fpm -- a pool whose own name contains 'NOTICE: [global]' is still reco
 # treated as "not found, so already gone".
 # it, not silently treated as "not found, so already gone".
 out=$(drun --rm --read-only -m 512m -e PHP_DISABLE_FUNCTIONS=fpm_get_status,proc_open "$IMAGE" php-fpm -tt 2>&1)
-echo "$out" | grep -q "test is successful" \
+grep -q "test is successful" <<<"$out" \
   || fail "allowlist: PHP_DISABLE_FUNCTIONS=fpm_get_status,proc_open (stock www.conf, whose value covers both) was wrongly refused: $out"
 echo "ok: fpm -- allowlist -- fpm_get_status alongside an ordinary function verifies fine when the pool's value actually covers it"
 
@@ -1622,7 +1623,7 @@ rc=$?
 set -e
 rm -f "$al_conf"
 [ "$rc" -ne 0 ] || fail "allowlist negative control: fpm_get_status requested but not covered by the pool's own value started instead of refusing: $out"
-echo "$out" | grep -qF "missing: fpm_get_status" \
+grep -qF "missing: fpm_get_status" <<<"$out" \
   || fail "allowlist negative control: refusal did not name fpm_get_status as missing: $out"
 echo "ok: fpm -- allowlist negative control -- fpm_get_status is verified by containment, not silently passed just because no CLI-binary probe can see it"
 
@@ -1658,9 +1659,9 @@ rc=$?
 set -e
 rm -rf "$confd2_confd" "$confd2_conf"
 [ "$rc" -ne 0 ] || fail "a mounted main-ini disable_functions=\"proc_open;x\" alongside a pool covering only 'exec' started instead of refusing: $out"
-echo "$out" | grep -q "contains a character this script cannot safely re-parse" \
+grep -q "contains a character this script cannot safely re-parse" <<<"$out" \
   || fail "refusal for the semi-main.ini fixture was not the unsafe-character refusal: $out"
-echo "$out" | grep -qF "proc_open;x" \
+grep -qF "proc_open;x" <<<"$out" \
   || fail "refusal for the semi-main.ini fixture did not echo the offending value: $out"
 echo "ok: fpm -- a mounted main-ini disable_functions value containing ';' is refused instead of being unioned in or certified through a pool's own coverage"
 
@@ -1701,7 +1702,7 @@ CONF
     echo "ok: fpm -- an operator ini sorting before the generated file does not matter: the main ini covers the request even when the pool value does not repeat it"
   else
     [ "$rc" -ne 0 ] || fail "fpm: writable conf.d + zzz-custom.ini (sorts after the generated file) started instead of refusing: $out"
-    echo "$out" | grep -q "missing: proc_open" \
+    grep -q "missing: proc_open" <<<"$out" \
       || fail "fpm: refusal for the writable-conf.d zzz-custom.ini fixture did not name proc_open as missing: $out"
     echo "ok: fpm -- an operator ini sorting after the generated file replaces the union and is refused on a writable conf.d"
   fi
@@ -1752,7 +1753,7 @@ fi
 wait "$fifo_pid" || { out=$(cat "$fifo_out"); rm -rf "$fifo_dir"; fail "$FLAVOR: a FIFO at conf.d/50-x.ini made the start fail: $out"; }
 out=$(cat "$fifo_out")
 rm -rf "$fifo_dir"
-echo "$out" | grep -qw getmypid || fail "$FLAVOR: with a FIFO at conf.d/50-x.ini the effective disable_functions lost getmypid: $out"
+grep -qw getmypid <<<"$out" || fail "$FLAVOR: with a FIFO at conf.d/50-x.ini the effective disable_functions lost getmypid: $out"
 echo "ok: $FLAVOR -- a FIFO named *.ini in conf.d does not block start-up"
 fi
 
@@ -1776,6 +1777,6 @@ fi
 echo "ok: $FLAVOR -- a php-major-minor that disagrees with PHP_VERSION is ignored and php is asked"
 err=$(drun --rm -v "$mm_dir/dir":/usr/local/etc/php/php-major-minor:ro "$IMAGE" php -r 'echo "";' 2>&1 >/dev/null || true)
 rm -rf "$mm_dir"
-echo "$err" | grep -qi "read error" && fail "$FLAVOR: a directory at php-major-minor made the entrypoint print a read error: $err"
+grep -qi "read error" <<<"$err" && fail "$FLAVOR: a directory at php-major-minor made the entrypoint print a read error: $err"
 echo "ok: $FLAVOR -- a directory at php-major-minor is skipped without a read error"
 echo "ENTRYPOINT TESTS PASSED"

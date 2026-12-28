@@ -43,7 +43,7 @@ fi
 # else failing (an extension, another package's php range) still fails.
 platform_reqs() {
   # `--format` came with composer 2.3; the 2.2 LTS (what the 7.0 and 7.1 images run) only prints the table
-  if ! composer check-platform-reqs --help --no-ansi 2>/dev/null | grep -q -- '--format'; then
+  if ! grep -q -- '--format' < <(composer check-platform-reqs --help --no-ansi 2>/dev/null); then
     { composer check-platform-reqs "$@" --no-ansi 2>/dev/null || true; } | awk '
       $3 ~ /^(success|failed|missing)$/ { n++; if ($3 != "success") bad = bad " " $1 " (" $3 ")" }
       END { if (!n) { print "unparsable composer output"; exit 1 }

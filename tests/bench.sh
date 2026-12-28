@@ -254,7 +254,7 @@ echo "RUNS=$RUNS ITER=$ITER CPUSET=$CPUSET"
 needs_zend_ext() {  # needs_zend_ext <image> -> yes|no
   local out
   out="$(docker run --rm --entrypoint php "$1" -v 2>&1 || true)"
-  if echo "$out" | grep -q "Zend OPcache"; then echo no; else echo yes; fi
+  if grep -q "Zend OPcache" <<<"$out"; then echo no; else echo yes; fi
 }
 
 declare -a OURS_BASE_EXTRA=()

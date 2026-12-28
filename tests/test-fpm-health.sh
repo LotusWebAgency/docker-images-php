@@ -263,7 +263,7 @@ docker exec -e SCRIPT_FILENAME=/tmp/errlog-test.php -e SCRIPT_NAME=/errlog-test.
   php-fcgi 127.0.0.1:9000 >/dev/null
 found=0
 for i in $(seq 1 10); do
-  docker logs "$name" 2>&1 | grep -q "$marker" && { found=1; break; }
+  grep -q "$marker" < <(docker logs "$name" 2>&1) && { found=1; break; }
   sleep 1
 done
 [ "$found" = 1 ] || { docker logs "$name"; fail "application error_log() output never reached docker logs"; }
@@ -402,7 +402,7 @@ em_get() {
   docker exec -e SCRIPT_FILENAME=/tmp/em-ok.php -e SCRIPT_NAME=/em-ok.php -e REQUEST_METHOD=GET "$emname" \
     php-fcgi -f -t 10 127.0.0.1:9000 | tr -d '\r'
 }
-em_get | grep -q '^serving [0-9]' || fail "emergency restart: the pool did not serve before the test"
+grep -q '^serving [0-9]' < <(em_get) || fail "emergency restart: the pool did not serve before the test"
 # em_pids <title prefix>: the PIDs (sorted, space-separated) whose command line starts
 # with the prefix. fpm-slim has no pgrep (procps), so this reads /proc with sh and tr,
 # which every flavor keeps. Docker prints a failed exec's error on stdout, so a result
@@ -422,12 +422,12 @@ for _ in 1 2 3 4 5 6; do
   # shellcheck disable=SC2046 # one argument per PID
   docker exec "$emname" sh -c 'kill -SEGV "$@"' sh $(em_pids 'php-fpm: pool www') || true
   sleep 1
-  if docker logs "$emname" 2>&1 | grep -q 'failed processes threshold (3 in 30 sec) is reached, initiating reload'; then reloaded=1; break; fi
+  if grep -q 'failed processes threshold (3 in 30 sec) is reached, initiating reload' < <(docker logs "$emname" 2>&1); then reloaded=1; break; fi
 done
 [ "$reloaded" = 1 ] || { docker logs "$emname" >&2; fail "emergency restart: SIGSEGV on the workers did not trigger the master's reload"; }
 wait_healthy "$emname"
-for _ in $(seq 1 20); do em_get | grep -q '^serving [0-9]' && break; sleep 1; done
-em_get | grep -q '^serving [0-9]' || { docker logs "$emname" >&2; fail "emergency restart: the pool did not serve after the reload"; }
+for _ in $(seq 1 20); do grep -q '^serving [0-9]' < <(em_get) && break; sleep 1; done
+grep -q '^serving [0-9]' < <(em_get) || { docker logs "$emname" >&2; fail "emergency restart: the pool did not serve after the reload"; }
 [ "$(em_pids 'php-fpm: master process')" = "$master_pid" ] \
   || fail "emergency restart: the master PID changed (the container would have restarted, not php-fpm reloaded)"
 [ "$(em_pids 'php-fpm: pool www')" != "$workers_before" ] \

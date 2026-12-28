@@ -1118,7 +1118,7 @@ if [ -n "${PHP_DISABLE_FUNCTIONS:-}" ]; then
       # php_value[extension]) can supply a function after every probe here has run,
       # and there is no live worker to ask. Refuse; the extension belongs in
       # PHP_EXT_ENABLE, which loads it once for every pool before verification.
-      if printf '%s\n' "$pool_block" | grep -qE '^\[[^]]*\] NOTICE: [[:space:]]*php_(admin_)?value\[extension\]'; then
+      if grep -qE '^\[[^]]*\] NOTICE: [[:space:]]*php_(admin_)?value\[extension\]' <<<"$pool_block"; then
         refusal="${refusal:+${refusal}; }pool [${pool_names[pool_i]}] loads its own extension, which PHP_DISABLE_FUNCTIONS cannot be verified against here (use PHP_EXT_ENABLE at the image level instead)"
         continue
       fi

@@ -1016,10 +1016,10 @@ fi
 # legitimately needs shell_exec/exec too -- so shell_exec is only required to
 # be disabled on the fpm/cli flavors.
 dis=$(drun --rm "$IMAGE" php -r "echo ini_get('disable_functions');")
-echo "$dis" | grep -q 'proc_open' && { echo "FAIL: proc_open disabled"; exit 1; }
+grep -q 'proc_open' <<<"$dis" && { echo "FAIL: proc_open disabled"; exit 1; }
 case "$FLAVOR" in
   cli-builder) : ;;
-  *) echo "$dis" | grep -q 'shell_exec' || { echo "FAIL: shell_exec not disabled"; exit 1; } ;;
+  *) grep -q 'shell_exec' <<<"$dis" || { echo "FAIL: shell_exec not disabled"; exit 1; } ;;
 esac
 echo "ok: disable_functions correct"
 
@@ -1280,7 +1280,7 @@ echo "ok: code-level hardening holds on ${#hard_files[@]} shipped ELF files (${#
 # to every link: lld links php and its extensions, GNU ld links the vendored libraries
 # (ImageMagick and the deps stages). The chmod shim and php-fpm-healthcheck take the same
 # flags but are not asserted: a small object can have no relative relocations to pack.
-has_relr() { readelf -dW "$1" | grep -q '(RELRSZ)'; }
+has_relr() { grep -q '(RELRSZ)' < <(readelf -dW "$1"); }
 # shellcheck disable=SC2206  # the list is a deliberate word-split
 relr_files=($im_libs "$hard_dir/php" "$hard_dir"/ext/*.so)
 [ -f "$hard_dir/php-fpm" ] && relr_files+=("$hard_dir/php-fpm")
@@ -1625,15 +1625,15 @@ case "$FLAVOR" in
         || { echo "FAIL: cli-builder is missing $tool (Dockerfile's cli-builder stage should provide it)"; exit 1; }
     done
     for pkg in nodejs-26 corepack git; do
-      drun --rm "$IMAGE" apk info -e "$pkg" | grep -qx "$pkg" \
+      grep -qx "$pkg" < <(drun --rm "$IMAGE" apk info -e "$pkg") \
         || { echo "FAIL: cli-builder: the apk package $pkg is not installed"; exit 1; }
     done
-    if drun --rm "$IMAGE" apk info -e npm | grep -qx npm; then
+    if grep -qx npm < <(drun --rm "$IMAGE" apk info -e npm); then
       echo "FAIL: cli-builder: the apk npm package is installed beside the pinned npm under /usr/local"; exit 1
     fi
     node_bin=$(drun --rm "$IMAGE" sh -c 'command -v node')
     [ "$node_bin" = /usr/bin/node ] || { echo "FAIL: cli-builder: node is '$node_bin', expected the apk binary /usr/bin/node"; exit 1; }
-    if drun --rm "$IMAGE" apk audit --system 2>/dev/null | grep -q .; then
+    if grep -q . < <(drun --rm "$IMAGE" apk audit --system 2>/dev/null); then
       echo "FAIL: cli-builder: apk audit --system reports modified package files"; exit 1
     fi
     echo "ok: cli-builder's node, corepack and git are apk packages (nodejs-26, corepack, git); the apk npm package is absent; apk audit --system is clean"

@@ -35,7 +35,7 @@ done
 qemu_bin=""
 for candidate in qemu-x86_64-static qemu-x86_64; do
   path="$(command -v "$candidate" || true)"
-  if [ -n "$path" ] && ! readelf -d "$path" 2>/dev/null | grep -q '(NEEDED)'; then qemu_bin="$path"; break; fi
+  if [ -n "$path" ] && ! grep -q '(NEEDED)' < <(readelf -d "$path" 2>/dev/null); then qemu_bin="$path"; break; fi
 done
 if [ -z "$qemu_bin" ] && [ "${UARCH_ALLOW_NO_QEMU:-0}" != 1 ] \
    && [ "$(docker image inspect --format '{{.Architecture}}' "$V3")" = amd64 ]; then

@@ -273,7 +273,7 @@ pass "a missing platform result or a result for another digest attests nothing"
 # ------------------------------------------------ 3. platforms are attested before the list exists
 attest_log="$WORK/attest-platforms.log"
 ci/attest-image.sh platforms "$REPO" cli-builder "$WORK/results" >"$attest_log" 2>&1 || { cat "$attest_log"; die "attest-image.sh platforms failed"; }
-grep -c '^ok: .* attestation on ' "$attest_log" | grep -qx 4 || { cat "$attest_log"; die "expected 4 verified attestations (2 types x 2 platforms)"; }
+grep -qx 4 < <(grep -c '^ok: .* attestation on ' "$attest_log") || { cat "$attest_log"; die "expected 4 verified attestations (2 types x 2 platforms)"; }
 ! tag_exists "$REPO:cli-builder" || die "the tag exists although only platforms were attested"
 for ref in "$REPO@$PLAT_amd64" "$REPO@$PLAT_arm64"; do
   attested "$ref" "$RESULT_TYPE" >/dev/null || die "no verifying test-result attestation on $ref"
@@ -307,7 +307,7 @@ read -ra sign_flags <<<"$COSIGN_ATTEST_FLAGS"
 if VERIFY_SIGNED_WAITS=0 ci/verify-signed.sh "$REPO" "$LIST" >"$WORK/verify-unsigned.log" 2>&1; then die "verify-signed.sh passed an unsigned list"; fi
 "$COSIGN" sign --yes "${sign_flags[@]}" --recursive "$REPO@$LIST" >/dev/null 2>&1 || die "cosign sign --recursive"
 ci/verify-signed.sh "$REPO" "$LIST" >"$WORK/verify-signed.log" 2>&1 || { cat "$WORK/verify-signed.log"; die "verify-signed.sh failed on the signed list"; }
-grep -c '^ok: signature on ' "$WORK/verify-signed.log" | grep -qx 5 || { cat "$WORK/verify-signed.log"; die "expected 5 verified signatures (the list and its 4 manifests)"; }
+grep -qx 5 < <(grep -c '^ok: signature on ' "$WORK/verify-signed.log") || { cat "$WORK/verify-signed.log"; die "expected 5 verified signatures (the list and its 4 manifests)"; }
 mkdir -p "$WORK/other-key"
 (cd "$WORK/other-key" && "$COSIGN" generate-key-pair >/dev/null 2>&1) || die "cosign generate-key-pair (other key)"
 if COSIGN_VERIFY_FLAGS="--key $WORK/other-key/cosign.pub --insecure-ignore-tlog" VERIFY_SIGNED_WAITS=0 \
@@ -318,7 +318,7 @@ pass "verify-signed.sh fails an unsigned list and another signer, passes the lis
 attest_log="$WORK/attest-list.log"
 ci/attest-image.sh list "$REPO" "$LIST" cli-builder "$WORK/results" >"$attest_log" 2>&1 || { cat "$attest_log"; die "attest-image.sh list failed"; }
 stage_tags "$LIST" cli-builder 8.2.30-cli-builder
-grep -c '^ok: .* attestation on ' "$attest_log" | grep -qx 2 || { cat "$attest_log"; die "expected 2 verified attestations on the list"; }
+grep -qx 2 < <(grep -c '^ok: .* attestation on ' "$attest_log") || { cat "$attest_log"; die "expected 2 verified attestations on the list"; }
 for ref in "$REPO:cli-builder" "$REPO@$LIST"; do
   attested "$ref" "$RESULT_TYPE" >/dev/null || die "no verifying test-result attestation on $ref"
   attested "$ref" openvex >/dev/null || die "no verifying openvex attestation on $ref"

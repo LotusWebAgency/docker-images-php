@@ -57,7 +57,7 @@ else
   done
   check "console: lint:twig on the back office templates (${twig_dirs[*]##*/})" "${CONSOLE[@]}" lint:twig "${twig_dirs[@]}"
   # The Admin API (and its OpenAPI export) is 9.x; 8.2 has no api: commands
-  if "${CONSOLE[@]}" list 2>/dev/null | grep -q 'api:openapi:export'; then
+  if grep -q 'api:openapi:export' < <("${CONSOLE[@]}" list 2>/dev/null); then
     check "console: api:openapi:export" "${CONSOLE[@]}" api:openapi:export
   else
     skip "console: api:openapi:export -- this release has no Admin API (9.x only)"

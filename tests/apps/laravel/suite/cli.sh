@@ -132,7 +132,7 @@ check "cache:clear" art cache:clear
 # ---- queue: dispatch, drain with the worker, verify the side effect
 # 5.5 has no --stop-when-empty: one --once per waiting job instead.
 drain() {
-  if php artisan queue:work --help | grep -q -- '--stop-when-empty'; then
+  if grep -q -- '--stop-when-empty' < <(php artisan queue:work --help); then
     php artisan queue:work --queue="$1" --stop-when-empty --tries=1 --sleep=0
     return
   fi
@@ -192,6 +192,6 @@ out="$(APP_CONFIG_CACHE="$SCRATCH/none-config.php" APP_ROUTES_CACHE="$SCRATCH/no
 rc=$?
 summary="$(printf '%s\n' "$out" | grep -E '^(OK|Tests:|FAILURES|ERRORS)' | head -3 | tr '\n' ' ')"
 if [ "$rc" -eq 0 ]; then ok "phpunit: $summary"; else fail "phpunit exit $rc -- $summary"; printf '%s\n' "$out" | tail -60 | sed 's/^/    | /'; fi
-printf '%s\n' "$out" | grep -qE 'Tests: [0-9]+|OK \([0-9]+ tests' && ok "phpunit ran tests" || fail "phpunit ran no tests"
+grep -qE 'Tests: [0-9]+|OK \([0-9]+ tests' <<<"$out" && ok "phpunit ran tests" || fail "phpunit ran no tests"
 
 finish laravel-cli

@@ -54,7 +54,8 @@
 #     extended.yml run that completion started (event workflow_run, titled with
 #     that commit and that run attempt) succeeded having pulled the images by the
 #     digests of the run's release candidate, and that candidate is complete, for this inputs hash and this
-#     ci.yml, at most seven days old, re-checked in every `merge` leg)  copies
+#     ci.yml, at most seven days old, re-checked in every `merge` leg, and no
+#     other main run started since it was built)  copies
 #     instead of building: `images`, `corpus`, `corpus-merge` and `sources` are skipped,
 #     and each `merge` leg takes the develop run's digests and test results by
 #     run id, checks them against the candidate, copies the two per-arch indexes

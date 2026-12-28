@@ -83,8 +83,19 @@ def make_candidate(created=None, built_run=CI_RUN, **kw):
     return candidate.merge_records(records, targets(), args["sha"], args["tree"], args["inputs_hash"], args["run_id"], 1, ci_hash=args["ci_hash"])
 
 
+def main_run(**kw):
+    run = {
+        "id": 600, "head_branch": "main", "event": "schedule", "status": "completed", "conclusion": "success",
+        "created_at": stamp(timedelta(hours=1)), "run_started_at": stamp(timedelta(hours=1)),
+        "head_repository": {"full_name": SLUG},
+    }
+    run.update(kw)
+    return run
+
+
 class FakeApi:
-    def __init__(self, runs=None, statuses=None, ext=None, artifacts=None, cand=None, fail=None):
+    def __init__(self, runs=None, statuses=None, ext=None, artifacts=None, cand=None, fail=None, main=()):
+        self.main_ = list(main)
         self.runs_ = [ci_run()] if runs is None else runs
         self.statuses_ = [status()] if statuses is None else statuses
         self.ext = ext_run() if ext is None else ext
@@ -109,6 +120,10 @@ class FakeApi:
         self._maybe("run")
         return self.ext
 
+    def main_runs(self):
+        self._maybe("main_runs")
+        return {"workflow_runs": self.main_}
+
     def artifacts(self, run_id):
         self._maybe("artifacts")
         return self.artifacts_
@@ -122,6 +137,41 @@ def decide(api=None, git=None, **kw):
     args = dict(mode="main", repo=SLUG, inputs_hash=HASH, ci_hash=CI_HASH, targets=targets(), dev_repo=REPO, hold="", head_sha="", now=NOW)
     args.update(kw)
     return release_source.decide(api or FakeApi(), git or FakeGit(), **args)
+
+
+class TestMainPublishedSince(unittest.TestCase):
+    """The candidate's images are three hours old (make_candidate's default)."""
+
+    def test_a_main_run_since_the_images_were_built_forces_a_rebuild(self):
+        for kw in ({}, {"event": "workflow_dispatch"}, {"event": "push", "conclusion": "failure"},
+                   {"status": "in_progress", "conclusion": None},
+                   {"created_at": stamp(timedelta(days=2))}):  # an old run, re-run since
+            with self.subTest(kw=kw):
+                got = decide(api=FakeApi(main=[main_run(**kw)]))
+                self.assertEqual(got["mode"], "rebuild", got)
+                self.assertIn("main ci run 600", got["reason"])
+
+    def test_older_main_runs_and_other_runs_do_not(self):
+        old = {"created_at": stamp(timedelta(hours=4)), "run_started_at": stamp(timedelta(hours=4))}
+        others = [
+            main_run(**old),
+            main_run(id=601, event="pull_request"),
+            main_run(id=602, head_repository={"full_name": "someone/fork"}),
+            main_run(id=603, head_branch="develop"),
+        ]
+        self.assertEqual(decide(api=FakeApi(main=others))["mode"], "copy")
+
+    def test_the_deciding_run_is_not_counted(self):
+        api = FakeApi(main=[main_run(id=900, event="push")])
+        self.assertEqual(decide(api=api, run_id="900")["mode"], "copy")
+
+    def test_a_promote_pull_request_rebuilds_and_is_not_blocked(self):
+        got = decide(api=FakeApi(main=[main_run()]), mode="promote", head_sha=D)
+        self.assertEqual((got["mode"], got.get("blocked")), ("rebuild", None))
+
+    def test_an_unreadable_run_list_rebuilds(self):
+        self.assertEqual(decide(api=FakeApi(fail="main_runs"))["mode"], "rebuild")
+        self.assertEqual(decide(api=FakeApi(main=[main_run(created_at=None, run_started_at=None)]))["mode"], "rebuild")
 
 
 class TestCopy(unittest.TestCase):
@@ -333,6 +383,7 @@ class FlakyGh:
             z.writestr("release-candidate.json", json.dumps(make_candidate()))
         self.answers = [
             ("/runs?head_sha=", {"workflow_runs": [ci_run()]}),
+            ("/runs?branch=main&", {"workflow_runs": []}),
             ("/statuses?", [status()]),
             (f"/actions/runs/{EXT_RUN}", ext_run()),
             ("/artifacts?name=release-candidate", {"artifacts": [{"id": 9, "name": "release-candidate", "expired": False, "created_at": "2026-11-26T09:00:00Z"}]}),

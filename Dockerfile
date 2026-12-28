@@ -545,15 +545,6 @@ RUN set -eux; \
 # works on every version, so it is not gated.
 RUN case "$PHP_VERSION" in 8.5|8.6) ;; *) echo "zend_extension=opcache.so" >> /stage/usr/local/etc/php/conf.d/15-opcache.ini ;; esac
 
-# The flavors' 10-php.ini sources. 8.6 reports any non-default session.sid_*
-# value as a startup deprecation, so those two settings are left out there.
-COPY conf/php-fpm.ini conf/php-cli.ini conf/php-builder.ini /ini/
-RUN set -eu; \
-    if [ "$PHP_VERSION" = "8.6" ]; then \
-      sed -i '/^session\.sid_\(length\|bits_per_character\)[[:space:]]*=/d' /ini/*.ini; \
-      ! grep -q '^session\.sid_' /ini/*.ini; \
-    fi
-
 # The flavors' 10-php.ini sources. PHP 8.4 deprecated session.sid_* (a non-default
 # value is a startup deprecation), so those two settings are left out from there on.
 COPY conf/php-fpm.ini conf/php-cli.ini conf/php-builder.ini /ini/

@@ -36,9 +36,9 @@ ARG TIER=8.2
 #
 # 8.4, 8.2, 8.1 and 7.2 share one image on purpose: PrestaShop 8.2.9 trains all
 # four, and its release tree does not depend on the php of the image it ships in.
-# 8.6 is PrestaShop 9.2.2, 8.5 is PrestaShop 9.2.1.
+# 8.6 and 8.5 are PrestaShop 9.2.2.
 FROM prestashop/prestashop@sha256:23fc0b5271eda52606b07d4de7f67b49dfc277696acbbb7c8585ce7934bbd185 AS ps-8.6
-FROM prestashop/prestashop@sha256:dcd61a4691eb6d18736dd9068d6a6f385b044b793eab55bbaec9b3a4c58d1b9d AS ps-8.5
+FROM prestashop/prestashop@sha256:23fc0b5271eda52606b07d4de7f67b49dfc277696acbbb7c8585ce7934bbd185 AS ps-8.5
 FROM prestashop/prestashop@sha256:cd68c2d36e26b26be014f94ba296cd42ed5a5965fce41d1e9b49eacc8ab42d17 AS ps-8.4
 FROM prestashop/prestashop@sha256:cd68c2d36e26b26be014f94ba296cd42ed5a5965fce41d1e9b49eacc8ab42d17 AS ps-8.2
 FROM prestashop/prestashop@sha256:cd68c2d36e26b26be014f94ba296cd42ed5a5965fce41d1e9b49eacc8ab42d17 AS ps-8.1
@@ -197,7 +197,7 @@ RUN --mount=type=cache,target=/var/cache/src,id=php-src-cache,sharing=locked,uid
 # network half (composer install) apart from the no-network half (site install and
 # seeding).
 #
-# Drupal comes from Packagist only: the lock pins drupal/core-recommended 11.4.11
+# Drupal comes from Packagist only: the lock pins drupal/core-recommended 11.4.15
 # and drush 13, and the scaffold plugin writes web/ at install time, so no tarball
 # or corpus.lock row is involved.
 #
@@ -316,7 +316,7 @@ RUN --mount=type=cache,target=/var/cache/src,id=php-src-cache,sharing=locked,uid
 # + `mv` in this same layer materializes admin/ before the installer renames it.
 #
 # install/ afterwards holds only install_version.php, which verify.sh and
-# test-corpus.sh read the version from. 9.2.1's CLI installer removes install/
+# test-corpus.sh read the version from. 9.2's CLI installer removes install/
 # itself and earlier ones leave it, so the file is set aside first and put back.
 # 9.2.2's installer refuses anything above 8.5; for the 8.6 tier the copy it
 # reads has that ceiling raised, and the original is what gets put back.

@@ -14,7 +14,7 @@
 # same php (the cli-slim rider is built and tested with it). Two deliberate
 # differences are accounted for: cli-builder replaces conf.d/10-php.ini with
 # conf/php-builder.ini, so the slim image's copy must instead equal conf/php-cli.ini
-# from this checkout (what the plain cli flavor bakes in; on 8.6 without the
+# from this checkout (what the plain cli flavor bakes in; from 8.4 on without the
 # session.sid_* lines the Dockerfile drops there); and composer, npm, npx,
 # semantic-release and /usr/local/lib/node_modules exist only in the builder, so they
 # are left out of its manifest and the slim image must not have them.
@@ -111,7 +111,7 @@ for i in "${!slim_file_paths[@]}"; do
     -n -r 'echo PHP_MAJOR_VERSION, ".", PHP_MINOR_VERSION;')"
   [[ "$ver" =~ ^[0-9]+\.[0-9]+$ ]] || { echo "FAIL: cannot read the php version of $SLIM_IMAGE"; exit 1; }
   drop=()
-  [ "$ver" != 8.6 ] || drop=(-e '/^session\.sid_/d')
+  case "$ver" in 7.*|8.[0-3]) ;; *) drop=(-e '/^session\.sid_/d') ;; esac
   want="$(sed "${drop[@]}" -e '' "$source_file" | sha256sum | cut -d' ' -f1)"
   [[ "$want" =~ ^[0-9a-f]{64}$ ]] || { echo "FAIL: cannot hash $source_file"; exit 1; }
   grep -qx "file $want $path" "$work/slim.txt" \

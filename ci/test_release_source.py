@@ -94,8 +94,9 @@ def main_run(**kw):
 
 
 class FakeApi:
-    def __init__(self, runs=None, statuses=None, ext=None, artifacts=None, cand=None, fail=None, main=()):
+    def __init__(self, runs=None, statuses=None, ext=None, artifacts=None, cand=None, fail=None, main=(), jobs=None):
         self.main_ = list(main)
+        self.jobs_ = jobs or {}
         self.runs_ = [ci_run()] if runs is None else runs
         self.statuses_ = [status()] if statuses is None else statuses
         self.ext = ext_run() if ext is None else ext
@@ -123,6 +124,10 @@ class FakeApi:
     def main_runs(self):
         self._maybe("main_runs")
         return {"workflow_runs": self.main_}
+
+    def attempt_jobs(self, run_id, attempt):
+        self._maybe("attempt_jobs")
+        return self.jobs_.get((str(run_id), attempt), [])
 
     def artifacts(self, run_id):
         self._maybe("artifacts")
@@ -172,6 +177,85 @@ class TestMainPublishedSince(unittest.TestCase):
     def test_an_unreadable_run_list_rebuilds(self):
         self.assertEqual(decide(api=FakeApi(fail="main_runs"))["mode"], "rebuild")
         self.assertEqual(decide(api=FakeApi(main=[main_run(created_at=None, run_started_at=None)]))["mode"], "rebuild")
+
+
+def job(name, conclusion="skipped"):
+    return {"name": name, "status": "completed", "conclusion": conclusion}
+
+
+# A skipped matrix job is listed once, under its unexpanded name.
+SKIPPED_IMAGES = job("images ${{ matrix.job.name }}")
+SKIPPED_PROMOTE = job("promote ${{ matrix.target.name }}")
+
+
+class TestMainRunThatOnlyCopied(unittest.TestCase):
+    def rebuilds(self, jobs, **run):
+        return decide(FakeApi(main=[main_run(event="push", **run)], jobs=jobs))["mode"] == "rebuild"
+
+    def test_a_run_whose_images_jobs_were_skipped_does_not_count(self):
+        self.assertFalse(self.rebuilds({("600", 1): [SKIPPED_IMAGES, job("merge 8.5-fpm", "success")]}, run_attempt=1))
+
+    def test_a_run_that_built_counts(self):
+        self.assertTrue(self.rebuilds({("600", 1): [job("images 8.5-amd64", "success")]}, run_attempt=1))
+        self.assertTrue(self.rebuilds({("600", 1): [job("images 8.5-amd64", "cancelled")]}, run_attempt=1))
+
+    def test_every_attempt_must_have_skipped_them(self):
+        jobs = {("600", 1): [job("images 8.5-amd64", "failure")], ("600", 2): [SKIPPED_IMAGES]}
+        self.assertTrue(self.rebuilds(jobs, run_attempt=2))
+
+    def test_a_run_whose_jobs_cannot_be_told_counts(self):
+        self.assertTrue(self.rebuilds({}, run_attempt=1))
+        self.assertTrue(self.rebuilds({("600", 1): [job("preflight", "success")]}, run_attempt=1))
+        self.assertTrue(self.rebuilds({("600", 1): [SKIPPED_IMAGES]}))
+        api = FakeApi(main=[main_run(run_attempt=1)], fail="attempt_jobs")
+        self.assertEqual(decide(api)["mode"], "rebuild")
+
+    def test_the_job_names_are_the_ones_of_ci_yml(self):
+        workflow = (ROOT / ".github/workflows/ci.yml").read_text()
+        self.assertIn("\n    name: images ${{ matrix.job.name }}\n", workflow)
+        self.assertIn("\n    name: promote ${{ matrix.target.name }}\n", workflow)
+
+
+class TestRerun(unittest.TestCase):
+    def mode(self, jobs, attempt="2", **kw):
+        return decide(FakeApi(jobs=jobs), run_id="900", run_attempt=attempt, **kw)
+
+    def test_after_an_attempt_that_published_nothing_copies(self):
+        self.assertEqual(self.mode({("900", 1): [SKIPPED_PROMOTE]})["mode"], "copy")
+
+    def test_after_an_attempt_that_published_rebuilds(self):
+        for conclusion in ("success", "failure", "cancelled", None):
+            d = self.mode({("900", 1): [job("promote 8.5-fpm", conclusion), job("promote 8.5-cli")]})
+            self.assertEqual(d["mode"], "rebuild", conclusion)
+            self.assertIn("may have published", d["reason"])
+
+    def test_every_earlier_attempt_is_looked_at(self):
+        jobs = {("900", 1): [job("promote 8.5-fpm", "success")], ("900", 2): [SKIPPED_PROMOTE]}
+        self.assertEqual(self.mode(jobs, attempt="3")["mode"], "rebuild")
+
+    def test_what_cannot_be_told_rebuilds(self):
+        self.assertEqual(self.mode({})["mode"], "rebuild")
+        self.assertEqual(self.mode({("900", 1): [job("promote-check")]})["mode"], "rebuild")
+        self.assertEqual(self.mode({}, attempt="")["mode"], "rebuild")
+        api = FakeApi(fail="attempt_jobs")
+        self.assertEqual(decide(api, run_id="900", run_attempt="2")["mode"], "rebuild")
+
+    def test_a_rerun_of_the_promote_check_copies(self):
+        self.assertEqual(self.mode({}, mode="promote", head_sha=D)["mode"], "copy")
+
+
+class TestAttemptJobs(unittest.TestCase):
+    def test_every_page_is_read(self):
+        pages = [{"total_count": 3, "jobs": [job("a"), job("b")]}, {"total_count": 3, "jobs": [job("c")]}]
+        asked = []
+
+        def gh(args, **kw):
+            asked.append(args[-1])
+            return subprocess.CompletedProcess(args, 0, json.dumps(pages[len(asked) - 1]).encode(), b"")
+
+        jobs = release_source.ReleaseApi(SLUG, run=gh).attempt_jobs(900, 1)
+        self.assertEqual([j["name"] for j in jobs], ["a", "b", "c"])
+        self.assertEqual(asked, [f"repos/{SLUG}/actions/runs/900/attempts/1/jobs?per_page=100&page={n}" for n in (1, 2)])
 
 
 class TestCopy(unittest.TestCase):

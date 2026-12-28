@@ -1033,7 +1033,7 @@ building and publishing. Merging it (a merge commit) takes the copy path when th
 copied by digest to the GHCR staging repository, scanned again with the day's Trivy database, signed,
 attested and put in a manifest list there; nothing is rebuilt. Otherwise (any check fails, the GitHub
 API errors, the weekly schedule, a
-manual dispatch) the release builds, tests, signs and attests every image in the staging repository
+manual dispatch, a re-run after an attempt that may have published) the release builds, tests, signs and attests every image in the staging repository
 itself, and the run's summary says why. Either way each signed manifest list is then copied to Docker
 Hub with its signatures and attestations, and only then are the tags moved. A weekly rebuild (Mondays
 19:10 UTC) runs on `main`.

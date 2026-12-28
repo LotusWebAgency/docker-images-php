@@ -87,8 +87,10 @@ the commit re-points its dev tags and invalidates the earlier run, and the dev t
 otherwise never moved to another digest); if GitHub's API cannot be read after three attempts, the
 release rebuilds; the images' inputs hash and the sha256 of `ci.yml` equal the
 release's; every image is at most seven days old when the decision is made and again in each leg that
-copies; no other `ci` run of `main` started after the oldest of those images was built (a weekly
-rebuild published since would otherwise be replaced by older images); and the repository variable `RELEASE_HOLD` is empty. Every copied image is scanned again with
+copies; no other `ci` run of `main` that built images started after the oldest of those images was
+built (a weekly rebuild published since would otherwise be replaced by older images); the release is
+not a re-run of one that may already have published; and the repository variable `RELEASE_HOLD` is
+empty. Every copied image is scanned again with
 the day's vulnerability database before it is signed. The signatures and the signing identity are the
 release's own, the provenance and test results name the `develop` commit. `develop` builds push every image by digest, unsigned, to a GHCR package (`php/dev`), test it from there, and tag only the ones that pass; untagged leftovers are pruned. Two jobs use the
 Docker Hub credentials, the promotion and the description sync. Both run on `main` only, in the

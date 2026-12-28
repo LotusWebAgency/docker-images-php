@@ -1,0 +1,41 @@
+Fixes:     heap overflow in preg_replace() and preg_split() on a pattern with \K inside a lookbehind.
+Origin:    own
+Upstream:  never: no php-src release for 7.0; 7.0 is EOL
+Drop-when: 7.0 leaves the matrix
+
+preg_replace(), preg_replace_callback() and preg_split() computed the length before a match from the end of the
+previous one, and \K inside a lookbehind can start a match earlier than that. Such a match now fails with
+PREG_INTERNAL_ERROR. It takes a pattern of this shape chosen by the developer: subject data alone cannot trigger it.
+Independent of 446.
+
+diff --git a/ext/pcre/php_pcre.c b/ext/pcre/php_pcre.c
+--- a/ext/pcre/php_pcre.c
++++ b/ext/pcre/php_pcre.c
+@@ -1257,6 +1257,15 @@ PHPAPI zend_string *php_pcre_replace_imp
+ 
+ 		/* if (EXPECTED(count > 0 && (limit == -1 || limit > 0))) */
+ 		if (EXPECTED(count > 0 && (offsets[1] - offsets[0] >= 0) && limit)) {
++			/* \K in a lookbehind can start a match before the end of the previous one */
++			if (UNEXPECTED(offsets[0] < last_end_offset)) {
++				PCRE_G(error_code) = PHP_PCRE_INTERNAL_ERROR;
++				if (result) {
++					zend_string_free(result);
++					result = NULL;
++				}
++				break;
++			}
+ 			if (UNEXPECTED(replace_count)) {
+ 				++*replace_count;
+ 			}
+@@ -1844,6 +1853,11 @@ PHPAPI void php_pcre_split_impl(pcre_cac
+ 
+ 		/* If something matched */
+ 		if (count > 0 && (offsets[1] - offsets[0] >= 0)) {
++			/* \K in a lookbehind can start a match before the end of the previous one */
++			if (UNEXPECTED(&subject[offsets[0]] < last_match)) {
++				PCRE_G(error_code) = PHP_PCRE_INTERNAL_ERROR;
++				break;
++			}
+ 			if (!no_empty || &subject[offsets[0]] != last_match) {
+ 
+ 				if (offset_capture) {

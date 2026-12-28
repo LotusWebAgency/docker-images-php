@@ -131,9 +131,12 @@ the same change with that version's line numbers; the version-independent fields
 | `436-cve-2026-7258-ctype-signed-char` | CVE-2026-7258 (medium): a signed char passed to a ctype.h function reads outside its table. | [`8bdee7e4c6`](https://github.com/php/php-src/commit/8bdee7e4c6) | never: no php-src release for 7.0; 7.0 is EOL | 7.0 leaves the matrix |
 | `438-cve-2026-7261-soap-session-object-uaf` | CVE-2026-7261 (medium): a failed SOAP header call frees a session-persistent SoapServer object still in use. | [`b9f81deadf`](https://github.com/php/php-src/commit/b9f81deadf) | never: no php-src release for 7.0; 7.0 is EOL | 7.0 leaves the matrix |
 | `440-cve-2026-7262-soap-apache-map-null` | CVE-2026-7262 (medium): an Apache map item without a value crashes SOAP decoding on a null pointer. | [`9992b81bcd`](https://github.com/php/php-src/commit/9992b81bcd) | never: no php-src release for 7.0; 7.0 is EOL | 7.0 leaves the matrix |
-| `442-cve-2026-7568-metaphone-overflow` | CVE-2026-7568 (medium): metaphone() on input over 2 GiB overflows a signed index and reads out of bounds. | [`dd77cfefa7`](https://github.com/php/php-src/commit/dd77cfefa7) | never: no php-src release for 7.0; 7.0 is EOL | 7.0 leaves the matrix |
+| `442-cve-2026-7568-metaphone-overflow` | CVE-2026-7568 (low): metaphone() on input over 2 GiB overflows a signed index and reads out of bounds. | [`dd77cfefa7`](https://github.com/php/php-src/commit/dd77cfefa7) | never: no php-src release for 7.0; 7.0 is EOL | 7.0 leaves the matrix |
 | `444-cve-2019-19246-oniguruma-lowercase-overread` | CVE-2019-19246 (high): case-insensitive mbregex search reads past the end of the pattern or the subject. | own | never: no php-src release for 7.0; 7.0 is EOL | 7.0 leaves the matrix |
 | `446-pcre-replace-empty-match-overflow` | preg_replace() and preg_replace_callback() can write past the result after an empty match (heap overflow). | own | never: fixed in PHP 7.3; 7.0 is EOL | 7.0 leaves the matrix |
+| `447-fpm-status-json-encoding` | bug #64539: the FPM status page prints the request URI and query string into JSON unescaped (key injection). | [`5e64ead64a`](https://github.com/php/php-src/commit/5e64ead64a) | never: fixed in PHP 8.1.20; 7.0 is EOL | 7.0 leaves the matrix |
+| `448-cve-2026-129292-fpm-status-xss` | CVE-2026-129292 (medium): the FPM status page prints the request method, user and script filename unescaped (XSS). | [`37abd0a7f7`](https://github.com/php/php-src/commit/37abd0a7f7) | never: no php-src release for 7.0; 7.0 is EOL | 7.0 leaves the matrix |
+| `449-pcre-lookbehind-keep-overflow` | heap overflow in preg_replace() and preg_split() on a pattern with \K inside a lookbehind. | own | never: no php-src release for 7.0; 7.0 is EOL | 7.0 leaves the matrix |
 
 ### PHP 7.0: apcu 5.2.0
 
@@ -197,9 +200,12 @@ the same change with that version's line numbers; the version-independent fields
 | `436-cve-2026-7258-ctype-signed-char` | CVE-2026-7258 (medium): a signed char passed to a ctype.h function reads outside its table. | [`8bdee7e4c6`](https://github.com/php/php-src/commit/8bdee7e4c6) | never: no php-src release for 7.1; 7.1 is EOL | 7.1 leaves the matrix |
 | `438-cve-2026-7261-soap-session-object-uaf` | CVE-2026-7261 (medium): a failed SOAP header call frees a session-persistent SoapServer object still in use. | [`b9f81deadf`](https://github.com/php/php-src/commit/b9f81deadf) | never: no php-src release for 7.1; 7.1 is EOL | 7.1 leaves the matrix |
 | `440-cve-2026-7262-soap-apache-map-null` | CVE-2026-7262 (medium): an Apache map item without a value crashes SOAP decoding on a null pointer. | [`9992b81bcd`](https://github.com/php/php-src/commit/9992b81bcd) | never: no php-src release for 7.1; 7.1 is EOL | 7.1 leaves the matrix |
-| `442-cve-2026-7568-metaphone-overflow` | CVE-2026-7568 (medium): metaphone() on input over 2 GiB overflows a signed index and reads out of bounds. | [`dd77cfefa7`](https://github.com/php/php-src/commit/dd77cfefa7) | never: no php-src release for 7.1; 7.1 is EOL | 7.1 leaves the matrix |
+| `442-cve-2026-7568-metaphone-overflow` | CVE-2026-7568 (low): metaphone() on input over 2 GiB overflows a signed index and reads out of bounds. | [`dd77cfefa7`](https://github.com/php/php-src/commit/dd77cfefa7) | never: no php-src release for 7.1; 7.1 is EOL | 7.1 leaves the matrix |
 | `444-cve-2019-19246-oniguruma-lowercase-overread` | CVE-2019-19246 (high): case-insensitive mbregex search reads past the end of the pattern or the subject. | own | never: no php-src release for 7.1; 7.1 is EOL | 7.1 leaves the matrix |
 | `446-pcre-replace-empty-match-overflow` | preg_replace() and preg_replace_callback() can write past the result after an empty match (heap overflow). | own | never: fixed in PHP 7.3; 7.1 is EOL | 7.1 leaves the matrix |
+| `447-fpm-status-json-encoding` | bug #64539: the FPM status page prints the request URI and query string into JSON unescaped (key injection). | [`5e64ead64a`](https://github.com/php/php-src/commit/5e64ead64a) | never: fixed in PHP 8.1.20; 7.1 is EOL | 7.1 leaves the matrix |
+| `448-cve-2026-129292-fpm-status-xss` | CVE-2026-129292 (medium): the FPM status page prints the request method, user and script filename unescaped (XSS). | [`37abd0a7f7`](https://github.com/php/php-src/commit/37abd0a7f7) | never: no php-src release for 7.1; 7.1 is EOL | 7.1 leaves the matrix |
+| `449-pcre-lookbehind-keep-overflow` | heap overflow in preg_replace() and preg_split() on a pattern with \K inside a lookbehind. | own | never: no php-src release for 7.1; 7.1 is EOL | 7.1 leaves the matrix |
 
 ### PHP 7.1: apcu 5.2.0
 
@@ -258,9 +264,12 @@ the same change with that version's line numbers; the version-independent fields
 | `436-cve-2026-7258-ctype-signed-char` | CVE-2026-7258 (medium): a signed char passed to a ctype.h function reads outside its table. | [`8bdee7e4c6`](https://github.com/php/php-src/commit/8bdee7e4c6) | never: no php-src release for 7.2; 7.2 is EOL | 7.2 leaves the matrix |
 | `438-cve-2026-7261-soap-session-object-uaf` | CVE-2026-7261 (medium): a failed SOAP header call frees a session-persistent SoapServer object still in use. | [`b9f81deadf`](https://github.com/php/php-src/commit/b9f81deadf) | never: no php-src release for 7.2; 7.2 is EOL | 7.2 leaves the matrix |
 | `440-cve-2026-7262-soap-apache-map-null` | CVE-2026-7262 (medium): an Apache map item without a value crashes SOAP decoding on a null pointer. | [`9992b81bcd`](https://github.com/php/php-src/commit/9992b81bcd) | never: no php-src release for 7.2; 7.2 is EOL | 7.2 leaves the matrix |
-| `442-cve-2026-7568-metaphone-overflow` | CVE-2026-7568 (medium): metaphone() on input over 2 GiB overflows a signed index and reads out of bounds. | [`dd77cfefa7`](https://github.com/php/php-src/commit/dd77cfefa7) | never: no php-src release for 7.2; 7.2 is EOL | 7.2 leaves the matrix |
+| `442-cve-2026-7568-metaphone-overflow` | CVE-2026-7568 (low): metaphone() on input over 2 GiB overflows a signed index and reads out of bounds. | [`dd77cfefa7`](https://github.com/php/php-src/commit/dd77cfefa7) | never: no php-src release for 7.2; 7.2 is EOL | 7.2 leaves the matrix |
 | `444-cve-2019-19246-oniguruma-lowercase-overread` | CVE-2019-19246 (high): case-insensitive mbregex search reads past the end of the pattern or the subject. | own | never: no php-src release for 7.2; 7.2 is EOL | 7.2 leaves the matrix |
 | `446-pcre-replace-empty-match-overflow` | preg_replace() and preg_replace_callback() can write past the result after an empty match (heap overflow). | own | never: fixed in PHP 7.3; 7.2 is EOL | 7.2 leaves the matrix |
+| `447-fpm-status-json-encoding` | bug #64539: the FPM status page prints the request URI and query string into JSON unescaped (key injection). | [`5e64ead64a`](https://github.com/php/php-src/commit/5e64ead64a) | never: fixed in PHP 8.1.20; 7.2 is EOL | 7.2 leaves the matrix |
+| `448-cve-2026-129292-fpm-status-xss` | CVE-2026-129292 (medium): the FPM status page prints the request method, user and script filename unescaped (XSS). | [`37abd0a7f7`](https://github.com/php/php-src/commit/37abd0a7f7) | never: no php-src release for 7.2; 7.2 is EOL | 7.2 leaves the matrix |
+| `449-pcre-lookbehind-keep-overflow` | heap overflow in preg_replace() and preg_split() on a pattern with \K inside a lookbehind. | own | never: no php-src release for 7.2; 7.2 is EOL | 7.2 leaves the matrix |
 
 ### PHP 7.2: apcu 5.2.0
 
@@ -316,7 +325,10 @@ the same change with that version's line numbers; the version-independent fields
 | `436-cve-2026-7258-ctype-signed-char` | CVE-2026-7258 (medium): a signed char passed to a ctype.h function reads outside its table. | [`8bdee7e4c6`](https://github.com/php/php-src/commit/8bdee7e4c6) | never: no php-src release for 7.3; 7.3 is EOL | 7.3 leaves the matrix |
 | `438-cve-2026-7261-soap-session-object-uaf` | CVE-2026-7261 (medium): a failed SOAP header call frees a session-persistent SoapServer object still in use. | [`b9f81deadf`](https://github.com/php/php-src/commit/b9f81deadf) | never: no php-src release for 7.3; 7.3 is EOL | 7.3 leaves the matrix |
 | `440-cve-2026-7262-soap-apache-map-null` | CVE-2026-7262 (medium): an Apache map item without a value crashes SOAP decoding on a null pointer. | [`9992b81bcd`](https://github.com/php/php-src/commit/9992b81bcd) | never: no php-src release for 7.3; 7.3 is EOL | 7.3 leaves the matrix |
-| `442-cve-2026-7568-metaphone-overflow` | CVE-2026-7568 (medium): metaphone() on input over 2 GiB overflows a signed index and reads out of bounds. | [`dd77cfefa7`](https://github.com/php/php-src/commit/dd77cfefa7) | never: no php-src release for 7.3; 7.3 is EOL | 7.3 leaves the matrix |
+| `442-cve-2026-7568-metaphone-overflow` | CVE-2026-7568 (low): metaphone() on input over 2 GiB overflows a signed index and reads out of bounds. | [`dd77cfefa7`](https://github.com/php/php-src/commit/dd77cfefa7) | never: no php-src release for 7.3; 7.3 is EOL | 7.3 leaves the matrix |
+| `447-fpm-status-json-encoding` | bug #64539: the FPM status page prints the request URI and query string into JSON unescaped (key injection). | [`5e64ead64a`](https://github.com/php/php-src/commit/5e64ead64a) | never: fixed in PHP 8.1.20; 7.3 is EOL | 7.3 leaves the matrix |
+| `448-cve-2026-129292-fpm-status-xss` | CVE-2026-129292 (medium): the FPM status page prints the request method, user and script filename unescaped (XSS). | [`37abd0a7f7`](https://github.com/php/php-src/commit/37abd0a7f7) | never: no php-src release for 7.3; 7.3 is EOL | 7.3 leaves the matrix |
+| `449-pcre-lookbehind-keep-overflow` | heap overflow in preg_replace() and preg_split() on a pattern with \K inside a lookbehind. | own | never: no php-src release for 7.3; 7.3 is EOL | 7.3 leaves the matrix |
 
 ### PHP 7.3: apcu 5.2.0
 
@@ -363,7 +375,9 @@ the same change with that version's line numbers; the version-independent fields
 | `436-cve-2026-7258-ctype-signed-char` | CVE-2026-7258 (medium): a signed char passed to a ctype.h function reads outside its table. | [`8bdee7e4c6`](https://github.com/php/php-src/commit/8bdee7e4c6) | never: no php-src release for 7.4; 7.4 is EOL | 7.4 leaves the matrix |
 | `438-cve-2026-7261-soap-session-object-uaf` | CVE-2026-7261 (medium): a failed SOAP header call frees a session-persistent SoapServer object still in use. | [`b9f81deadf`](https://github.com/php/php-src/commit/b9f81deadf) | never: no php-src release for 7.4; 7.4 is EOL | 7.4 leaves the matrix |
 | `440-cve-2026-7262-soap-apache-map-null` | CVE-2026-7262 (medium): an Apache map item without a value crashes SOAP decoding on a null pointer. | [`9992b81bcd`](https://github.com/php/php-src/commit/9992b81bcd) | never: no php-src release for 7.4; 7.4 is EOL | 7.4 leaves the matrix |
-| `442-cve-2026-7568-metaphone-overflow` | CVE-2026-7568 (medium): metaphone() on input over 2 GiB overflows a signed index and reads out of bounds. | [`dd77cfefa7`](https://github.com/php/php-src/commit/dd77cfefa7) | never: no php-src release for 7.4; 7.4 is EOL | 7.4 leaves the matrix |
+| `442-cve-2026-7568-metaphone-overflow` | CVE-2026-7568 (low): metaphone() on input over 2 GiB overflows a signed index and reads out of bounds. | [`dd77cfefa7`](https://github.com/php/php-src/commit/dd77cfefa7) | never: no php-src release for 7.4; 7.4 is EOL | 7.4 leaves the matrix |
+| `447-fpm-status-json-encoding` | bug #64539: the FPM status page prints the request URI and query string into JSON unescaped (key injection). | [`5e64ead64a`](https://github.com/php/php-src/commit/5e64ead64a) | never: fixed in PHP 8.1.20; 7.4 is EOL | 7.4 leaves the matrix |
+| `448-cve-2026-129292-fpm-status-xss` | CVE-2026-129292 (medium): the FPM status page prints the request method, user and script filename unescaped (XSS). | [`37abd0a7f7`](https://github.com/php/php-src/commit/37abd0a7f7) | never: no php-src release for 7.4; 7.4 is EOL | 7.4 leaves the matrix |
 
 ### PHP 7.4: apcu 5.2.0
 
@@ -406,7 +420,9 @@ the same change with that version's line numbers; the version-independent fields
 | `436-cve-2026-7258-ctype-signed-char` | CVE-2026-7258 (medium): a signed char passed to a ctype.h function reads outside its table. | [`8bdee7e4c6`](https://github.com/php/php-src/commit/8bdee7e4c6) | never: no php-src release for 8.0; 8.0 is EOL | 8.0 leaves the matrix |
 | `438-cve-2026-7261-soap-session-object-uaf` | CVE-2026-7261 (medium): a failed SOAP header call frees a session-persistent SoapServer object still in use. | [`b9f81deadf`](https://github.com/php/php-src/commit/b9f81deadf) | never: no php-src release for 8.0; 8.0 is EOL | 8.0 leaves the matrix |
 | `440-cve-2026-7262-soap-apache-map-null` | CVE-2026-7262 (medium): an Apache map item without a value crashes SOAP decoding on a null pointer. | [`9992b81bcd`](https://github.com/php/php-src/commit/9992b81bcd) | never: no php-src release for 8.0; 8.0 is EOL | 8.0 leaves the matrix |
-| `442-cve-2026-7568-metaphone-overflow` | CVE-2026-7568 (medium): metaphone() on input over 2 GiB overflows a signed index and reads out of bounds. | [`dd77cfefa7`](https://github.com/php/php-src/commit/dd77cfefa7) | never: no php-src release for 8.0; 8.0 is EOL | 8.0 leaves the matrix |
+| `442-cve-2026-7568-metaphone-overflow` | CVE-2026-7568 (low): metaphone() on input over 2 GiB overflows a signed index and reads out of bounds. | [`dd77cfefa7`](https://github.com/php/php-src/commit/dd77cfefa7) | never: no php-src release for 8.0; 8.0 is EOL | 8.0 leaves the matrix |
+| `447-fpm-status-json-encoding` | bug #64539: the FPM status page prints the request URI and query string into JSON unescaped (key injection). | [`5e64ead64a`](https://github.com/php/php-src/commit/5e64ead64a) | never: fixed in PHP 8.1.20; 8.0 is EOL | 8.0 leaves the matrix |
+| `448-cve-2026-129292-fpm-status-xss` | CVE-2026-129292 (medium): the FPM status page prints the request method, user and script filename unescaped (XSS). | [`37abd0a7f7`](https://github.com/php/php-src/commit/37abd0a7f7) | never: no php-src release for 8.0; 8.0 is EOL | 8.0 leaves the matrix |
 
 ### PHP 8.0: apcu 5.2.0
 
@@ -445,7 +461,8 @@ the same change with that version's line numbers; the version-independent fields
 | `436-cve-2026-7258-ctype-signed-char` | CVE-2026-7258 (medium): a signed char passed to a ctype.h function reads outside its table. | [`8bdee7e4c6`](https://github.com/php/php-src/commit/8bdee7e4c6) | never: no php-src release for 8.1; 8.1 is EOL | 8.1 leaves the matrix |
 | `438-cve-2026-7261-soap-session-object-uaf` | CVE-2026-7261 (medium): a failed SOAP header call frees a session-persistent SoapServer object still in use. | [`b9f81deadf`](https://github.com/php/php-src/commit/b9f81deadf) | never: no php-src release for 8.1; 8.1 is EOL | 8.1 leaves the matrix |
 | `440-cve-2026-7262-soap-apache-map-null` | CVE-2026-7262 (medium): an Apache map item without a value crashes SOAP decoding on a null pointer. | [`9992b81bcd`](https://github.com/php/php-src/commit/9992b81bcd) | never: no php-src release for 8.1; 8.1 is EOL | 8.1 leaves the matrix |
-| `442-cve-2026-7568-metaphone-overflow` | CVE-2026-7568 (medium): metaphone() on input over 2 GiB overflows a signed index and reads out of bounds. | [`dd77cfefa7`](https://github.com/php/php-src/commit/dd77cfefa7) | never: no php-src release for 8.1; 8.1 is EOL | 8.1 leaves the matrix |
+| `442-cve-2026-7568-metaphone-overflow` | CVE-2026-7568 (low): metaphone() on input over 2 GiB overflows a signed index and reads out of bounds. | [`dd77cfefa7`](https://github.com/php/php-src/commit/dd77cfefa7) | never: no php-src release for 8.1; 8.1 is EOL | 8.1 leaves the matrix |
+| `448-cve-2026-129292-fpm-status-xss` | CVE-2026-129292 (medium): the FPM status page prints the request method, user and script filename unescaped (XSS). | [`37abd0a7f7`](https://github.com/php/php-src/commit/37abd0a7f7) | never: no php-src release for 8.1; 8.1 is EOL | 8.1 leaves the matrix |
 
 ### PHP 8.1: apcu 5.2.0
 

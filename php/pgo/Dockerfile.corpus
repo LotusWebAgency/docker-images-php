@@ -318,6 +318,8 @@ RUN --mount=type=cache,target=/var/cache/src,id=php-src-cache,sharing=locked,uid
 # install/ afterwards holds only install_version.php, which verify.sh and
 # test-corpus.sh read the version from. 9.2.1's CLI installer removes install/
 # itself and earlier ones leave it, so the file is set aside first and put back.
+# 9.2.2's installer refuses anything above 8.5; for the 8.6 tier the copy it
+# reads has that ceiling raised, and the original is what gets put back.
 RUN --network=none set -eux; \
     cp -a /corpus/prestashop/admin /corpus/prestashop/admin.copyup; \
     rm -rf /corpus/prestashop/admin; \
@@ -330,6 +332,10 @@ RUN --network=none set -eux; \
     mariadb --host=127.0.0.1 --port=13306 --protocol=tcp -e "CREATE DATABASE prestashop CHARACTER SET utf8mb4;"; \
     rm -rf /corpus/prestashop/var/cache/*; \
     cp /corpus/prestashop/install/install_version.php /tmp/install_version.php; \
+    if [ "$CORPUS_TIER" = 8.6 ]; then \
+      sed -i "s/\(_PS_INSTALL_MAXIMUM_PHP_VERSION_ID_', \)80599)/\180699)/" /corpus/prestashop/install/install_version.php; \
+      grep -q "_PS_INSTALL_MAXIMUM_PHP_VERSION_ID_', 80699)" /corpus/prestashop/install/install_version.php; \
+    fi; \
     DB_SERVER=127.0.0.1 DB_PORT=13306 DB_NAME=prestashop DB_USER=root DB_PASSWD= DB_PREFIX=ps_ \
     PS_DOMAIN=127.0.0.1:18401 PS_FOLDER_INSTALL=install PS_FOLDER_ADMIN=admin \
     PS_LANGUAGE=en PS_COUNTRY=us PS_ALL_LANGUAGES=0 PS_ENABLE_SSL=0 \

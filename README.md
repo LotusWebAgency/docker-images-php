@@ -87,8 +87,9 @@ except one noted below.
   | PHP | Backported |
   |---|---|
   | 7.0-8.1 | CVE-2024-8928, CVE-2026-6722, CVE-2026-6735, CVE-2026-7258, CVE-2026-7261, CVE-2026-7262, CVE-2026-7568, CVE-2026-9672, CVE-2026-17543, CVE-2026-91765, CVE-2026-109618, CVE-2026-109619 (php-src's minimal mitigation; ported by this project to 7.0-7.3), CVE-2026-126714, CVE-2026-128064, CVE-2026-128090, CVE-2026-128988, CVE-2026-129289, CVE-2026-129291, CVE-2026-129292, CVE-2026-129496, CVE-2026-151070 |
-  | 7.0-8.0 | CVE-2024-2756, CVE-2024-8929, CVE-2024-11233, CVE-2024-11234, CVE-2024-11236, CVE-2025-1735, CVE-2025-1736, CVE-2025-1861 |
+  | 7.0-8.0 | CVE-2024-2756, CVE-2024-8929, CVE-2024-11233, CVE-2024-11234, CVE-2024-11236, CVE-2025-1217, CVE-2025-1734, CVE-2025-1735, CVE-2025-1736, CVE-2025-1861 |
   | 7.2-8.0 | CVE-2025-14178 |
+  | 7.4, 8.0 | CVE-2025-1219 |
   | 7.0-7.4 | CVE-2022-31631, CVE-2023-0567, CVE-2023-0568, CVE-2023-0662, CVE-2023-3823, CVE-2023-3824 |
   | 7.0-7.3 | CVE-2017-9118, CVE-2017-9120, CVE-2022-31625, CVE-2022-31626, CVE-2022-31628, CVE-2022-31629, CVE-2022-31630 |
   | 7.2, 7.3 | CVE-2022-37454 |
@@ -116,9 +117,10 @@ except one noted below.
   - 7.0-8.0: request variables whose name only becomes `__Host-...` or `__Secure-...` through PHP's
     renaming are dropped. In the `http` stream context's `header` option a header is recognized only
     at the start or after CRLF, not after a bare LF. A redirect `Location` over 8182 bytes fails the
-    request, and so does a CR or LF in a URL sent with `request_fulluri`. When libpq reports an
-    escaping error, `pg_escape_string()` and `pg_escape_bytea()` throw and `PDO::quote()` returns
-    false.
+    request, and so do a response header without a colon or with a space in its name, and a CR or LF
+    in a URL sent with `request_fulluri`. A folded response header becomes one entry. When libpq
+    reports an escaping error, `pg_escape_string()` and `pg_escape_bytea()` throw and `PDO::quote()`
+    returns false.
   - 7.0-7.4: `crypt()` and `password_verify()` reject malformed bcrypt salts.
   - 7.0-7.3: a phar compressed three or more times over does not open.
   - 7.0-7.2: `FILTER_VALIDATE_URL` rejects invalid userinfo.

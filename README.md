@@ -42,9 +42,9 @@ come from `matrix.json` and are carried on every image as the `com.lotuswebagenc
 | `8.5` | 8.5.14 | clang | yes | active | 2029-12-31 |
 | `8.6` | 8.6.1 | clang | yes | active | 2030-12-31 |
 
-End-of-life tags are still published and rebuilt weekly for base-image and package updates. The PHP
-interpreter in them gets no upstream fixes. See [SUPPORT.md](SUPPORT.md) and
-[Older PHP versions](#older-php-versions).
+End-of-life tags are still published and rebuilt weekly for base-image and package updates. php.net
+releases no more fixes for them; this project backports some security fixes, not all. See
+[SUPPORT.md](SUPPORT.md) and [Older PHP versions](#older-php-versions).
 
 | Tag shape | Example | Meaning |
 |---|---|---|
@@ -77,12 +77,45 @@ reproducible builds: `FROM lotuswebagency/php:8.4-fpm@sha256:...`.
 
 These caveats apply to the end-of-life tags. PHP 8.2 and later have none of them.
 
-- **No security fixes.** PHP 8.1 and below get no upstream fixes. The weekly rebuild updates the
-  Wolfi packages, not the interpreter's source. See [SUPPORT.md](SUPPORT.md).
+- **Only some security fixes.** php.net releases nothing more for PHP 8.1 and below (php-src has
+  published a few backport branches, with no release). The images add the fixes below as
+  [source patches](deps/patches/README.md). Treat these tags as exposed all the same: the second
+  table lists what is known to be open. The weekly rebuild updates the Wolfi packages, not the
+  interpreter's source.
+
+  | PHP | Backported |
+  |---|---|
+  | all of 7.0-8.1 | CVE-2026-109618, CVE-2026-109619 (php-src's minimal mitigation; ported by this project to 7.0-7.3), CVE-2026-6722, CVE-2026-91765, CVE-2026-129289, CVE-2026-129291, CVE-2026-129496 |
+  | 7.0 | CVE-2019-11043, CVE-2022-31631, CVE-2023-0662, CVE-2023-3824 |
+  | 7.1 | CVE-2022-31631, CVE-2023-0662, CVE-2023-3824 |
+  | 7.2, 7.3 | CVE-2022-31631, CVE-2023-0568, CVE-2023-0662, CVE-2023-3824 |
+  | 7.4 | CVE-2022-31631, CVE-2023-0568, CVE-2023-0662, CVE-2023-3823, CVE-2023-3824, CVE-2024-8929, CVE-2026-151070 |
+  | 8.0 | CVE-2026-126714, CVE-2026-151070 |
+  | 8.1 | CVE-2024-8928, CVE-2026-17543, CVE-2026-126714, CVE-2026-127960, CVE-2026-128064, CVE-2026-128090, CVE-2026-128988, CVE-2026-129481, CVE-2026-150691, CVE-2026-151070 |
+
+  | PHP | Known open: HIGH and CRITICAL php-src advisories since 2023 |
+  |---|---|
+  | 7.0-7.3 | CVE-2023-3823, CVE-2024-8928, CVE-2024-8929, CVE-2026-17543, CVE-2026-126714, CVE-2026-127960, CVE-2026-128064, CVE-2026-128090, CVE-2026-128988, CVE-2026-129481, CVE-2026-150739, CVE-2026-151070 |
+  | 7.4 | CVE-2024-8928, CVE-2026-17543, CVE-2026-126714, CVE-2026-127960, CVE-2026-128064, CVE-2026-128090, CVE-2026-128988, CVE-2026-129481, CVE-2026-150739 |
+  | 8.0 | CVE-2024-8928, CVE-2024-8929, CVE-2026-17543, CVE-2026-127960, CVE-2026-128064, CVE-2026-128090, CVE-2026-128988, CVE-2026-129481, CVE-2026-150691 (only with the JIT on), CVE-2026-150739 |
+  | 8.1 | CVE-2026-150739 |
+
+  MEDIUM and LOW advisories are not backported, and neither are all fixes published before 2023 in
+  releases newer than a branch's last one. Windows, Apache-module and thread-safe (ZTS) advisories
+  do not apply to these images.
+- **Behavior that changes with the CVE-2026-109618 and CVE-2026-109619 patches** (7.0-8.1):
+  exceeding `memory_limit`, or any failed allocation, ends the process at once, so no error handler,
+  shutdown function or `error_log` entry runs and FPM replaces the worker (the request fails, and the
+  `Fatal error:` line goes to the container log); `session.upload_progress` cannot be enabled; of a
+  multipart part's headers only `Content-Disposition` and `Content-Type` are read; and
+  `max_multipart_body_parts` limits the parts of a request on every version.
 - **Vendored libraries on 7.0 to 8.0.** OpenSSL 1.1.1w, ICU (67.1 on 7.0-7.3, 70.1 on 7.4-8.0),
-  libxml2 2.9.14 and libxslt 1.1.35 are linked statically, and curl too on 7.0-7.2. OpenSSL 1.1.1 is
-  end-of-life upstream. PHP's own TLS (the openssl extension, streams, mysqlnd) uses that copy and
-  reads `/etc/ssl/openssl-1.1/openssl.cnf`, not `/etc/ssl/openssl.cnf`. Trivy cannot see these
+  libxml2 2.9.14 and libxslt 1.1.35 are linked statically, and curl 8.17.0 too on 7.0-7.2. OpenSSL
+  1.1.1 is end-of-life upstream; it carries Debian 11 LTS's security patches, and that series has
+  ended. PHP's own TLS (the openssl extension, streams, mysqlnd) uses that copy and reads
+  `/etc/ssl/openssl-1.1/openssl.cnf`, not `/etc/ssl/openssl.cnf`. curl has backports for
+  CVE-2026-1965, -3783, -3805, -5545 and -92392; CVE-2026-6253, -6429, -7168, -8925, -8927, -9079,
+  -11856, -19931 and -111954 (MEDIUM) are open, and LOW ones are not tracked. Trivy cannot see these
   libraries, so they are tracked by hand.
 - **MySQL through mysqli and PDO.** PHP's driver (mysqlnd) is older than MySQL 8's defaults:
 
@@ -735,9 +768,9 @@ directories. Other modes pass through. Enable it with `PHP_CHMOD_SHIM=true`.
   or 3. Every PHP 8.1-8.6 build carries a patch that widens the `SSL_CTX` options in `ext/openssl`
   to 64 bits, and 8.1 also needs one for OpenSSL 4's opaque `ASN1_STRING`. PHP 7.0-8.0 vendor, from
   `deps/versions.lock` and linked statically, OpenSSL 1.1.1w (with a private openssldir,
-  `/etc/ssl/openssl-1.1`), ICU (67.1 on 7.0-7.3, 70.1 on 7.4-8.0), and libxml2 2.9.14 and libxslt
-  1.1.35 from Debian trixie's source
-  packages with Debian's security patches. No end-of-life `libssl.so` ships. PHP 7.0-7.2 also get a
+  `/etc/ssl/openssl-1.1`) with Debian 11 LTS's patches, ICU (67.1 on 7.0-7.3, 70.1 on 7.4-8.0), and
+  libxml2 2.9.14 and libxslt 1.1.35 from Debian trixie's source packages with Debian's security
+  patches. No end-of-life `libssl.so` ships. PHP 7.0-7.2 also get a
   vendored curl. ImageMagick is built from source in every image and carries
   static libheif, libde265 and dav1d, which Trivy cannot see either.
 - **PGO on real applications.** Each tier replays PrestaShop, WordPress, Laravel and Symfony (plus
@@ -864,17 +897,20 @@ docker buildx imagetools inspect lotuswebagency/php:8.5-fpm --raw \
   | jq -r '.manifests[] | select(.platform.architecture == "arm64") | .digest'
 ```
 
-**What Trivy sees.** The CI gate scans every flavor for fixable CRITICAL and HIGH findings and
-reports none. The accepted findings are node-tar 7.5.22 in `cli-builder`, which both its npm and
+**What Trivy sees.** The CI gate scans every flavor for fixable CRITICAL and HIGH findings in the
+packages Trivy sees, and reports none. The accepted findings are node-tar 7.5.22 in `cli-builder`, which both its npm and
 the npm inside semantic-release bundle: nineteen HIGH CVEs, CVE-2026-140230, CVE-2026-140231 and
 CVE-2026-140234 to CVE-2026-140252 except CVE-2026-140237 and CVE-2026-140243, fixed in tar 8.0.0 and later but not yet bundled by any
 npm release; see [Accepted findings](SECURITY.md#accepted-findings). They are suppressed through the
 `.trivyignore` generated from `vex/php.openvex.json`, so a scan without that file shows them. Trivy reads the apk database, so it does not see what is outside it:
 
+- the PHP interpreter and its bundled extensions, the PECL extensions, and the source patches
+  applied to them. A clean scan says nothing about PHP CVEs (see
+  [Older PHP versions](#older-php-versions)).
 - libraries built from source and linked statically or kept under `/opt`: ImageMagick (with static
   libheif, libde265 and dav1d) in every image; OpenSSL 1.1.1w, ICU, libxml2 and libxslt in the 7.0-8.0 images; curl in 7.0-7.2.
-  libxml2 and libxslt are Debian trixie's 2.9.14 and 1.1.35 with Debian's security patches. These are
-  tracked by hand through the pins in `deps/versions.lock`.
+  libxml2 and libxslt are Debian trixie's 2.9.14 and 1.1.35 with Debian's security patches, OpenSSL
+  has Debian 11 LTS's, and curl some distro backports. These are tracked by hand through the pins in `deps/versions.lock`.
 - `mariadb-dump`, `mariadb-admin` and `mariadb-check`, which are copied into the image.
 
 Trivy ignores `affected` VEX statements and ours are all `affected`, so scanners still show those

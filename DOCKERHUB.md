@@ -18,7 +18,8 @@ extensions are ready to use, and the image runs non-root on a minimal, signed Wo
 - **Secure by default.** Non-root (`www-data`), PIE, full RELRO, `_FORTIFY_SOURCE=3`, CET or
   PAC/BTI, no setuid bits, read-only root filesystem support and optional Snuffleupagus rulesets
   for WordPress, PrestaShop and Laravel.
-- **Verifiable.** Every image passes a Trivy gate (no fixable HIGH or CRITICAL findings), is
+- **Verifiable.** Every image passes a Trivy gate (no fixable HIGH or CRITICAL findings in the
+  packages Trivy sees, which leaves out PHP itself, PECL extensions and vendored libraries), is
   signed with Cosign and carries an SBOM and SLSA provenance.
 - **Every version, both architectures.** 12 PHP versions, 6 flavors, `linux/amd64` and
   `linux/arm64`, rebuilt weekly.
@@ -67,9 +68,13 @@ Tags follow `{version}-{flavor}`, for example `8.5-fpm` or `8.4-cli`. Versions: 
 | `ext-builder` | Build stages that compile extra PHP extensions (`phpize`, gcc). |
 
 PHP 8.4 and later also ship `-v3` tags (`8.5-fpm-v3`) built for newer CPUs: x86-64-v3 or Neoverse
-N2/V2 class arm64. On Apple silicon, Graviton2 or Graviton3, use the default tags. PHP 8.1 and older
-are end-of-life upstream; they are still rebuilt but get no PHP security fixes
-([support policy](https://github.com/LotusWebAgency/docker-images-php/blob/main/SUPPORT.md)).
+N2/V2 class arm64. On Apple silicon, Graviton2 or Graviton3, use the default tags.
+
+**PHP 8.1 and older are end-of-life upstream.** They carry backports for some CVEs, including
+CVE-2026-109618 and CVE-2026-109619, and are still exposed to others. Those backports change
+behavior: exceeding `memory_limit` ends the worker at once. See
+[what is patched and what is open](https://github.com/LotusWebAgency/docker-images-php/blob/main/README.md#older-php-versions)
+and the [support policy](https://github.com/LotusWebAgency/docker-images-php/blob/main/SUPPORT.md).
 
 On 8.6, `xdebug` is 3.6.0alpha1 and `swoole` is not available yet.
 

@@ -112,6 +112,7 @@ the same change with that version's line numbers; the version-independent fields
 | `318-cve-2022-31630-gd-load-font` | CVE-2022-31630 (high): imageloadfont() overflows the font size computation on a crafted font. | [`d50532be91`](https://github.com/php/php-src/commit/d50532be91) | never: fixed in PHP 7.4.33; 7.0 is EOL | 7.0 leaves the matrix |
 | `320-cve-2022-31628-phar-gzip-recursion` | CVE-2022-31628 (medium): a self-reproducing gzip or bzip2 file makes the phar wrapper loop forever. | [`404e8bdb68`](https://github.com/php/php-src/commit/404e8bdb68) | never: fixed in PHP 7.4.31; 7.0 is EOL | 7.0 leaves the matrix |
 | `322-cve-2022-31629-cookie-prefix` | CVE-2022-31629 (medium): a mangled cookie name can pose as a __Host- or __Secure- cookie. | [`0611be4e82`](https://github.com/php/php-src/commit/0611be4e82) | never: fixed in PHP 7.4.31; 7.0 is EOL | 7.0 leaves the matrix |
+| `324-cve-2024-2756-cookie-prefix` | CVE-2024-2756 (medium): a mangled cookie name can still pose as a __Host- or __Secure- cookie after the CVE-2022-31629 fix. | [`093c08af25`](https://github.com/php/php-src/commit/093c08af25) | never: fixed in PHP 8.1.28; 7.0 is EOL | 7.0 leaves the matrix |
 
 ### PHP 7.0: apcu 5.2.0
 
@@ -156,6 +157,7 @@ the same change with that version's line numbers; the version-independent fields
 | `318-cve-2022-31630-gd-load-font` | CVE-2022-31630 (high): imageloadfont() overflows the font size computation on a crafted font. | [`d50532be91`](https://github.com/php/php-src/commit/d50532be91) | never: fixed in PHP 7.4.33; 7.1 is EOL | 7.1 leaves the matrix |
 | `320-cve-2022-31628-phar-gzip-recursion` | CVE-2022-31628 (medium): a self-reproducing gzip or bzip2 file makes the phar wrapper loop forever. | [`404e8bdb68`](https://github.com/php/php-src/commit/404e8bdb68) | never: fixed in PHP 7.4.31; 7.1 is EOL | 7.1 leaves the matrix |
 | `322-cve-2022-31629-cookie-prefix` | CVE-2022-31629 (medium): a mangled cookie name can pose as a __Host- or __Secure- cookie. | [`0611be4e82`](https://github.com/php/php-src/commit/0611be4e82) | never: fixed in PHP 7.4.31; 7.1 is EOL | 7.1 leaves the matrix |
+| `324-cve-2024-2756-cookie-prefix` | CVE-2024-2756 (medium): a mangled cookie name can still pose as a __Host- or __Secure- cookie after the CVE-2022-31629 fix. | [`093c08af25`](https://github.com/php/php-src/commit/093c08af25) | never: fixed in PHP 8.1.28; 7.1 is EOL | 7.1 leaves the matrix |
 
 ### PHP 7.1: apcu 5.2.0
 
@@ -197,6 +199,7 @@ the same change with that version's line numbers; the version-independent fields
 | `318-cve-2022-31630-gd-load-font` | CVE-2022-31630 (high): imageloadfont() overflows the font size computation on a crafted font. | [`d50532be91`](https://github.com/php/php-src/commit/d50532be91) | never: fixed in PHP 7.4.33; 7.2 is EOL | 7.2 leaves the matrix |
 | `320-cve-2022-31628-phar-gzip-recursion` | CVE-2022-31628 (medium): a self-reproducing gzip or bzip2 file makes the phar wrapper loop forever. | [`404e8bdb68`](https://github.com/php/php-src/commit/404e8bdb68) | never: fixed in PHP 7.4.31; 7.2 is EOL | 7.2 leaves the matrix |
 | `322-cve-2022-31629-cookie-prefix` | CVE-2022-31629 (medium): a mangled cookie name can pose as a __Host- or __Secure- cookie. | [`0611be4e82`](https://github.com/php/php-src/commit/0611be4e82) | never: fixed in PHP 7.4.31; 7.2 is EOL | 7.2 leaves the matrix |
+| `324-cve-2024-2756-cookie-prefix` | CVE-2024-2756 (medium): a mangled cookie name can still pose as a __Host- or __Secure- cookie after the CVE-2022-31629 fix. | [`093c08af25`](https://github.com/php/php-src/commit/093c08af25) | never: fixed in PHP 8.1.28; 7.2 is EOL | 7.2 leaves the matrix |
 
 ### PHP 7.2: apcu 5.2.0
 
@@ -235,6 +238,7 @@ the same change with that version's line numbers; the version-independent fields
 | `318-cve-2022-31630-gd-load-font` | CVE-2022-31630 (high): imageloadfont() overflows the font size computation on a crafted font. | [`d50532be91`](https://github.com/php/php-src/commit/d50532be91) | never: fixed in PHP 7.4.33; 7.3 is EOL | 7.3 leaves the matrix |
 | `320-cve-2022-31628-phar-gzip-recursion` | CVE-2022-31628 (medium): a self-reproducing gzip or bzip2 file makes the phar wrapper loop forever. | [`404e8bdb68`](https://github.com/php/php-src/commit/404e8bdb68) | never: fixed in PHP 7.4.31; 7.3 is EOL | 7.3 leaves the matrix |
 | `322-cve-2022-31629-cookie-prefix` | CVE-2022-31629 (medium): a mangled cookie name can pose as a __Host- or __Secure- cookie. | [`0611be4e82`](https://github.com/php/php-src/commit/0611be4e82) | never: fixed in PHP 7.4.31; 7.3 is EOL | 7.3 leaves the matrix |
+| `324-cve-2024-2756-cookie-prefix` | CVE-2024-2756 (medium): a mangled cookie name can still pose as a __Host- or __Secure- cookie after the CVE-2022-31629 fix. | [`093c08af25`](https://github.com/php/php-src/commit/093c08af25) | never: fixed in PHP 8.1.28; 7.3 is EOL | 7.3 leaves the matrix |
 
 ### PHP 7.3: apcu 5.2.0
 
@@ -267,6 +271,7 @@ the same change with that version's line numbers; the version-independent fields
 | `260-cve-2026-128064-mixed-case-tls-url` | CVE-2026-128064 (high): mixed-case https and ftps URLs can send data without TLS. | own | never: no php-src release for 7.4; 7.4 is EOL | 7.4 leaves the matrix |
 | `262-cve-2026-9672-gd-gif-read` | CVE-2026-9672: the bundled libgd GIF reader uses uninitialized memory on a crafted image. | own | never: fixed in PHP 8.2.33; EOL branches will not get it | 7.4 leaves the matrix |
 | `272-soap-schema-self-reference` | A WSDL whose schema group or attributeGroup references itself recurses until the C stack overflows. | [`797e3ea975`](https://github.com/php/php-src/commit/797e3ea975) | never: merged upstream after these branches ended; EOL branches will not get it | 7.4 leaves the matrix |
+| `324-cve-2024-2756-cookie-prefix` | CVE-2024-2756 (medium): a mangled cookie name can still pose as a __Host- or __Secure- cookie after the CVE-2022-31629 fix. | [`093c08af25`](https://github.com/php/php-src/commit/093c08af25) | never: fixed in PHP 8.1.28; 7.4 is EOL | 7.4 leaves the matrix |
 
 ### PHP 7.4: apcu 5.2.0
 
@@ -293,6 +298,7 @@ the same change with that version's line numbers; the version-independent fields
 | `260-cve-2026-128064-mixed-case-tls-url` | CVE-2026-128064 (high): mixed-case https and ftps URLs can send data without TLS. | own | never: no php-src release for 8.0; 8.0 is EOL | 8.0 leaves the matrix |
 | `262-cve-2026-9672-gd-gif-read` | CVE-2026-9672: the bundled libgd GIF reader uses uninitialized memory on a crafted image. | own | never: fixed in PHP 8.2.33; EOL branches will not get it | 8.0 leaves the matrix |
 | `272-soap-schema-self-reference` | A WSDL whose schema group or attributeGroup references itself recurses until the C stack overflows. | [`797e3ea975`](https://github.com/php/php-src/commit/797e3ea975) | never: merged upstream after these branches ended; EOL branches will not get it | 8.0 leaves the matrix |
+| `324-cve-2024-2756-cookie-prefix` | CVE-2024-2756 (medium): a mangled cookie name can still pose as a __Host- or __Secure- cookie after the CVE-2022-31629 fix. | [`093c08af25`](https://github.com/php/php-src/commit/093c08af25) | never: fixed in PHP 8.1.28; 8.0 is EOL | 8.0 leaves the matrix |
 
 ### PHP 8.0: apcu 5.2.0
 

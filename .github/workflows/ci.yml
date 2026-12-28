@@ -1,6 +1,6 @@
 # Build -> test -> scan -> publish for lotuswebagency/php: a docker-bake matrix of
-# 78 targets (11 PHP versions x 6 flavors, plus an x86-64-v3 / armv9-a variant
-# of every flavor on 8.4 and 8.5), each built with a PGO training corpus
+# 90 targets (12 PHP versions x 6 flavors, plus an x86-64-v3 / armv9-a variant
+# of every flavor on 8.4, 8.5 and 8.6), each built with a PGO training corpus
 # that is itself a build input.
 #
 # Three modes, chosen by the event and the ref. A change that touches only
@@ -282,7 +282,7 @@ jobs:
   # newest ends, one mid-range version, the heaviest flavor, the extension
   # build stage and both slim flavors) on amd64 only (`--github pr`, the same
   # entry shape). The runner follows from an entry's `arch`.
-  # `targets` is the full 78-target list for merge, promote and hub-verify.
+  # `targets` is the full 90-target list for merge, promote and hub-verify.
   #
   # Preflight runs beside this job and gates nothing that builds: only what
   # publishes or moves a floating tag (dev-manifest, promote) and the PR gate
@@ -1195,7 +1195,7 @@ jobs:
   # succeeded and the run's commit is still the head of develop, so the floating
   # set mixes commits at most inside the short second pass of the script (a
   # cancel or crash there can split it; the prune keeps both sha sets). One job
-  # over all 78 targets, not a matrix: each target is a handful of manifest calls
+  # over all 90 targets, not a matrix: each target is a handful of manifest calls
   # and runners are scarce. A missing arch while images claims success is a bug
   # and fails the job; after a failed images entry the missing ones are only
   # reported. The logic is in ci/dev-manifest.sh.
@@ -1949,7 +1949,7 @@ jobs:
   # there; promote-image.sh then checks it like any other (signed, staging
   # tags still on its list), so it publishes nothing unverified.
   #
-  # max-parallel: Docker Hub's write limits are not the pull limit, but 78
+  # max-parallel: Docker Hub's write limits are not the pull limit, but 90
   # legs uploading at once is a burst for no gain -- sixteen at a time stays
   # under the org's 20 concurrent jobs and well inside the run's time.
   promote:
@@ -2098,5 +2098,5 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
           repository: ${{ env.DOCKERHUB_REPO }}
-          short-description: "PHP 7.0-8.5 built from source with PGO, hardened, on Wolfi"
+          short-description: "PHP 7.0-8.6 built from source with PGO, hardened, on Wolfi"
           readme-filepath: ./DOCKERHUB.md

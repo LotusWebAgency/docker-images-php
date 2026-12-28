@@ -225,11 +225,12 @@ together:
 - `php-7.1/` and `php-7.2/` `020-intl-msgformat-adapter-php-prefix.patch`. The 7.0 and 7.3 copies
   differ from these and from each other only in hunk line numbers.
 - `php-7.0/` and `php-7.1/` `040-zip-mkstemp-include-unistd.patch`.
-- The five `openssl-ssl-ctx-options-uint64.patch` copies (`010-` in 8.1-8.4, `030-` in 8.5) differ
-  only in the `Source:` line and hunk line numbers; the 8.5 copy also omits the
-  `php_openssl_get_crypto_method_ctx_flags()` hunk, which that branch no longer has.
-- `php-8.4/020-` and `php-8.5/040-jit-arm64-restore-stub-handlers-on-restart.patch` differ only in
-  hunk line numbers.
+- The six `openssl-ssl-ctx-options-uint64.patch` copies (`010-` in 8.1-8.4, `030-` in 8.5, `020-` in
+  8.6) differ only in the `Source:` line and hunk line numbers; the 8.5 and 8.6 copies also omit the
+  `php_openssl_get_crypto_method_ctx_flags()` hunk, which those branches no longer have.
+- `php-8.4/020-`, `php-8.5/040-` and `php-8.6/030-jit-arm64-restore-stub-handlers-on-restart.patch`
+  differ only in hunk line numbers and the `Source:` line.
+- `php-8.5/020-` and `php-8.6/010-arm64-interpreter-noinline.patch` differ only in hunk line numbers.
 
 Diff timestamps are stripped from every patch header so that identical changes are identical bytes.
 Check with `sha256sum deps/patches/*/*.patch`.

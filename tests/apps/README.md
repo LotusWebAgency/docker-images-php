@@ -62,7 +62,7 @@ app. Which images run a row follows from its flags:
 |---|---|
 | default | fpm and cli images. |
 | `builder` | also the cli-builder images (composer against the real lock, then the cli suite). |
-| `v3` | also the `-v3` images, in the cells whose PHP has one (`matrix.json` `uarch`: 8.4 and 8.5). Meant for the latest release of an app. A row with the flag and no such PHP is an error. |
+| `v3` | also the `-v3` images, in the cells whose PHP has one (`matrix.json` `uarch`: 8.4, 8.5 and 8.6). Meant for the latest release of an app. A row with the flag and no such PHP is an error. |
 | `hardened` | fpm also runs the `hardened` config (Snuffleupagus), in the cells whose PHP ships it (`php/ext.json`: 7.2 and later). The stock baseline never runs it. |
 
 ext-builder images run no application suites (`tests/test-ext-builder.sh` is

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The tests CI does not run, against the images develop CI already tested and
 # pushed to GHCR (ghcr.io/lotuswebagency/php/dev), instead of a from-source
-# rebuild of all 78 targets on this machine.
+# rebuild of all 90 targets on this machine.
 #
 #   tests/extended.sh pull [--sha REF | --latest] [--only V,..] [--flavor F,..] [--platform P] [--no-corpus] [--best-effort]
 #   tests/extended.sh uarch | ext-builder | corpus-tiers | jit-stress | smoke [--only V,..] [--flavor F,..]

@@ -47,7 +47,7 @@ or kept under `/opt` are tracked by hand through the pins in `deps/versions.lock
 - `mariadb-dump`, `mariadb-admin` and `mariadb-check`, copied from the MariaDB server package in a
   build stage and so not in the image's apk database.
 
-PHP 8.1 to 8.5 use Wolfi's system OpenSSL 4, which `apk upgrade` updates with the rest of the base.
+PHP 8.1 to 8.6 use Wolfi's system OpenSSL 4, which `apk upgrade` updates with the rest of the base.
 
 `fpm-slim` and `cli-slim` have no `apk`, curl, procps, zip, zstd, PostgreSQL client or MariaDB client
 tools, no native executable outside a short keep list (bash, tini, unzip, bzip2, xz) and only a short

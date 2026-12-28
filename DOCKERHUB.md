@@ -1,6 +1,6 @@
 # lotuswebagency/php
 
-**PHP 7.0 to 8.5, compiled from source, PGO-trained on real applications, hardened, with the
+**PHP 7.0 to 8.6, compiled from source, PGO-trained on real applications, hardened, with the
 extensions you need already inside.**
 
 Stock PHP images are built with generic flags, carry a full Debian or Alpine userland, and leave
@@ -20,7 +20,7 @@ extensions are ready to use, and the image runs non-root on a minimal, signed Wo
   for WordPress, PrestaShop and Laravel.
 - **Verifiable.** Every image passes a Trivy gate (no fixable HIGH or CRITICAL findings), is
   signed with Cosign and carries an SBOM and SLSA provenance.
-- **Every version, both architectures.** 11 PHP versions, 6 flavors, `linux/amd64` and
+- **Every version, both architectures.** 12 PHP versions, 6 flavors, `linux/amd64` and
   `linux/arm64`, rebuilt weekly.
 
 [GitHub](https://github.com/LotusWebAgency/docker-images-php) ·
@@ -55,7 +55,7 @@ COPY --from=build --chown=root:root /app /app
 
 ## Tags
 
-Tags follow `{version}-{flavor}`, for example `8.5-fpm` or `8.4-cli`. Versions: `7.0` to `8.5`.
+Tags follow `{version}-{flavor}`, for example `8.5-fpm` or `8.4-cli`. Versions: `7.0` to `8.6`.
 `latest` and `8.5` are `8.5-fpm`. `8.5.14-fpm` names the exact patch release.
 
 | Flavor | Use |
@@ -66,7 +66,7 @@ Tags follow `{version}-{flavor}`, for example `8.5-fpm` or `8.4-cli`. Versions: 
 | `cli-builder` | Build stages: Composer, Node.js 26, npm, git. |
 | `ext-builder` | Build stages that compile extra PHP extensions (`phpize`, gcc). |
 
-PHP 8.4 and 8.5 also ship `-v3` tags (`8.5-fpm-v3`) built for newer CPUs: x86-64-v3 or Neoverse
+PHP 8.4 and later also ship `-v3` tags (`8.5-fpm-v3`) built for newer CPUs: x86-64-v3 or Neoverse
 N2/V2 class arm64. On Apple silicon, Graviton2 or Graviton3, use the default tags. PHP 8.1 and older
 are end-of-life upstream; they are still rebuilt but get no PHP security fixes
 ([support policy](https://github.com/LotusWebAgency/docker-images-php/blob/main/SUPPORT.md)).

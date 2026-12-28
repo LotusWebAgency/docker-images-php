@@ -1,6 +1,6 @@
 # php
 
-PHP 7.0 through 8.5, compiled from source on Wolfi (`cgr.dev/chainguard/wolfi-base`, pinned by
+PHP 7.0 through 8.6, compiled from source on Wolfi (`cgr.dev/chainguard/wolfi-base`, pinned by
 digest) with profile-guided optimization (PGO) trained on real PrestaShop, WordPress, Laravel,
 Symfony and Drupal applications. Binaries are hardened at the ELF level, Snuffleupagus virtual
 patching is available, and a read-only root filesystem is supported. A complete hardened setup is in
@@ -22,7 +22,7 @@ services:
 
 ## Tags
 
-All 11 PHP versions ship all six flavors for `linux/amd64` and `linux/arm64`: 78 images, 66 baseline plus 12 `-v3`. `Support` and
+All 12 PHP versions ship all six flavors for `linux/amd64` and `linux/arm64`: 90 images, 72 baseline plus 18 `-v3`. `Support` and
 `EOL date` are upstream's values from [php.net](https://www.php.net/supported-versions.php). They
 come from `matrix.json` and are carried on every image as the `com.lotuswebagency.support` and
 `com.lotuswebagency.eol-date` labels.
@@ -40,6 +40,7 @@ come from `matrix.json` and are carried on every image as the `com.lotuswebagenc
 | `8.3` | 8.3.38 | gcc | no | security | 2027-12-31 |
 | `8.4` | 8.4.29 | gcc | yes | active | 2028-12-31 |
 | `8.5` | 8.5.14 | clang | yes | active | 2029-12-31 |
+| `8.6` | 8.6.1 | clang | yes | active | 2030-12-31 |
 
 End-of-life tags are still published and rebuilt weekly for base-image and package updates. The PHP
 interpreter in them gets no upstream fixes. See [SUPPORT.md](SUPPORT.md) and
@@ -48,7 +49,7 @@ interpreter in them gets no upstream fixes. See [SUPPORT.md](SUPPORT.md) and
 | Tag shape | Example | Meaning |
 |---|---|---|
 | `{version}-{flavor}` | `8.5-fpm` | Every published image. |
-| `{version}-{flavor}-v3` | `8.4-fpm-v3` | Built for `x86-64-v3` / `armv9-a` instead of the `x86-64-v2` / `armv8-a` baseline. 8.4 and 8.5 only. |
+| `{version}-{flavor}-v3` | `8.4-fpm-v3` | Built for `x86-64-v3` / `armv9-a` instead of the `x86-64-v2` / `armv8-a` baseline. 8.4 and later. |
 | `{version}`, `latest` | `8.5`, `latest` | The default version's `fpm` image (`default_version` in `matrix.json`, currently 8.5). There is no `slim` or `latest-slim` alias. |
 | `{release}-{flavor}[-v3]` | `8.5.14-fpm` | Full patch version. Read from the built image (`PHP_VERSION`) after tests and the Trivy gate, so a tag cannot name a version the image does not contain. |
 
@@ -108,7 +109,10 @@ These caveats apply to the end-of-life tags. PHP 8.2 and later have none of them
 
   The MariaDB command-line tools are the same in every tag and have none of these limits.
 - **Extensions.** `pcov` needs 7.1+, `sodium` and `snuffleupagus` 7.2+, `ffi` 7.4+, `mongodb`
-  8.1+, `protobuf` and `swoole` 8.2+. `mcrypt` and `xmlrpc` ship on 7.x only.
+  8.1+, `protobuf` 8.2+, `swoole` 8.2
+  to 8.5 (no release builds against 8.6 yet). `mcrypt` and `xmlrpc` ship on 7.x only. 8.6 carries
+  `xdebug` 3.6.0alpha1, and patched builds of `igbinary`, `imagick`, `memcached`, `msgpack`, `pcov`,
+  `protobuf` and `yaml` (`deps/patches/php-8.6/`).
 - **JIT.** PHP 8.1+ has it on both architectures, 8.0 on amd64 only. On 8.0 and 8.1 it is off by
   default: their tracing JIT crashes workers under real applications and gets no upstream fixes;
   `PHP_OPCACHE_JIT=tracing` turns it on. Below 8.0 there is no JIT, so
@@ -121,7 +125,7 @@ These caveats apply to the end-of-life tags. PHP 8.2 and later have none of them
 - **Locale.** Under a non-UTF-8 `LC_CTYPE`, PHP 7.x's `basename()` and `pathinfo()` drop multibyte
   characters, and `ZipArchive::extractTo()` mangles such names. The images set `LANG=C.UTF-8`; do
   not override `LANG` or `LC_ALL` with `C` or `POSIX` on 7.x.
-- **CPU.** `-v3` tags exist for 8.4 and 8.5 only.
+- **CPU.** `-v3` tags exist for 8.4 and later only.
 
 ## Flavors
 
@@ -176,8 +180,8 @@ variables, user, healthcheck and read-only support are the same too. The differe
 underneath: slim has none of the native tools that code running inside PHP could start through
 `proc_open`. That also makes the image about 45 MB smaller.
 
-Tags are `8.5-fpm-slim`, `8.5-cli-slim`, `8.5.14-fpm-slim` and so on for all 11 versions, plus
-`8.5-fpm-slim-v3` and `8.4-cli-slim-v3` on 8.4 and 8.5. There is no `slim` or `latest-slim` alias.
+Tags are `8.5-fpm-slim`, `8.5-cli-slim`, `8.5.14-fpm-slim` and so on for all 12 versions, plus
+`8.5-fpm-slim-v3` and `8.4-cli-slim-v3` on 8.4 and later. There is no `slim` or `latest-slim` alias.
 
 - **Removed:** `apk`, curl, nano, less, procps, zip, zstd, the PostgreSQL client, the MariaDB
   client with its `mysql*` wrappers, and every other native executable in `/usr/bin` and
@@ -505,7 +509,7 @@ the smoke test's assertions, and lists each extension's source, linkage, PHP ran
 - **19 are shared modules**, built but not loaded. Load them with `PHP_EXT_ENABLE: "ldap,uuid"`:
   `amqp`, `brotli`, `bz2`, `event`, `ffi` (7.4+), `ldap`, `lz4`, `mcrypt` (7.x),
   `mongodb` (8.1+), `msgpack`, `pcov` (7.1+), `protobuf` (8.2+), `snuffleupagus` (7.2+),
-  `swoole` (8.2+), `tidy`, `uuid`, `xdebug`, `xmlrpc` (7.x), `yaml`.
+  `swoole` (8.2 to 8.5), `tidy`, `uuid`, `xdebug`, `xmlrpc` (7.x), `yaml`.
 
 `php-ext-enable` refuses an unknown or unavailable name and lists what the image has. `xdebug` and
 `snuffleupagus` load as Zend extensions automatically. `ffi` is shipped disabled because it bypasses
@@ -602,7 +606,9 @@ ENV PHP_EXT_ENABLE=myext
   `mysqli.allow_local_infile = 0` (PHP 7.0 compiles in 1, 8.x 0, so a hostile MySQL server cannot ask the
   client for its files on any version) and `fatal_error_backtraces = Off` (a PHP 8.5 directive that older
   versions ignore). cli-builder keeps assertions on for test suites. Override any of them with a drop-in
-  `99-*.ini`.
+  `99-*.ini`. 8.6 leaves
+  `session.sid_length` and `session.sid_bits_per_character` at PHP's defaults: any other value is a
+  startup deprecation there.
 
 **ImageMagick policy.** Every image ships `/opt/imagemagick/etc/ImageMagick-7/policy.xml` (source:
 `conf/imagemagick-policy.xml`, derived from upstream's `policy-secure` and `policy-websafe`
@@ -677,7 +683,7 @@ directories. Other modes pass through. Enable it with `PHP_CHMOD_SHIM=true`.
   come from `packages.wolfi.dev/os` only. The runtime layer runs `apk upgrade`, so a rebuild picks up
   Wolfi fixes published since the digest was pinned.
 - **Compiler per PHP era** (`compiler` in `matrix.json`). PHP 7.0-8.4 build with GCC 16.2, PGO and no
-  LTO, because GCC's LTO rejects the HYBRID VM's global register variables. PHP 8.5 builds with
+  LTO, because GCC's LTO rejects the HYBRID VM's global register variables. PHP 8.5 and 8.6 build with
   clang 19, PGO and ThinLTO, which gives the TAILCALL VM. Both come from Wolfi packages. `-std=gnu17`
   is pinned for every version, because GCC 15's `gnu23` default breaks K&R-style code in php-src and
   PECL sources.
@@ -685,9 +691,9 @@ directories. Other modes pass through. Enable it with `PHP_CHMOD_SHIM=true`.
   `-march=armv8-a -mtune=generic`. `-v3` is `-march=x86-64-v3` on amd64 and `-march=armv9-a` on
   arm64, with a startup check on amd64 (see [Tags](#tags)). `ext-builder-v3` presets the same
   `-march`/`-mtune` as default `CFLAGS`. Flags: `php/cflags.sh`.
-- **Dependencies by era.** PHP 8.1-8.5 link Wolfi's libraries, including its system OpenSSL 4, so one
+- **Dependencies by era.** PHP 8.1-8.6 link Wolfi's libraries, including its system OpenSSL 4, so one
   OpenSSL runs in the process: smoke fails an image that carries a `libssl` or `libcrypto` of major 1
-  or 3. Every PHP 8.1-8.5 build carries a patch that widens the `SSL_CTX` options in `ext/openssl`
+  or 3. Every PHP 8.1-8.6 build carries a patch that widens the `SSL_CTX` options in `ext/openssl`
   to 64 bits, and 8.1 also needs one for OpenSSL 4's opaque `ASN1_STRING`. PHP 7.0-8.0 vendor, from
   `deps/versions.lock` and linked statically, OpenSSL 1.1.1w (with a private openssldir,
   `/etc/ssl/openssl-1.1`), ICU (67.1 on 7.0-7.3, 70.1 on 7.4-8.0), and libxml2 2.9.14 and libxslt
@@ -696,7 +702,7 @@ directories. Other modes pass through. Enable it with `PHP_CHMOD_SHIM=true`.
   vendored curl. ImageMagick is built from source in every image and carries
   static libheif, libde265 and dav1d, which Trivy cannot see either.
 - **PGO on real applications.** Each tier replays PrestaShop, WordPress, Laravel and Symfony (plus
-  Drupal on 8.4 and 8.5) through an instrumented `php-fpm` (one static pool per app, requests sent
+  Drupal on 8.4 and later) through an instrumented `php-fpm` (one static pool per app, requests sent
   over FastCGI with `php-fcgi`, pool stopped with SIGQUIT and a `process_control_timeout` long
   enough for every worker to leave through `exit()` and write its profile) under the `opcache.ini`
   the image ships, and an instrumented CLI runs a CLI workload alongside. The release build compiles
@@ -709,6 +715,7 @@ directories. Other modes pass through. Enable it with `PHP_CHMOD_SHIM=true`.
 
   | Tier floor | Serves | PrestaShop | Laravel skeleton | Symfony | WordPress | Drupal |
   |---|---|---|---|---|---|---|
+  | 8.6 | 8.6 | 9.2.2 | 13.11.0 | 7 | 7.2 | 11.5.1 |
   | 8.5 | 8.5 | 9.2.1 | 12.12.2 | 7 | 7.1.5 | 11.4.11 |
   | 8.4 | 8.4 | 8.2.9 | 12.12.2 | 7 | 7.1.5 | 11.4.11 |
   | 8.2 | 8.2, 8.3 | 8.2.9 | 12.12.2 | 7 | 7.1.5 | none |
@@ -1001,7 +1008,7 @@ of the same tag. Configuration and tag differences for `php-fpm-with-ext` are in
   `apk search` for the rest. See [Adding your own extension](#adding-your-own-extension).
 - **CPU:** the amd64 baseline needs `x86-64-v2`, which Wolfi's packages are built for. `-v3` tags
   refuse to start on an amd64 CPU below `x86-64-v3`.
-- **OpenSSL:** PHP 8.1 to 8.5 use OpenSSL 4 (Debian-based images ship OpenSSL 3). An extension
+- **OpenSSL:** PHP 8.1 to 8.6 use OpenSSL 4 (Debian-based images ship OpenSSL 3). An extension
   compiled against `libssl.so.3` must be rebuilt in an `ext-builder` stage of the same tag.
 - **MySQL and MariaDB tools:** the client is MariaDB 13.1. `mysql`, `mysqldump`, `mysqladmin` and
   `mysqlcheck` are wrapper scripts that run the `mariadb*` tool of the same role. They prefer TLS

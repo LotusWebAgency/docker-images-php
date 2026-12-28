@@ -10,6 +10,7 @@ opinion of it.
 
 | PHP | Upstream status | Status here | EOL date |
 |---|---|---|---|
+| `8.6` | Active support | Supported | 2030-12-31 |
 | `8.5` | Active support | Supported | 2029-12-31 |
 | `8.4` | Active support | Supported | 2028-12-31 |
 | `8.3` | Security fixes only | Supported | 2027-12-31 |

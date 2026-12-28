@@ -15,7 +15,8 @@
 # the command's output is passed through either way.
 #
 #   RETRY_KIND      what counts as transient, comma-separated (default "registry"):
-#                   registry  429, 5xx and GHCR's `unknown blob` from docker, buildx, cosign
+#                   registry  429, 5xx, a trailing `: EOF` and GHCR's `unknown blob` from docker,
+#                             buildx, cosign, regctl
 #                   http      curl/composer transfer errors, HTTP 408/429/5xx (`composer` is an alias)
 #                   apk       `temporary error (try again later)`, `network error`, `network connection
 #                             aborted`, `fetch <url> failed` from apk
@@ -77,6 +78,9 @@ registry+='|\]\[5[0-9][0-9]\]'
 registry+='|5[0-9][0-9] (internal server error|bad gateway|service unavailable|gateway time-?out)'
 registry+='|tls handshake timeout|connection reset by peer|i/o timeout|unexpected eof'
 registry+='|temporary failure in name resolution|client\.timeout exceeded|net/http: request canceled'
+# regctl prints a status without its text (`... [http 429]`) and a dropped
+# connection as a bare trailing `EOF`. 401, 403 and 404 stay final.
+registry+='|\[http (429|5[0-9][0-9])\]|: eof$'
 # GHCR may reject a just-accepted layer; pushing again completes it.
 registry+='|(^|: )unknown blob$'
 # Docker Hub's CDN now and then serves an index whose attestation manifest is
@@ -118,7 +122,9 @@ while :; do
   [ "$rc" -ne 0 ] || exit 0
   # Only the tail: a long bake log can carry an unrelated deny phrase from a
   # build step far above the registry error that ended the attempt.
-  if tail -n 20 "$errfile" | grep -Eiq "$deny"; then
+  # A here-string, not a pipe: under pipefail, grep -q leaving early can fail
+  # tail with SIGPIPE and turn a match into a miss.
+  if grep -Eiq "$deny" <<<"$(tail -n 20 "$errfile")"; then
     exit "$rc"
   fi
   # Transient patterns read a wider tail than the deny check, but still only the

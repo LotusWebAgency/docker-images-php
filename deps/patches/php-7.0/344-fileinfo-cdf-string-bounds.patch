@@ -8,6 +8,9 @@ code. The old check compared a count of 32-bit words with a byte pointer. Own bo
 vector count and every scalar value: they fail the section (goto out), because skipping the value only
 (goto unknown) would leave it uninitialized and print heap bytes. Applies after 342-cve-2019-18218.
 
+cdf_file_property_info() stepped two bytes for each byte of a wide string's length; it now stops at the end of
+the string, as in 7.2.
+
 Such a truncated document is no longer described from its remaining properties: finfo reports that the summary
 info cannot be expanded.
 
@@ -125,3 +128,15 @@ info cannot be expanded.
  			(void)memcpy(&tp, &q[o4], sizeof(tp));
  			inp[i].pi_tp = CDF_TOLE8((uint64_t)tp);
  			break;
+--- a/ext/fileinfo/libmagic/readcdf.c
++++ b/ext/fileinfo/libmagic/readcdf.c
+@@ -187,7 +187,8 @@
+                                 if (info[i].pi_type == CDF_LENGTH32_WSTRING)
+                                     k++;
+                                 s = info[i].pi_str.s_buf;
+-                                for (j = 0; j < sizeof(vbuf) && len--; s += k) {
++                                for (j = 0; s < info[i].pi_str.s_buf + info[i].pi_str.s_len
++                                    && j < sizeof(vbuf) && len--; s += k) {
+                                         if (*s == '\0')
+                                                 break;
+                                         if (isprint((unsigned char)*s))

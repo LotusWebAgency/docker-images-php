@@ -50,7 +50,7 @@ pins in `deps/versions.lock`:
 - OpenSSL 1.1.1w (static, with a private openssldir `/etc/ssl/openssl-1.1`), ICU 67.1 or 70.1,
   libxml2 2.9.14 and libxslt 1.1.35 in the 7.0-8.0 images, and curl 8.17.0 on 7.0-7.2. libxml2 and
   libxslt are Debian trixie's source packages with Debian's security patches applied; OpenSSL has
-  Debian 11 LTS's patches, and curl has some distro backports.
+  Debian 11's patches, continued by Freexian's Extended LTS, and curl has some distro backports.
 - `mariadb-dump`, `mariadb-admin` and `mariadb-check`, copied from the MariaDB server package in a
   build stage and so not in the image's apk database.
 

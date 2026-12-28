@@ -733,7 +733,7 @@ directories. Other modes pass through. Enable it with `PHP_CHMOD_SHIM=true`.
   sources are pinned in `php/pecl.lock`. The one exception among fetched source tarballs is
   PrestaShop's en-US translation packs, fetched as `latest` because upstream re-exports them in
   place; the fetch scripts check the archive's shape instead. Two installs are not tarball-pinned:
-  `cli-builder` runs an unpinned `npm install -g semantic-release`, and Composer's installer is
+  `cli-builder` installs `semantic-release` by version with npm, and Composer's installer is
   verified against a signature fetched live from getcomposer.org. Source patches: [deps/patches/README.md](deps/patches/README.md).
 - **Build inputs.** Each image carries `com.lotuswebagency.inputs-hash`, a hash of its build inputs
   (`scripts/inputs-hash.sh`).

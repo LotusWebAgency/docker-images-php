@@ -961,7 +961,8 @@ USER www-data
 # brace-expansion, undici, ip-address, http-cache-semantics and
 # postcss-selector-parser carry their fixes (12.2.0 does not). Wolfi's npm package
 # lags it. The apk npm is only the bootstrap that installs it and never ships.
-# semantic-release is not run here (it refuses to start without git); tests/smoke.sh runs
+# semantic-release is pinned like npm (its own dependencies resolve at build time).
+# It is not run here (it refuses to start without git); tests/smoke.sh runs
 # `semantic-release --version` in the finished image. The readme/changelog markdown
 # in the packages is 2.5MB nothing reads.
 FROM ${BASE_IMAGE} AS node-tools
@@ -975,7 +976,7 @@ RUN --mount=type=cache,target=/var/cache/apk,sharing=locked \
     node -v; \
     npm install -g --prefix /usr/local npm@12.2.3; \
     [ "$(/usr/local/bin/npm -v)" = "12.2.3" ]; \
-    /usr/local/bin/npm install -g --prefix /usr/local semantic-release; \
+    /usr/local/bin/npm install -g --prefix /usr/local semantic-release@26.0.3; \
     /usr/local/bin/npm cache clean --force; \
     test -x /usr/local/bin/semantic-release; \
     find /usr/local/lib/node_modules -type f \( -iname 'readme*.md' -o -iname 'changelog*.md' -o -iname 'history.md' \) -delete; \

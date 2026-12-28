@@ -194,6 +194,9 @@ env:
   SETUP_TRIVY_VERSION: v0.77.0
   # The Cosign release cosign-installer fetches (its own default is older).
   COSIGN_VERSION: v3.1.7
+  # The syft scanner behind the SBOM attestation, instead of BuildKit's floating
+  # default (the shared build workflow's pin).
+  SBOM_GENERATOR: docker.io/docker/buildkit-syft-scanner:1.13.0@sha256:a190379321cf51fba8c284a1834555b55e7bf58d577d574db23370461defc430
   # Control for the Trivy scans: an image's report must list more than this many
   # OS packages (the "Trivy package floor" steps), so a scan that read no package
   # database (an empty report passes every gate above it) cannot go green. A
@@ -966,6 +969,10 @@ jobs:
             mode_args=(
               --set "php-*.tags=$PUSH_REPO"
               --set "php-*.output=type=image,name=$PUSH_REPO,push=true,push-by-digest=true,name-canonical=true"
+              # Both, although docker-bake.hcl asks for both: a --set of
+              # `attest` must never be able to leave one of them out.
+              --set "php-*.attest=type=sbom,generator=$SBOM_GENERATOR"
+              --set "php-*.attest=type=provenance,mode=max"
             )
           fi
           RETRY_KIND=registry,http,apk RETRY_ATTEMPTS=5 ./ci/retry.sh bash -c 'rm -f metadata.json; exec "$@"' retry-bake \
@@ -982,6 +989,11 @@ jobs:
                | {key: $name, value: ($meta[$name]["containerimage.digest"] as $d | if $d then "\($repo)@\($d)" else "" end)}]
             | from_entries' metadata.json > "$RUNNER_TEMP/digests.json"
           cat "$RUNNER_TEMP/digests.json"
+          # An image without its SBOM or provenance must not be tested, tagged
+          # or published.
+          for ref in $(jq -r '.[]' "$RUNNER_TEMP/digests.json"); do
+            ./ci/check-attestations.sh "$ref"
+          done
 
       # Smoke, slim parity, ext-builder, Trivy/KEV/floor/license, one target after
       # another (see ci/test-images.sh); pushed images are pulled back by digest,

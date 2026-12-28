@@ -19,10 +19,11 @@
 #
 # Per tier:
 #
-#   8.6  PrestaShop 9.2.2, Laravel 13, Symfony 7, WordPress 7.2, Drupal 11.5.1 and
+#   8.6  PrestaShop 9.2.2, Laravel 13, Symfony 7, WordPress 7.2, Drupal 11.4.15 and
 #        drush 13, resolved against 8.6.1. Neither PrestaShop nor Drupal declares 8.6
 #        support yet (Dockerfile.corpus lifts the PrestaShop installer's 8.5
-#        ceiling); Drupal 12 has no compatible drush.
+#        ceiling); Drupal 12 has no compatible drush and 11.5.1
+#        answers 403 on the seeded front page.
 #   8.5  PrestaShop 9.2.1 trains this tier alone. Laravel 12, Symfony 7 and
 #        WordPress are the 8.2 tier's pins (same releases, same locks); only the
 #        root php constraint and config.platform.php in their composer.json move

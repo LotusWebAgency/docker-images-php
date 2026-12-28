@@ -6,8 +6,8 @@
     "require": {
         "php": "^8.6",
         "composer/installers": "^2.3",
-        "drupal/core-composer-scaffold": "11.5.1",
-        "drupal/core-recommended": "11.5.1",
+        "drupal/core-composer-scaffold": "11.4.15",
+        "drupal/core-recommended": "11.4.15",
         "drush/drush": "^13"
     },
     "conflict": {
@@ -36,24 +36,12 @@
             }
         },
         "installer-paths": {
-            "web/core": [
-                "type:drupal-core"
-            ],
-            "web/libraries/{$name}": [
-                "type:drupal-library"
-            ],
-            "web/modules/contrib/{$name}": [
-                "type:drupal-module"
-            ],
-            "web/profiles/contrib/{$name}": [
-                "type:drupal-profile"
-            ],
-            "web/themes/contrib/{$name}": [
-                "type:drupal-theme"
-            ],
-            "drush/Commands/contrib/{$name}": [
-                "type:drupal-drush"
-            ]
+            "web/core": ["type:drupal-core"],
+            "web/libraries/{$name}": ["type:drupal-library"],
+            "web/modules/contrib/{$name}": ["type:drupal-module"],
+            "web/profiles/contrib/{$name}": ["type:drupal-profile"],
+            "web/themes/contrib/{$name}": ["type:drupal-theme"],
+            "drush/Commands/contrib/{$name}": ["type:drupal-drush"]
         }
     },
     "minimum-stability": "stable",

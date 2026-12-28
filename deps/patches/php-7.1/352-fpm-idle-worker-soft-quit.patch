@@ -1,0 +1,19 @@
+Fixes:     bug #77934: an idle FPM worker ignores a graceful stop or reload until process_control_timeout ends it.
+Origin:    php-src commit cc5c51e7f073
+Upstream:  never: fixed in PHP 7.2.19; 7.1 is EOL
+Drop-when: 7.1 leaves the matrix
+
+Source: https://github.com/php/php-src/commit/cc5c51e7f073 (test left out).
+
+diff --git a/sapi/fpm/fpm/fpm_signals.c b/sapi/fpm/fpm/fpm_signals.c
+--- a/sapi/fpm/fpm/fpm_signals.c
++++ b/sapi/fpm/fpm/fpm_signals.c
+@@ -143,7 +143,7 @@ static void sig_soft_quit(int signo) /*
+ 	int saved_errno = errno;
+ 
+ 	/* closing fastcgi listening socket will force fcgi_accept() exit immediately */
+-	close(0);
++	close(fpm_globals.listening_socket);
+ 	if (0 > socket(AF_UNIX, SOCK_STREAM, 0)) {
+ 		zlog(ZLOG_WARNING, "failed to create a new socket");
+ 	}

@@ -1432,6 +1432,58 @@ case "$EXPECT" in
     parts=$(drun --rm "$IMAGE" php -r 'echo ini_get("max_multipart_body_parts");')
     [ "$parts" = "-1" ] || { echo "FAIL: max_multipart_body_parts is '$parts', expected -1"; exit 1; }
     echo "ok: exceeding memory_limit ends the process with no request shutdown, and max_multipart_body_parts exists"
+
+    # The same end of the process under FPM with the image's own config, where the
+    # request fails without an error_log entry: the Fatal line has to reach
+    # `docker logs` through the master's worker pipe although the worker is gone
+    # at once, the master has to replace that worker, and reload and stop have to
+    # work afterwards.
+    if [[ "$FLAVOR" == fpm ]]; then
+      (
+        oc="smoke-oom-$$"
+        trap 'docker rm -f "$oc" >/dev/null 2>&1 || true' EXIT
+        oom_fail() { echo "FAIL: fpm out of memory: $1"; docker logs "$oc" 2>&1 | tail -n 20; exit 1; }
+        oom_request() {
+          docker exec -e SCRIPT_FILENAME=/tmp/oom.php -e SCRIPT_NAME=/oom.php -e "QUERY_STRING=$1" \
+            "$oc" php-fcgi 127.0.0.1:9000 2>&1
+        }
+        drun -d --name "$oc" "$IMAGE" >/dev/null
+        for _ in $(seq 1 50); do
+          docker exec "$oc" php-fpm-healthcheck >/dev/null 2>&1 && break
+          sleep 0.2
+        done
+        docker exec -i "$oc" sh -c 'cat >/tmp/oom.php' <<'PHP'
+<?php
+if ($_SERVER['QUERY_STRING'] === 'oom') {
+    file_put_contents('/tmp/oom.pid', getmypid());
+    str_repeat('x', 1 << 30);
+}
+echo 'pid=', getmypid();
+PHP
+        resp=$(oom_request oom) || true
+        ! grep -q 'pid=' <<<"$resp" || oom_fail "the request that exceeded memory_limit was answered: $resp"
+        pid=$(docker exec "$oc" cat /tmp/oom.pid) || oom_fail "the script did not run: $resp"
+        for _ in $(seq 1 50); do
+          logs=$(docker logs "$oc" 2>&1)
+          grep -q "child $pid exited" <<<"$logs" && break
+          sleep 0.2
+        done
+        grep -q 'Fatal error: Allowed memory size of' <<<"$logs" || oom_fail "no 'Fatal error: Allowed memory size' line in docker logs"
+        grep -q "child $pid exited" <<<"$logs" || oom_fail "the master did not reap worker $pid"
+        next=$(oom_request ok) || oom_fail "the next request failed: $next"
+        [[ "$next" == pid=* && "$next" != "pid=$pid" ]] || oom_fail "the next request was not served by another worker: $next"
+        docker kill --signal USR2 "$oc" >/dev/null
+        for _ in $(seq 1 50); do
+          next=$(oom_request ok) && [[ "$next" == pid=* ]] && break
+          sleep 0.2
+        done
+        [[ "$next" == pid=* ]] || oom_fail "not served after a reload: $next"
+        docker stop "$oc" >/dev/null
+        rc=$(docker inspect --format '{{.State.ExitCode}}' "$oc")
+        [ "$rc" = 0 ] || oom_fail "docker stop ended with exit $rc"
+        echo "ok: under fpm a request over memory_limit logs the Fatal line, its worker is replaced, and reload and stop still work"
+      ) || exit 1
+    fi
     ;;
 esac
 

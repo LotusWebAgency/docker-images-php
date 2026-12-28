@@ -72,7 +72,7 @@ N2/V2 class arm64. On Apple silicon, Graviton2 or Graviton3, use the default tag
 
 **PHP 8.1 and older are end-of-life upstream.** They carry backports for some CVEs, including
 CVE-2026-109618 and CVE-2026-109619, and are still exposed to others. Those backports change
-behavior: exceeding `memory_limit` ends the worker at once. See
+behavior: exceeding `memory_limit` ends the worker at once, as does `max_execution_time` on 7.0. See
 [what is patched and what is open](https://github.com/LotusWebAgency/docker-images-php/blob/main/README.md#older-php-versions)
 and the [support policy](https://github.com/LotusWebAgency/docker-images-php/blob/main/SUPPORT.md).
 

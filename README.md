@@ -359,11 +359,16 @@ Integer values are decimal, also with leading zeros.
 
 #### Stopping and health
 
-`docker stop` sends `SIGQUIT`. An idle pool stops at once. Busy workers get
-`PHP_FPM_PROCESS_CONTROL_TIMEOUT` (8 s) to finish their request and are then killed. A reload
-(`SIGUSR2`, and the emergency restart) applies the same limit, and new requests queue until it is
-done. For longer requests raise it together with the stop limit, which must stay above it
+`docker stop` sends `SIGQUIT`. A pool with no requests and no open connections stops at once. Busy
+workers get `PHP_FPM_PROCESS_CONTROL_TIMEOUT` (8 s) to finish their request and are then killed. A
+reload (`SIGUSR2`, and the emergency restart) applies the same limit, and new requests queue until it
+is done. For longer requests raise it together with the stop limit, which must stay above it
 (`stop_grace_period`, `docker stop -t`, `terminationGracePeriodSeconds`).
+
+A worker holding an idle kept-alive FastCGI connection (nginx `fastcgi_keep_conn on` with an upstream
+`keepalive`) does not act on the quit until the limit ends: the stop takes about 9 s, and requests
+that arrive during a reload wait up to 8 s. `PHP_FPM_PROCESS_CONTROL_TIMEOUT=0` restores the
+immediate stop and reload, and kills in-flight requests.
 
 The healthcheck is a ping that a pool worker answers. When every worker stays busy for more than the
 probe's 2 s, the probe fails, and after three failures (about 30 s) the container is `unhealthy` with

@@ -1934,6 +1934,58 @@ gs_stop
 [ "$stop_rc" = 0 ] && [ "$stop_ms" -ge 1500 ] && [ "$stop_ms" -lt 7000 ] \
   || fail "PHP_FPM_PROCESS_CONTROL_TIMEOUT=2s: stop took ${stop_ms}ms, exit $stop_rc"
 echo "ok: PHP_FPM_PROCESS_CONTROL_TIMEOUT sets the limit (${stop_ms}ms)"
+
+# gs_keep_conn: a second container sends one request with FCGI_KEEP_CONN, as nginx
+# does with `fastcgi_keep_conn on`, then holds the idle connection until the pool
+# closes it. Returns once the response has arrived.
+gs_keep_conn() {
+  local client
+  client=$(cat <<'PHP'
+function rec($t, $c) { return pack('CCnnCC', 1, $t, 1, strlen($c), 0, 0) . $c; }
+function get($s, $n) {
+    for ($d = ''; strlen($d) < $n; $d .= $c) {
+        if (($c = fread($s, $n - strlen($d))) === '' || $c === false) { exit(1); }
+    }
+    return $d;
+}
+$s = stream_socket_client('tcp://127.0.0.1:9000');
+stream_set_timeout($s, 60);
+$p = '';
+foreach (['REQUEST_METHOD' => 'GET', 'SCRIPT_FILENAME' => '/tmp/busy.php', 'SCRIPT_NAME' => '/busy.php', 'QUERY_STRING' => '0'] as $k => $v) {
+    $p .= chr(strlen($k)) . chr(strlen($v)) . $k . $v;
+}
+fwrite($s, rec(1, pack('nCxxxxx', 1, 1)) . rec(4, $p) . rec(4, '') . rec(5, ''));
+$out = '';
+do {
+    $h = unpack('Cv/Ct/nid/nlen/Cpad/Cr', get($s, 8));
+    $b = $h['len'] + $h['pad'] ? get($s, $h['len'] + $h['pad']) : '';
+    if ($h['t'] === 6) { $out .= substr($b, 0, $h['len']); }
+} while ($h['t'] !== 3);
+echo "kept: $out\n";
+fread($s, 1);
+PHP
+)
+  docker run -d --pull never --name "$gsc" --network "container:$gs" "$IMAGE" php -r "$client" >/dev/null
+  for _ in $(seq 1 100); do
+    grep -q request-finished <<<"$(docker logs "$gsc" 2>&1)" && return 0
+    sleep 0.1
+  done
+  fail "kept connection: no response: $(docker logs "$gsc" 2>&1)"
+}
+
+gs_start
+gs_keep_conn
+gs_stop
+[ "$stop_rc" = 0 ] && [ "$stop_ms" -ge 6000 ] && [ "$stop_ms" -lt 10000 ] \
+  || fail "graceful stop: with an idle kept-alive connection, stop took ${stop_ms}ms, exit $stop_rc"
+echo "ok: an idle kept-alive connection holds a stop until the limit (${stop_ms}ms, exit 0)"
+
+gs_start -e PHP_FPM_PROCESS_CONTROL_TIMEOUT=0
+gs_keep_conn
+gs_stop
+[ "$stop_rc" = 0 ] && [ "$stop_ms" -lt 6000 ] \
+  || fail "PHP_FPM_PROCESS_CONTROL_TIMEOUT=0: with a kept-alive connection, stop took ${stop_ms}ms, exit $stop_rc"
+echo "ok: PHP_FPM_PROCESS_CONTROL_TIMEOUT=0 stops at once with a kept-alive connection (${stop_ms}ms)"
 gs_cleanup
 trap - EXIT
 

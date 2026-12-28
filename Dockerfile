@@ -882,7 +882,8 @@ RUN set -eux; \
 # Graceful stop: on SIGQUIT (`docker stop`) and on a reload the master waits
 # PHP_FPM_PROCESS_CONTROL_TIMEOUT for busy workers, then kills them. At the stock 0
 # it kills them at once, in-flight requests included. The default stays under
-# Docker's 10 s stop limit.
+# Docker's 10 s stop limit. A worker idle on a kept-alive FastCGI connection does
+# not act on the quit and uses the whole timeout.
 # The stock file carries all three directives commented out, once each; the values
 # are ${VAR}-driven like www.conf's, with the ENV above as the baked default.
     for d in emergency_restart_threshold emergency_restart_interval process_control_timeout; do \

@@ -100,6 +100,18 @@ the same change with that version's line numbers; the version-independent fields
 | `262-cve-2026-9672-gd-gif-read` | CVE-2026-9672: the bundled libgd GIF reader uses uninitialized memory on a crafted image. | own | never: fixed in PHP 8.2.33; EOL branches will not get it | 7.0 leaves the matrix |
 | `270-soap-client-bailout` | SoapFault from SoapClient can be uncatchable: do_soap_call() reads a non-volatile variable after longjmp. | [`4f28bbda51`](https://github.com/php/php-src/commit/4f28bbda51) | never: merged in PHP-7.4; 7.0-7.3 are EOL and will not get it | 7.0 leaves the matrix |
 | `272-soap-schema-self-reference` | A WSDL whose schema group or attributeGroup references itself recurses until the C stack overflows. | [`797e3ea975`](https://github.com/php/php-src/commit/797e3ea975) | never: merged upstream after these branches ended; EOL branches will not get it | 7.0 leaves the matrix |
+| `300-cve-2016-10166-gd-scale-underflow` | CVE-2016-10166 (critical): integer underflow in the bundled libgd's scaling code (imagescale()). | [`dfd8237aec`](https://github.com/php/php-src/commit/dfd8237aec) | never: fixed in PHP 7.1.26; 7.0 is EOL | 7.0 leaves the matrix |
+| `302-cve-2019-6977-gd-color-match` | CVE-2019-6977 (high): imagecolormatch() writes past a heap buffer in the bundled libgd. | [`7a12dad4dd`](https://github.com/php/php-src/commit/7a12dad4dd) | never: fixed in PHP 7.1.26; 7.0 is EOL | 7.0 leaves the matrix |
+| `304-cve-2019-9022-dns-record-parsing` | CVE-2019-9022 (high): a crafted DNS response makes dns_get_record() read or copy past the record. | [`8d3dfabef4`](https://github.com/php/php-src/commit/8d3dfabef4) | never: fixed in PHP 7.1.26; 7.0 is EOL | 7.0 leaves the matrix |
+| `306-cve-2019-9024-xmlrpc-base64` | CVE-2019-9024 (high): out-of-bounds read when xmlrpc decodes base64 with high bytes. | [`1cc2182bcc`](https://github.com/php/php-src/commit/1cc2182bcc) | never: fixed in PHP 7.1.26; 7.0 is EOL | 7.0 leaves the matrix |
+| `308-cve-2019-9637-rename-permissions` | CVE-2019-9637 (high): rename() across filesystems leaves the copy readable by other users until its mode is set. | [`e3133e4db7`](https://github.com/php/php-src/commit/e3133e4db7) | never: fixed in PHP 7.1.27; 7.0 is EOL | 7.0 leaves the matrix |
+| `310-cve-2019-9675-phar-tar-link` | CVE-2019-9675: buffer overflow writing a long link name into a tar-based phar. | [`e0f5d62bd6`](https://github.com/php/php-src/commit/e0f5d62bd6) | never: fixed in PHP 7.1.27; 7.0 is EOL | 7.0 leaves the matrix |
+| `312-cve-2020-7059-strip-tags-overread` | CVE-2020-7059 (critical): fgetss() and the string.strip_tags filter read before the input buffer. | [`0f79b1bf30`](https://github.com/php/php-src/commit/0f79b1bf30) | never: fixed in PHP 7.2.27; 7.0 is EOL | 7.0 leaves the matrix |
+| `314-cve-2020-7060-big5-overread` | CVE-2020-7060 (critical): out-of-bounds read converting crafted CP950 text with mbstring. | [`2bcbc95f03`](https://github.com/php/php-src/commit/2bcbc95f03) | never: fixed in PHP 7.2.27; 7.0 is EOL | 7.0 leaves the matrix |
+| `316-cve-2021-21702-soap-null-deref` | CVE-2021-21702 (high): a malformed WSDL or SOAP response crashes PHP on a null pointer. | [`3c939e3f69`](https://github.com/php/php-src/commit/3c939e3f69) | never: fixed in PHP 7.3.27; 7.0 is EOL | 7.0 leaves the matrix |
+| `318-cve-2022-31630-gd-load-font` | CVE-2022-31630 (high): imageloadfont() overflows the font size computation on a crafted font. | [`d50532be91`](https://github.com/php/php-src/commit/d50532be91) | never: fixed in PHP 7.4.33; 7.0 is EOL | 7.0 leaves the matrix |
+| `320-cve-2022-31628-phar-gzip-recursion` | CVE-2022-31628 (medium): a self-reproducing gzip or bzip2 file makes the phar wrapper loop forever. | [`404e8bdb68`](https://github.com/php/php-src/commit/404e8bdb68) | never: fixed in PHP 7.4.31; 7.0 is EOL | 7.0 leaves the matrix |
+| `322-cve-2022-31629-cookie-prefix` | CVE-2022-31629 (medium): a mangled cookie name can pose as a __Host- or __Secure- cookie. | [`0611be4e82`](https://github.com/php/php-src/commit/0611be4e82) | never: fixed in PHP 7.4.31; 7.0 is EOL | 7.0 leaves the matrix |
 
 ### PHP 7.0: apcu 5.2.0
 
@@ -138,6 +150,12 @@ the same change with that version's line numbers; the version-independent fields
 | `262-cve-2026-9672-gd-gif-read` | CVE-2026-9672: the bundled libgd GIF reader uses uninitialized memory on a crafted image. | own | never: fixed in PHP 8.2.33; EOL branches will not get it | 7.1 leaves the matrix |
 | `270-soap-client-bailout` | SoapFault from SoapClient can be uncatchable: do_soap_call() reads a non-volatile variable after longjmp. | [`4f28bbda51`](https://github.com/php/php-src/commit/4f28bbda51) | never: merged in PHP-7.4; 7.0-7.3 are EOL and will not get it | 7.1 leaves the matrix |
 | `272-soap-schema-self-reference` | A WSDL whose schema group or attributeGroup references itself recurses until the C stack overflows. | [`797e3ea975`](https://github.com/php/php-src/commit/797e3ea975) | never: merged upstream after these branches ended; EOL branches will not get it | 7.1 leaves the matrix |
+| `312-cve-2020-7059-strip-tags-overread` | CVE-2020-7059 (critical): fgetss() and the string.strip_tags filter read before the input buffer. | [`0f79b1bf30`](https://github.com/php/php-src/commit/0f79b1bf30) | never: fixed in PHP 7.2.27; 7.1 is EOL | 7.1 leaves the matrix |
+| `314-cve-2020-7060-big5-overread` | CVE-2020-7060 (critical): out-of-bounds read converting crafted CP950 text with mbstring. | [`2bcbc95f03`](https://github.com/php/php-src/commit/2bcbc95f03) | never: fixed in PHP 7.2.27; 7.1 is EOL | 7.1 leaves the matrix |
+| `316-cve-2021-21702-soap-null-deref` | CVE-2021-21702 (high): a malformed WSDL or SOAP response crashes PHP on a null pointer. | [`3c939e3f69`](https://github.com/php/php-src/commit/3c939e3f69) | never: fixed in PHP 7.3.27; 7.1 is EOL | 7.1 leaves the matrix |
+| `318-cve-2022-31630-gd-load-font` | CVE-2022-31630 (high): imageloadfont() overflows the font size computation on a crafted font. | [`d50532be91`](https://github.com/php/php-src/commit/d50532be91) | never: fixed in PHP 7.4.33; 7.1 is EOL | 7.1 leaves the matrix |
+| `320-cve-2022-31628-phar-gzip-recursion` | CVE-2022-31628 (medium): a self-reproducing gzip or bzip2 file makes the phar wrapper loop forever. | [`404e8bdb68`](https://github.com/php/php-src/commit/404e8bdb68) | never: fixed in PHP 7.4.31; 7.1 is EOL | 7.1 leaves the matrix |
+| `322-cve-2022-31629-cookie-prefix` | CVE-2022-31629 (medium): a mangled cookie name can pose as a __Host- or __Secure- cookie. | [`0611be4e82`](https://github.com/php/php-src/commit/0611be4e82) | never: fixed in PHP 7.4.31; 7.1 is EOL | 7.1 leaves the matrix |
 
 ### PHP 7.1: apcu 5.2.0
 
@@ -175,6 +193,10 @@ the same change with that version's line numbers; the version-independent fields
 | `262-cve-2026-9672-gd-gif-read` | CVE-2026-9672: the bundled libgd GIF reader uses uninitialized memory on a crafted image. | own | never: fixed in PHP 8.2.33; EOL branches will not get it | 7.2 leaves the matrix |
 | `270-soap-client-bailout` | SoapFault from SoapClient can be uncatchable: do_soap_call() reads a non-volatile variable after longjmp. | [`4f28bbda51`](https://github.com/php/php-src/commit/4f28bbda51) | never: merged in PHP-7.4; 7.0-7.3 are EOL and will not get it | 7.2 leaves the matrix |
 | `272-soap-schema-self-reference` | A WSDL whose schema group or attributeGroup references itself recurses until the C stack overflows. | [`797e3ea975`](https://github.com/php/php-src/commit/797e3ea975) | never: merged upstream after these branches ended; EOL branches will not get it | 7.2 leaves the matrix |
+| `316-cve-2021-21702-soap-null-deref` | CVE-2021-21702 (high): a malformed WSDL or SOAP response crashes PHP on a null pointer. | [`3c939e3f69`](https://github.com/php/php-src/commit/3c939e3f69) | never: fixed in PHP 7.3.27; 7.2 is EOL | 7.2 leaves the matrix |
+| `318-cve-2022-31630-gd-load-font` | CVE-2022-31630 (high): imageloadfont() overflows the font size computation on a crafted font. | [`d50532be91`](https://github.com/php/php-src/commit/d50532be91) | never: fixed in PHP 7.4.33; 7.2 is EOL | 7.2 leaves the matrix |
+| `320-cve-2022-31628-phar-gzip-recursion` | CVE-2022-31628 (medium): a self-reproducing gzip or bzip2 file makes the phar wrapper loop forever. | [`404e8bdb68`](https://github.com/php/php-src/commit/404e8bdb68) | never: fixed in PHP 7.4.31; 7.2 is EOL | 7.2 leaves the matrix |
+| `322-cve-2022-31629-cookie-prefix` | CVE-2022-31629 (medium): a mangled cookie name can pose as a __Host- or __Secure- cookie. | [`0611be4e82`](https://github.com/php/php-src/commit/0611be4e82) | never: fixed in PHP 7.4.31; 7.2 is EOL | 7.2 leaves the matrix |
 
 ### PHP 7.2: apcu 5.2.0
 
@@ -210,6 +232,9 @@ the same change with that version's line numbers; the version-independent fields
 | `262-cve-2026-9672-gd-gif-read` | CVE-2026-9672: the bundled libgd GIF reader uses uninitialized memory on a crafted image. | own | never: fixed in PHP 8.2.33; EOL branches will not get it | 7.3 leaves the matrix |
 | `270-soap-client-bailout` | SoapFault from SoapClient can be uncatchable: do_soap_call() reads a non-volatile variable after longjmp. | [`4f28bbda51`](https://github.com/php/php-src/commit/4f28bbda51) | never: merged in PHP-7.4; 7.0-7.3 are EOL and will not get it | 7.3 leaves the matrix |
 | `272-soap-schema-self-reference` | A WSDL whose schema group or attributeGroup references itself recurses until the C stack overflows. | [`797e3ea975`](https://github.com/php/php-src/commit/797e3ea975) | never: merged upstream after these branches ended; EOL branches will not get it | 7.3 leaves the matrix |
+| `318-cve-2022-31630-gd-load-font` | CVE-2022-31630 (high): imageloadfont() overflows the font size computation on a crafted font. | [`d50532be91`](https://github.com/php/php-src/commit/d50532be91) | never: fixed in PHP 7.4.33; 7.3 is EOL | 7.3 leaves the matrix |
+| `320-cve-2022-31628-phar-gzip-recursion` | CVE-2022-31628 (medium): a self-reproducing gzip or bzip2 file makes the phar wrapper loop forever. | [`404e8bdb68`](https://github.com/php/php-src/commit/404e8bdb68) | never: fixed in PHP 7.4.31; 7.3 is EOL | 7.3 leaves the matrix |
+| `322-cve-2022-31629-cookie-prefix` | CVE-2022-31629 (medium): a mangled cookie name can pose as a __Host- or __Secure- cookie. | [`0611be4e82`](https://github.com/php/php-src/commit/0611be4e82) | never: fixed in PHP 7.4.31; 7.3 is EOL | 7.3 leaves the matrix |
 
 ### PHP 7.3: apcu 5.2.0
 

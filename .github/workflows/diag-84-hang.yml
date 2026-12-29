@@ -1,0 +1,29 @@
+name: diag-84-hang
+on:
+  push:
+    branches: [deps/diag-84-hang]
+permissions:
+  contents: read
+jobs:
+  hang:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: lscpu; free -m; uname -r; sudo apt-get update -qq; sudo apt-get install -y -qq gdb >/dev/null; gdb --version | head -1
+      - run: docker pull -q lotuswebagency/php:8.4-cli-builder@sha256:a2c9784b06b1c2b910d14748177f6be4b2aa66a81e1d5e6f7eaa485844d8c58c && docker tag lotuswebagency/php:8.4-cli-builder@sha256:a2c9784b06b1c2b910d14748177f6be4b2aa66a81e1d5e6f7eaa485844d8c58c lotuswebagency/php:8.4-cli-builder
+      - run: docker build -q -f php/pgo/Dockerfile.corpus --build-arg BUILDER_IMAGE=lotuswebagency/php:8.4-cli-builder --build-arg TIER=8.4 --build-arg INPUTS_HASH=diag -t corpus84 php/pgo
+      - run: bash diag/run.sh corpus84
+      - if: always()
+        run: for f in out/*.gdb out/*.loop; do echo "##### $f"; head -c 60000 "$f"; done; for f in out/*.log; do echo "##### $f"; tail -n 60 "$f" | cut -c1-300; done
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: hang-${{ matrix.n }}
+          path: out/

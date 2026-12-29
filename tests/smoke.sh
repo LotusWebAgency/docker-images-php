@@ -1082,8 +1082,8 @@ fi
 # deps/patches/php-8.*/*-jit-static-method-stack-page.patch: unpatched, this
 # script corrupts the heap within a second on every version that has the JIT.
 if [ "$php_major" -ge 8 ]; then
-  jit_stack=$(drun --rm --init -v "$HERE/fixtures/jit-static-method-stack.php":/jit-static-method-stack.php:ro "$IMAGE" \
-    timeout 60 php -d opcache.enable_cli=1 -d opcache.jit=tracing -d opcache.jit_buffer_size=64M /jit-static-method-stack.php 2>&1) || jit_stack="exit $?: $jit_stack"
+  jit_stack=$(drun --rm -v "$HERE/fixtures/jit-static-method-stack.php":/jit-static-method-stack.php:ro "$IMAGE" \
+    timeout 60 php -d opcache.enable_cli=1 -d opcache.jit=tracing -d opcache.jit_buffer_size=64M /jit-static-method-stack.php) || jit_stack="exit $?: $jit_stack"
   [ "$jit_stack" = ok ] || { echo "FAIL: a JIT-compiled static method call corrupts memory at a VM stack page boundary: $jit_stack"; exit 1; }
   echo "ok: JIT-compiled static method calls keep the VM stack intact across pages"
 fi

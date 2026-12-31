@@ -1,3 +1,4 @@
+import hashlib
 import re
 import unittest
 from pathlib import Path
@@ -31,6 +32,16 @@ class TestLock(unittest.TestCase):
         ssl = [ROW.match(l).groups() for l in rows() if ROW.match(l).group(2) == "openssl"]
         self.assertEqual(len(ssl), 1)
         self.assertEqual(ssl[0][2], "1.1.1w")
+
+    def test_openssl_carries_debian_lts_patches(self):
+        by_name = {ROW.match(l).group(2): ROW.match(l).groups() for l in rows()}
+        era, _, version, applies, _, url = by_name["openssl-debian"]
+        self.assertEqual((era, applies), ("legacy", "7.0-8.0"))
+        self.assertRegex(version, r"^1\.1\.1w-0\+deb11u\d+$")
+        self.assertEqual(url, f"https://deb.freexian.com/extended-lts/pool/main/o/openssl/openssl_{version}.debian.tar.xz")
+        # That pool drops superseded versions, so the pinned file is kept in the tree.
+        vendored = ROOT / "deps" / "vendor" / url.rsplit("/", 1)[1]
+        self.assertEqual(hashlib.sha256(vendored.read_bytes()).hexdigest(), by_name["openssl-debian"][4])
 
     def test_icu_split_across_eras(self):
         icu = sorted(ROW.match(l).group(3) for l in rows() if ROW.match(l).group(2) == "icu")

@@ -203,7 +203,7 @@ render_configure_args() {
     # would silently stop carrying the vendored prefix -- for --with-openssl, a
     # legacy build quietly linking the system OpenSSL instead of the vendored
     # 1.1.1w. Assert the substitution happened.
-    printf '%s\n' "$args" | grep -qx -- "${flag}=${PHP_DEPS_PREFIX}" || {
+    grep -qx -- "${flag}=${PHP_DEPS_PREFIX}" <<<"$args" || {
       echo "PREFIXED_CONFIGURE_FLAGS names ${flag}, but php/configure-args.sh does not" \
            "render it for PHP ${PHP_VERSION} -- nothing was substituted, so the vendored" \
            "prefix would not be used" >&2

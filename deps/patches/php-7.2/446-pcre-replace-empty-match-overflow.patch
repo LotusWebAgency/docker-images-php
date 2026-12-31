@@ -1,0 +1,154 @@
+Fixes:     preg_replace() and preg_replace_callback() can write past the result after an empty match (heap overflow).
+Origin:    own
+Upstream:  never: fixed in PHP 7.3; 7.2 is EOL
+Drop-when: 7.2 leaves the matrix
+
+After an empty match with the u flag the next character (up to 4 bytes) was copied into the result without a
+capacity check, and can end 1 byte past the allocation. As in PHP 7.3, the character is now only skipped
+(last_end_offset) and copied with the text before the next match, under the existing check.
+
+diff --git a/ext/pcre/php_pcre.c b/ext/pcre/php_pcre.c
+--- a/ext/pcre/php_pcre.c
++++ b/ext/pcre/php_pcre.c
+@@ -1292,6 +1292,7 @@ PHPAPI zend_string *php_pcre_replace_impl(pcre_cache_entry *pce, zend_string *su
+ 	int				 match_len;			/* Length of the current match */
+ 	int				 backref;			/* Backreference number */
+ 	int				 start_offset;		/* Where the new search starts */
++	int				 last_end_offset;	/* Where the last match ended */
+ 	int				 g_notempty=0;		/* If the match should not be empty */
+ 	char			*walkbuf,			/* Location of current replacement in the result */
+ 					*walk,				/* Used to walk the replacement string */
+@@ -1349,6 +1350,7 @@ PHPAPI zend_string *php_pcre_replace_impl(pcre_cache_entry *pce, zend_string *su
+ 	/* Initialize */
+ 	match = NULL;
+ 	start_offset = 0;
++	last_end_offset = 0;
+ 	result_len = 0;
+ 	PCRE_G(error_code) = PHP_PCRE_NO_ERROR;
+ 
+@@ -1383,7 +1385,7 @@ PHPAPI zend_string *php_pcre_replace_impl(pcre_cache_entry *pce, zend_string *su
+ 			count = size_offsets / 3;
+ 		}
+ 
+-		piece = subject + start_offset;
++		piece = subject + last_end_offset;
+ 
+ 		/* if (EXPECTED(count > 0 && (limit == -1 || limit > 0))) */
+ 		if (count > 0 && (offsets[1] - offsets[0] >= 0) && limit) {
+@@ -1396,7 +1398,7 @@ PHPAPI zend_string *php_pcre_replace_impl(pcre_cache_entry *pce, zend_string *su
+ 			/* Set the match location in subject */
+ 			match = subject + offsets[0];
+ 
+-			new_len = result_len + offsets[0] - start_offset; /* part before the match */
++			new_len = result_len + offsets[0] - last_end_offset; /* part before the match */
+ 
+ 			walk = ZSTR_VAL(replace_str);
+ 			replace_end = walk + ZSTR_LEN(replace_str);
+@@ -1475,7 +1477,7 @@ PHPAPI zend_string *php_pcre_replace_impl(pcre_cache_entry *pce, zend_string *su
+ 			}
+ 
+ 			/* Advance to the next piece. */
+-			start_offset = offsets[1];
++			start_offset = last_end_offset = offsets[1];
+ 
+ 			/* If we have matched an empty string, mimic what Perl's /g options does.
+ 			   This turns out to be rather cunning. First we set PCRE_NOTEMPTY_ATSTART and try
+@@ -1492,15 +1494,13 @@ PHPAPI zend_string *php_pcre_replace_impl(pcre_cache_entry *pce, zend_string *su
+ 				int unit_len = calculate_unit_length(pce, piece);
+ 
+ 				start_offset += unit_len;
+-				memcpy(ZSTR_VAL(result) + result_len, piece, unit_len);
+-				result_len += unit_len;
+ 				g_notempty = 0;
+ 			} else {
+ 				if (!result && subject_str) {
+ 					result = zend_string_copy(subject_str);
+ 					break;
+ 				}
+-				new_len = result_len + subject_len - start_offset;
++				new_len = result_len + subject_len - last_end_offset;
+ 				if (new_len >= alloc_len) {
+ 					alloc_len = new_len; /* now we know exactly how long it is */
+ 					if (NULL != result) {
+@@ -1510,8 +1510,8 @@ PHPAPI zend_string *php_pcre_replace_impl(pcre_cache_entry *pce, zend_string *su
+ 					}
+ 				}
+ 				/* stick that last bit of string on our output */
+-				memcpy(ZSTR_VAL(result) + result_len, piece, subject_len - start_offset);
+-				result_len += subject_len - start_offset;
++				memcpy(ZSTR_VAL(result) + result_len, piece, subject_len - last_end_offset);
++				result_len += subject_len - last_end_offset;
+ 				ZSTR_VAL(result)[result_len] = '\0';
+ 				ZSTR_LEN(result) = result_len;
+ 				break;
+@@ -1553,6 +1553,7 @@ static zend_string *php_pcre_replace_func_impl(pcre_cache_entry *pce, zend_strin
+ 	size_t			 new_len;			/* Length of needed storage */
+ 	size_t			 alloc_len;			/* Actual allocated length */
+ 	int				 start_offset;		/* Where the new search starts */
++	int				 last_end_offset;	/* Where the last match ended */
+ 	int				 g_notempty=0;		/* If the match should not be empty */
+ 	char			*match,				/* The current match */
+ 					*piece;				/* The current piece of subject */
+@@ -1608,6 +1609,7 @@ static zend_string *php_pcre_replace_func_impl(pcre_cache_entry *pce, zend_strin
+ 	/* Initialize */
+ 	match = NULL;
+ 	start_offset = 0;
++	last_end_offset = 0;
+ 	result_len = 0;
+ 	PCRE_G(error_code) = PHP_PCRE_NO_ERROR;
+ 
+@@ -1643,7 +1645,7 @@ static zend_string *php_pcre_replace_func_impl(pcre_cache_entry *pce, zend_strin
+ 			count = size_offsets / 3;
+ 		}
+ 
+-		piece = subject + start_offset;
++		piece = subject + last_end_offset;
+ 
+ 		/* if (EXPECTED(count > 0 && (limit == -1 || limit > 0))) */
+ 		if (count > 0 && (offsets[1] - offsets[0] >= 0) && limit) {
+@@ -1654,7 +1656,7 @@ static zend_string *php_pcre_replace_func_impl(pcre_cache_entry *pce, zend_strin
+ 			/* Set the match location in subject */
+ 			match = subject + offsets[0];
+ 
+-			new_len = result_len + offsets[0] - start_offset; /* part before the match */
++			new_len = result_len + offsets[0] - last_end_offset; /* part before the match */
+ 
+ 			/* Use custom function to get replacement string and its length. */
+ 			eval_result = preg_do_repl_func(fci, fcc, subject, offsets, subpat_names, count, mark);
+@@ -1685,7 +1687,7 @@ static zend_string *php_pcre_replace_func_impl(pcre_cache_entry *pce, zend_strin
+ 			}
+ 
+ 			/* Advance to the next piece. */
+-			start_offset = offsets[1];
++			start_offset = last_end_offset = offsets[1];
+ 
+ 			/* If we have matched an empty string, mimic what Perl's /g options does.
+ 			   This turns out to be rather cunning. First we set PCRE_NOTEMPTY_ATSTART and try
+@@ -1707,15 +1709,13 @@ static zend_string *php_pcre_replace_func_impl(pcre_cache_entry *pce, zend_strin
+ 				int unit_len = calculate_unit_length(pce, piece);
+ 
+ 				start_offset += unit_len;
+-				memcpy(ZSTR_VAL(result) + result_len, piece, unit_len);
+-				result_len += unit_len;
+ 				g_notempty = 0;
+ 			} else {
+ 				if (!result && subject_str) {
+ 					result = zend_string_copy(subject_str);
+ 					break;
+ 				}
+-				new_len = result_len + subject_len - start_offset;
++				new_len = result_len + subject_len - last_end_offset;
+ 				if (new_len >= alloc_len) {
+ 					alloc_len = new_len; /* now we know exactly how long it is */
+ 					if (NULL != result) {
+@@ -1725,8 +1725,8 @@ static zend_string *php_pcre_replace_func_impl(pcre_cache_entry *pce, zend_strin
+ 					}
+ 				}
+ 				/* stick that last bit of string on our output */
+-				memcpy(ZSTR_VAL(result) + result_len, piece, subject_len - start_offset);
+-				result_len += subject_len - start_offset;
++				memcpy(ZSTR_VAL(result) + result_len, piece, subject_len - last_end_offset);
++				result_len += subject_len - last_end_offset;
+ 				ZSTR_VAL(result)[result_len] = '\0';
+ 				ZSTR_LEN(result) = result_len;
+ 				break;

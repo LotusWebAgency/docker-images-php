@@ -1,0 +1,24 @@
+Fixes:     a malformed row in a buffered result from a MySQL server crashes PHP (NULL pointer) in mysqli_fetch_fields().
+Origin:    own
+Upstream:  never: no php-src release for 8.0; 8.0 is EOL
+Drop-when: 8.0 leaves the matrix
+
+mysql_fetch_field_direct() decodes the buffered rows and returns NULL when one is malformed; the field list was read
+anyway. mysqli_fetch_fields() now returns false. Same cause as 354.
+
+diff --git a/ext/mysqli/mysqli_api.c b/ext/mysqli/mysqli_api.c
+--- a/ext/mysqli/mysqli_api.c
++++ b/ext/mysqli/mysqli_api.c
+@@ -1160,6 +1160,12 @@
+ 	for (i = 0; i < num_fields; i++) {
+ 		const MYSQL_FIELD *field = mysql_fetch_field_direct(result, i);
+ 
++		if (!field) {
++			/* mysqlnd could not decode a row of the buffered result */
++			zval_ptr_dtor(return_value);
++			RETURN_FALSE;
++		}
++
+ 		object_init(&obj);
+ 
+ 		php_add_field_properties(&obj, field);

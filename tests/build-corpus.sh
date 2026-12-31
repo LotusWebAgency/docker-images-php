@@ -11,7 +11,7 @@
 # default lwa-php-local-corpus), never ghcr.io/lotuswebagency/php/corpus:*.
 #
 # Does not stop at the first tier that fails -- same reasoning as
-# tests/build-all.sh: seven tiers is little enough that "which ones broke and
+# tests/build-all.sh: eight tiers is little enough that "which ones broke and
 # how" is more useful than dying on the first one.
 #
 # A tier's real cli-builder (<local repo>:<floor>-cli-builder) may not exist

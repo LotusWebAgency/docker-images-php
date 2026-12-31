@@ -22,6 +22,9 @@ case "$1 $2" in
     d="$(jq -er --arg r "$3" '.[$r]' "$REGCTL_TAGS" 2>/dev/null)" || { echo "Error: failed to request manifest $3: not found" >&2; exit 1; }
     echo "$d" ;;
   "image copy") echo "copy $3 $4" >>"$REGCTL_MOVES" ;;
+  "manifest head")
+    [ -z "${REGCTL_LOSES_COPIES:-}" ] || { echo "request failed: not found [http 404]" >&2; exit 1; }
+    awk -v r="$3" '$3 == r { sub(/.*@/, "", $2); d = $2 } END { print d }' "$REGCTL_MOVES" ;;
   *) echo "unexpected: $*" >&2; exit 2 ;;
 esac
 """
@@ -32,7 +35,7 @@ class TestDevTag(unittest.TestCase):
         self.tmp = tempfile.mkdtemp(prefix="dev-tag-test-")
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
         os.makedirs(os.path.join(self.tmp, "ci"))
-        for f in ("dev-tag.sh", "retry.sh"):
+        for f in ("dev-tag.sh", "retry.sh", "await-digest.sh"):
             shutil.copy(os.path.join(HERE, f), os.path.join(self.tmp, "ci", f))
         self.regctl = os.path.join(self.tmp, "regctl")
         with open(self.regctl, "w") as f:
@@ -59,7 +62,7 @@ class TestDevTag(unittest.TestCase):
     def go(self, **extra):
         env = {**os.environ, "GITHUB_SHA": SHA, "DEV_REPO": "r.io/dev", "REGCTL": self.regctl,
                "REGCTL_CALLS": os.path.join(self.tmp, "calls"), "REGCTL_TAGS": self.tags, "REGCTL_MOVES": self.moves,
-               "RETRY_DELAYS": "0", **extra}
+               "RETRY_DELAYS": "0", "AWAIT_DELAYS": "0 0", **extra}
         env.pop("DEV_TAG_FORCE", None)
         env.update(extra)
         r = subprocess.run(["bash", os.path.join(self.tmp, "ci/dev-tag.sh"), self.entry, self.out], env=env, capture_output=True, text=True)
@@ -73,6 +76,11 @@ class TestDevTag(unittest.TestCase):
         r, moves = self.go()
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(moves, [f"copy r.io/dev@{NEW} {DEST}"])
+
+    def test_a_tag_that_never_appears_fails(self):
+        r, _ = self.go(REGCTL_LOSES_COPIES="1")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("does not exist", r.stderr)
 
     def test_a_tag_naming_the_same_digest_is_left_alone(self):
         self.set_tags({DEST: NEW})

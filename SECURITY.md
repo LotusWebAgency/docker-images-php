@@ -28,7 +28,9 @@ rebuild cadence: [SUPPORT.md](SUPPORT.md).
 Every build (pull request, push to `develop`, merge to `main`, weekly rebuild) runs a Trivy scan and
 fails on any fixable CRITICAL or HIGH finding before an image can be published.
 
-The gate scans every flavor for fixable CRITICAL and HIGH findings and reports none. The accepted
+The gate covers the packages Trivy sees. It scans every flavor for fixable CRITICAL and HIGH findings
+in them and reports none; it says nothing about the PHP interpreter, the PECL extensions or the
+vendored libraries. The accepted
 findings are node-tar 7.5.22 in `cli-builder`, which both its npm and the npm inside semantic-release
 bundle: twenty-two HIGH CVEs, CVE-2026-140118, CVE-2026-140119 and CVE-2026-140229 to
 CVE-2026-140252 except CVE-2026-140232, CVE-2026-140233, CVE-2026-140237 and CVE-2026-140243. All
@@ -36,18 +38,23 @@ are fixed in tar 8.0.2 (CVE-2026-140242 also in 7.5.24), but no npm
 release bundles tar 8 yet; see [Accepted findings](#accepted-findings). They are suppressed through
 the `.trivyignore` generated from `vex/php.openvex.json`, so a scan without that file shows them.
 
-Trivy cannot see what is outside the apk database. Libraries built from source and linked statically
-or kept under `/opt` are tracked by hand through the pins in `deps/versions.lock`:
+Trivy cannot see what is outside the apk database. PHP and its PECL extensions are compiled from
+source: security fixes for them come from a new upstream release or a
+[source patch](deps/patches/README.md), checked by hand. PHP 7.0-8.1 carry backports for some CVEs
+and are still exposed to others; [Older PHP versions](README.md#older-php-versions) lists both.
+Libraries built from source and linked statically or kept under `/opt` are tracked by hand through the
+pins in `deps/versions.lock`:
 
 - ImageMagick (with the libheif, libde265 and dav1d it links statically) in every
   image.
 - OpenSSL 1.1.1w (static, with a private openssldir `/etc/ssl/openssl-1.1`), ICU 67.1 or 70.1,
-  libxml2 2.9.14 and libxslt 1.1.35 in the 7.0-8.0 images, and curl on 7.0-7.2. libxml2 and libxslt
-  are Debian trixie's source packages with Debian's security patches applied.
+  libxml2 2.9.14 and libxslt 1.1.35 in the 7.0-8.0 images, and curl 8.17.0 on 7.0-7.2. libxml2 and
+  libxslt are Debian trixie's source packages with Debian's security patches applied; OpenSSL has
+  Debian 11's patches, continued by Freexian's Extended LTS, and curl has some distro backports.
 - `mariadb-dump`, `mariadb-admin` and `mariadb-check`, copied from the MariaDB server package in a
   build stage and so not in the image's apk database.
 
-PHP 8.1 to 8.5 use Wolfi's system OpenSSL 4, which `apk upgrade` updates with the rest of the base.
+PHP 8.1 to 8.6 use Wolfi's system OpenSSL 4, which `apk upgrade` updates with the rest of the base.
 
 `fpm-slim` and `cli-slim` have no `apk`, curl, procps, zip, zstd, PostgreSQL client or MariaDB client
 tools, no native executable outside a short keep list (bash, tini, unzip, bzip2, xz) and only a short
@@ -80,7 +87,10 @@ the commit re-points its dev tags and invalidates the earlier run, and the dev t
 otherwise never moved to another digest); if GitHub's API cannot be read after three attempts, the
 release rebuilds; the images' inputs hash and the sha256 of `ci.yml` equal the
 release's; every image is at most seven days old when the decision is made and again in each leg that
-copies; and the repository variable `RELEASE_HOLD` is empty. Every copied image is scanned again with
+copies; no other `ci` run of `main` that built images started after the oldest of those images was
+built (a weekly rebuild published since would otherwise be replaced by older images); the release is
+not a re-run of one that may already have published; and the repository variable `RELEASE_HOLD` is
+empty. Every copied image is scanned again with
 the day's vulnerability database before it is signed. The signatures and the signing identity are the
 release's own, the provenance and test results name the `develop` commit. `develop` builds push every image by digest, unsigned, to a GHCR package (`php/dev`), test it from there, and tag only the ones that pass; untagged leftovers are pruned. Two jobs use the
 Docker Hub credentials, the promotion and the description sync. Both run on `main` only, in the
@@ -124,8 +134,9 @@ Out of scope:
 - Vulnerabilities in upstream projects we only compile and package (PHP, a PECL extension,
   Snuffleupagus). Report those upstream, and tell us so we can pin or patch around them.
 - Findings that need an already-compromised host or Docker daemon.
-- The absence of upstream PHP security fixes on an end-of-life tag. That is a documented property of
-  the tag (see [SUPPORT.md](SUPPORT.md)), not a defect here.
+- PHP CVEs listed as open for an end-of-life tag in
+  [Older PHP versions](README.md#older-php-versions), and other missing upstream fixes there. That is
+  a documented property of the tag (see [SUPPORT.md](SUPPORT.md)), not a defect here.
 - Unfixable CVEs already recorded in `vex/php.openvex.json` with a reason.
 
 Not a defect: Snuffleupagus's XXE feature (`sp.xxe_protection`) is not enabled in the shipped

@@ -1,0 +1,319 @@
+Fixes:     a worker that ran out of memory exits holding APCu's shared locks, and every later use of the cache hangs.
+Origin:    own
+Upstream:  never: APCu releases its locks by unwinding, which the CVE-2026-109618 patch of 7.4 ends
+Drop-when: 7.4 leaves the matrix
+
+050 ends the process with _exit(1) on a hard memory limit: nothing unwinds, so APCu's
+php_apc_finally blocks never unlock. Its rwlock and allocator mutex are process-shared
+and stay locked, and the next reader or writer waits for ever. APCu now hooks
+zend_on_hard_exit (the CVE-2024-8928 patch) and, right before the exit, drops the
+references the process holds on entries and unlocks what it holds, which is where
+unwinding would have ended up (further for apcu_sma_info(), which never unlocked).
+The hook only unlocks and decrements, so it can run inside APCu's allocator and from
+a signal handler. Locks the kernel releases on exit were not taken: fcntl() locks cost
+a system call for every lock and unlock, and robust mutexes would end concurrent reads.
+
+On 7.0, whose HANDLE_BLOCK_INTERRUPTIONS is empty, APCu also holds back the end of a
+process over max_execution_time while it holds a lock (php-src patch 056).
+
+diff --git a/apc.h b/apc.h
+index cd9fa5852c5e..9d5e244589ad 100644
+--- a/apc.h
++++ b/apc.h
+@@ -67,6 +67,16 @@
+ #include "php.h"
+ #include "main/php_streams.h"
+ 
++/* 7.0 compiles these out, while the signal that ends a process over max_execution_time
++ * arrives at any instruction: hold it back while a lock is held (php-src patch 056) */
++#if PHP_VERSION_ID < 70100 && !defined(ZEND_SIGNALS) && !defined(PHP_WIN32)
++# include "zend_execute.h"
++# undef HANDLE_BLOCK_INTERRUPTIONS
++# undef HANDLE_UNBLOCK_INTERRUPTIONS
++# define HANDLE_BLOCK_INTERRUPTIONS()   zend_timeout_hold()
++# define HANDLE_UNBLOCK_INTERRUPTIONS() zend_timeout_release()
++#endif
++
+ /* ZEND_UNREACHABLE() was added in PHP 8.0. Provide fallback for PHP 7.x.
+  * Remove this block when APCu drops support for PHP < 8.0. */
+ #if PHP_VERSION_ID < 80000
+diff --git a/apc_cache.c b/apc_cache.c
+index 1c5a8cdd61ee..fab9ad9962f3 100644
+--- a/apc_cache.c
++++ b/apc_cache.c
+@@ -61,6 +61,58 @@ apc_cache_entry_t *apc_persist(
+ zend_bool apc_unpersist(zval *dst, const apc_cache_entry_t *entry, apc_serializer_t *serializer);
+ 
+ /* make_prime */
++/* The entries this process holds a reference on, for apc_cache_release_held_refs(). A release leaves
++ * a hole until nothing is above it, so that no reference is ever listed twice. A hard timeout can
++ * interrupt any statement: the compiler must not publish a slot or an array before it is filled */
++ZEND_TLS apc_cache_entry_t **apc_refs;
++ZEND_TLS volatile size_t apc_refs_count;
++ZEND_TLS size_t apc_refs_size;
++
++#define APC_REFS_BARRIER() __asm__ __volatile__("" ::: "memory")
++
++static void apc_refs_push(apc_cache_entry_t *entry) {
++	if (apc_refs_count == apc_refs_size) {
++		size_t size = apc_refs_size ? apc_refs_size * 2 : 16;
++		apc_cache_entry_t **refs = pemalloc(size * sizeof(*refs), 1), **old = apc_refs;
++
++		if (old) {
++			memcpy(refs, old, apc_refs_count * sizeof(*refs));
++		}
++		APC_REFS_BARRIER();
++		apc_refs = refs;
++		apc_refs_size = size;
++		APC_REFS_BARRIER();
++		free(old);
++	}
++	apc_refs[apc_refs_count] = entry;
++	APC_REFS_BARRIER();
++	apc_refs_count++;
++}
++
++static void apc_refs_pop(apc_cache_entry_t *entry) {
++	size_t i = apc_refs_count;
++
++	while (i--) {
++		if (apc_refs[i] == entry) {
++			apc_refs[i] = NULL;
++			break;
++		}
++	}
++	while (apc_refs_count && !apc_refs[apc_refs_count - 1]) {
++		apc_refs_count--;
++	}
++}
++
++PHP_APCU_API void apc_cache_release_held_refs(void) {
++	while (apc_refs_count) {
++		apc_cache_entry_t *entry = apc_refs[--apc_refs_count];
++
++		if (entry) {
++			ATOMIC_DEC(entry->ref_count);
++		}
++	}
++}
++
+ static int const primes[] = {
+   257, /*   256 */
+   521, /*   512 */
+@@ -523,7 +575,7 @@ static inline apc_cache_entry_t *apc_cache_rlocked_find_incref(
+ 		return NULL;
+ 	}
+ 
+-	ATOMIC_INC_RLOCKED(entry->ref_count);
++	apc_cache_entry_incref(cache, entry);
+ 	return entry;
+ }
+ 
+@@ -696,10 +748,12 @@ PHP_APCU_API zend_bool apc_cache_preload(apc_cache_t* cache, const char *path)
+ PHP_APCU_API void apc_cache_entry_incref(apc_cache_t *cache, apc_cache_entry_t *entry)
+ {
+ 	ATOMIC_INC_RLOCKED(entry->ref_count);
++	apc_refs_push(entry);
+ }
+ 
+ PHP_APCU_API void apc_cache_entry_release(apc_cache_t *cache, apc_cache_entry_t *entry)
+ {
++	apc_refs_pop(entry);
+ 	ATOMIC_DEC(entry->ref_count);
+ }
+ 
+diff --git a/apc_cache.h b/apc_cache.h
+index e13fb4fba07d..081584e04a2d 100644
+--- a/apc_cache.h
++++ b/apc_cache.h
+@@ -200,6 +200,9 @@ PHP_APCU_API zend_bool apc_cache_entry_fetch_zval(
+  */
+ PHP_APCU_API void apc_cache_entry_release(apc_cache_t *cache, apc_cache_entry_t *entry);
+ 
++/* For a process that is about to _exit(): drops every reference it still holds; signal handler safe */
++PHP_APCU_API void apc_cache_release_held_refs(void);
++
+ /*
+  * apc_cache_entry_incref increments the reference count of a cache entry to pin it,
+  * preventing it from being freed or relocated by defragmentation while a reference is
+diff --git a/apc_lock.c b/apc_lock.c
+index abc770195fd0..ff04e90d6d2f 100644
+--- a/apc_lock.c
++++ b/apc_lock.c
+@@ -66,6 +66,19 @@ PHP_APCU_API void apc_lock_destroy(apc_lock_t *lock) {
+ static zend_bool apc_lock_ready = 0;
+ static pthread_rwlockattr_t apc_lock_attr;
+ 
++/* The lock this process holds, for apc_lock_release_held(). A reader may take it again */
++ZEND_TLS apc_lock_t *apc_held_lock;
++ZEND_TLS volatile unsigned int apc_held_lock_count;
++
++static inline zend_bool apc_lock_held(apc_lock_t *lock, int rc) {
++	if (rc != 0) {
++		return 0;
++	}
++	apc_held_lock = lock;
++	apc_held_lock_count++;
++	return 1;
++}
++
+ PHP_APCU_API zend_bool apc_lock_init(void) {
+ 	if (apc_lock_ready) {
+ 		return 1;
+@@ -95,19 +108,21 @@ PHP_APCU_API zend_bool apc_lock_create(apc_lock_t *lock) {
+ }
+ 
+ static inline zend_bool apc_lock_rlock_impl(apc_lock_t *lock) {
+-	return pthread_rwlock_rdlock(lock) == 0;
++	return apc_lock_held(lock, pthread_rwlock_rdlock(lock));
+ }
+ 
+ static inline zend_bool apc_lock_wlock_impl(apc_lock_t *lock) {
+-	return pthread_rwlock_wrlock(lock) == 0;
++	return apc_lock_held(lock, pthread_rwlock_wrlock(lock));
+ }
+ 
+ PHP_APCU_API zend_bool apc_lock_wunlock(apc_lock_t *lock) {
++	apc_held_lock_count--;
+ 	pthread_rwlock_unlock(lock);
+ 	return 1;
+ }
+ 
+ PHP_APCU_API zend_bool apc_lock_runlock(apc_lock_t *lock) {
++	apc_held_lock_count--;
+ 	pthread_rwlock_unlock(lock);
+ 	return 1;
+ }
+@@ -116,6 +131,12 @@ PHP_APCU_API void apc_lock_destroy(apc_lock_t *lock) {
+ 	pthread_rwlock_destroy(lock);
+ }
+ 
++PHP_APCU_API void apc_lock_release_held(void) {
++	while (apc_held_lock_count) {
++		apc_lock_wunlock(apc_held_lock);
++	}
++}
++
+ #elif defined(APC_LOCK_RECURSIVE)
+ 
+ static zend_bool apc_lock_ready = 0;
+diff --git a/apc_lock.h b/apc_lock.h
+index a808814c0399..03efae524080 100644
+--- a/apc_lock.h
++++ b/apc_lock.h
+@@ -84,6 +84,10 @@ PHP_APCU_API zend_bool apc_lock_wlock(apc_lock_t *lock);
+ PHP_APCU_API zend_bool apc_lock_runlock(apc_lock_t *lock);
+ PHP_APCU_API zend_bool apc_lock_wunlock(apc_lock_t *lock);
+ PHP_APCU_API void apc_lock_destroy(apc_lock_t *lock);
++#ifdef APC_NATIVE_RWLOCK
++/* For a process that is about to _exit(); signal handler safe */
++PHP_APCU_API void apc_lock_release_held(void);
++#endif
+ 
+ /* generic locking macros */
+ #define CREATE_LOCK(lock)     apc_lock_create(lock)
+diff --git a/apc_mutex.c b/apc_mutex.c
+index 2b4672ca345a..2045ed6fd2b0 100644
+--- a/apc_mutex.c
++++ b/apc_mutex.c
+@@ -22,6 +22,9 @@
+ static zend_bool apc_mutex_ready = 0;
+ static pthread_mutexattr_t apc_mutex_attr;
+ 
++/* The mutex this process holds, for apc_mutex_release_held() */
++ZEND_TLS apc_mutex_t * volatile apc_held_mutex;
++
+ PHP_APCU_API zend_bool apc_mutex_init(void) {
+ 	if (apc_mutex_ready) {
+ 		return 1;
+@@ -56,6 +59,7 @@ PHP_APCU_API zend_bool apc_mutex_create(apc_mutex_t *lock) {
+ PHP_APCU_API zend_bool apc_mutex_lock(apc_mutex_t *lock) {
+ 	HANDLE_BLOCK_INTERRUPTIONS();
+ 	if (pthread_mutex_lock(lock) == 0) {
++		apc_held_mutex = lock;
+ 		return 1;
+ 	}
+ 
+@@ -65,6 +69,7 @@ PHP_APCU_API zend_bool apc_mutex_lock(apc_mutex_t *lock) {
+ }
+ 
+ PHP_APCU_API zend_bool apc_mutex_unlock(apc_mutex_t *lock) {
++	apc_held_mutex = NULL;
+ 	pthread_mutex_unlock(lock);
+ 	HANDLE_UNBLOCK_INTERRUPTIONS();
+ 	return 1;
+@@ -74,4 +79,13 @@ PHP_APCU_API void apc_mutex_destroy(apc_mutex_t *lock) {
+ 	pthread_mutex_destroy(lock);
+ }
+ 
++PHP_APCU_API void apc_mutex_release_held(void) {
++	apc_mutex_t *lock = apc_held_mutex;
++
++	if (lock) {
++		apc_held_mutex = NULL;
++		pthread_mutex_unlock(lock);
++	}
++}
++
+ #endif
+diff --git a/apc_mutex.h b/apc_mutex.h
+index a05f2835041d..cf5c5c654fbf 100644
+--- a/apc_mutex.h
++++ b/apc_mutex.h
+@@ -33,6 +33,8 @@ PHP_APCU_API zend_bool apc_mutex_create(apc_mutex_t *lock);
+ PHP_APCU_API zend_bool apc_mutex_lock(apc_mutex_t *lock);
+ PHP_APCU_API zend_bool apc_mutex_unlock(apc_mutex_t *lock);
+ PHP_APCU_API void apc_mutex_destroy(apc_mutex_t *lock);
++/* For a process that is about to _exit(); signal handler safe */
++PHP_APCU_API void apc_mutex_release_held(void);
+ 
+ #define APC_MUTEX_INIT()          apc_mutex_init()
+ #define APC_MUTEX_CLEANUP()       apc_mutex_cleanup()
+diff --git a/php_apc.c b/php_apc.c
+index 243435251113..c6db6dd0de0f 100644
+--- a/php_apc.c
++++ b/php_apc.c
+@@ -228,6 +228,24 @@ static PHP_MINFO_FUNCTION(apcu)
+ 	DISPLAY_INI_ENTRIES();
+ }
+ 
++static void (*apc_next_on_hard_exit)(void);
++
++/* Runs right before _exit() on a hard memory limit or a hard timeout, possibly from a signal
++ * handler. Nothing unwinds, so drop what this process holds in shared memory: unlock and
++ * decrement only, never take a lock or allocate */
++static void apc_on_hard_exit(void) {
++	if (apc_next_on_hard_exit) {
++		apc_next_on_hard_exit();
++	}
++	apc_cache_release_held_refs();
++#ifdef APC_HAS_PTHREAD_MUTEX
++	apc_mutex_release_held();
++#endif
++#ifdef APC_NATIVE_RWLOCK
++	apc_lock_release_held();
++#endif
++}
++
+ static PHP_MINIT_FUNCTION(apcu)
+ {
+ #if defined(ZTS) && defined(COMPILE_DL_APCU)
+@@ -247,6 +265,9 @@ static PHP_MINIT_FUNCTION(apcu)
+ 	apc_lock_init();
+ 	APC_MUTEX_INIT();
+ 
++	apc_next_on_hard_exit = zend_on_hard_exit;
++	zend_on_hard_exit = apc_on_hard_exit;
++
+ 	/* Disable APC in cli mode unless overridden by apc.enable_cli */
+ 	if (!APCG(enable_cli) && !strcmp(sapi_module.name, "cli")) {
+ 		APCG(enabled) = 0;
+@@ -303,6 +324,8 @@ static PHP_MINIT_FUNCTION(apcu)
+ 
+ static PHP_MSHUTDOWN_FUNCTION(apcu)
+ {
++	zend_on_hard_exit = apc_next_on_hard_exit;
++
+ #define X(str) zend_string_release(apc_str_ ## str);
+ 	APC_STRINGS
+ #undef X

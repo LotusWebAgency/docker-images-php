@@ -1,0 +1,142 @@
+Fixes:     fileinfo reads past the end of a crafted OLE document's property section (types, counts, values, strings).
+Origin:    own
+Upstream:  never: bounded in later libmagic releases, not in any 7.0 release; 7.0 is EOL
+Drop-when: 7.0 leaves the matrix
+
+Source: the bounds of cdf_read_property_info() in the libmagic bundled with PHP 7.2.34 (file/file), on the 7.0
+code. The old check compared a count of 32-bit words with a byte pointer. Own bounds for the property type, the
+vector count and every scalar value: they fail the section (goto out), because skipping the value only
+(goto unknown) would leave it uninitialized and print heap bytes. Applies after 342-cve-2019-18218.
+
+cdf_file_property_info() stepped two bytes for each byte of a wide string's length; it now stops at the end of
+the string, as in 7.2.
+
+Such a truncated document is no longer described from its remaining properties: finfo reports that the summary
+info cannot be expanded.
+
+--- a/ext/fileinfo/libmagic/cdf.c
++++ b/ext/fileinfo/libmagic/cdf.c
+@@ -867,10 +867,14 @@ cdf_read_property_info(const cdf_stream_
+ 			goto out;
+ 		}
+ 		inp[i].pi_id = CDF_GETUINT32(p, i << 1);
++		if ((size_t)(e - q) < sizeof(uint32_t))
++			goto out;
+ 		inp[i].pi_type = CDF_GETUINT32(q, 0);
+ 		DPRINTF(("%" SIZE_T_FORMAT "u) id=%x type=%x offs=0x%tx,0x%x\n",
+ 		    i, inp[i].pi_id, inp[i].pi_type, q - p, offs));
+ 		if (inp[i].pi_type & CDF_VECTOR) {
++			if ((size_t)(e - q) < 2 * sizeof(uint32_t))
++				goto out;
+ 			nelements = CDF_GETUINT32(q, 1);
+ 			if (nelements > CDF_ELEMENT_LIMIT || nelements == 0) {
+ 				DPRINTF(("CDF_VECTOR with nelements == %"
+@@ -892,12 +896,16 @@ cdf_read_property_info(const cdf_stream_
+ 		case CDF_SIGNED16:
+ 			if (inp[i].pi_type & CDF_VECTOR)
+ 				goto unknown;
++			if (o4 + sizeof(s16) > (size_t)(e - q))
++				goto out;
+ 			(void)memcpy(&s16, &q[o4], sizeof(s16));
+ 			inp[i].pi_s16 = CDF_TOLE2(s16);
+ 			break;
+ 		case CDF_SIGNED32:
+ 			if (inp[i].pi_type & CDF_VECTOR)
+ 				goto unknown;
++			if (o4 + sizeof(s32) > (size_t)(e - q))
++				goto out;
+ 			(void)memcpy(&s32, &q[o4], sizeof(s32));
+ 			inp[i].pi_s32 = CDF_TOLE4((uint32_t)s32);
+ 			break;
+@@ -905,24 +913,32 @@ cdf_read_property_info(const cdf_stream_
+ 		case CDF_UNSIGNED32:
+ 			if (inp[i].pi_type & CDF_VECTOR)
+ 				goto unknown;
++			if (o4 + sizeof(u32) > (size_t)(e - q))
++				goto out;
+ 			(void)memcpy(&u32, &q[o4], sizeof(u32));
+ 			inp[i].pi_u32 = CDF_TOLE4(u32);
+ 			break;
+ 		case CDF_SIGNED64:
+ 			if (inp[i].pi_type & CDF_VECTOR)
+ 				goto unknown;
++			if (o4 + sizeof(s64) > (size_t)(e - q))
++				goto out;
+ 			(void)memcpy(&s64, &q[o4], sizeof(s64));
+ 			inp[i].pi_s64 = CDF_TOLE8((uint64_t)s64);
+ 			break;
+ 		case CDF_UNSIGNED64:
+ 			if (inp[i].pi_type & CDF_VECTOR)
+ 				goto unknown;
++			if (o4 + sizeof(u64) > (size_t)(e - q))
++				goto out;
+ 			(void)memcpy(&u64, &q[o4], sizeof(u64));
+ 			inp[i].pi_u64 = CDF_TOLE8((uint64_t)u64);
+ 			break;
+ 		case CDF_FLOAT:
+ 			if (inp[i].pi_type & CDF_VECTOR)
+ 				goto unknown;
++			if (o4 + sizeof(u32) > (size_t)(e - q))
++				goto out;
+ 			(void)memcpy(&u32, &q[o4], sizeof(u32));
+ 			u32 = CDF_TOLE4(u32);
+ 			memcpy(&inp[i].pi_f, &u32, sizeof(inp[i].pi_f));
+@@ -930,6 +946,8 @@ cdf_read_property_info(const cdf_stream_
+ 		case CDF_DOUBLE:
+ 			if (inp[i].pi_type & CDF_VECTOR)
+ 				goto unknown;
++			if (o4 + sizeof(u64) > (size_t)(e - q))
++				goto out;
+ 			(void)memcpy(&u64, &q[o4], sizeof(u64));
+ 			u64 = CDF_TOLE8((uint64_t)u64);
+ 			memcpy(&inp[i].pi_d, &u64, sizeof(inp[i].pi_d));
+@@ -952,10 +970,17 @@ cdf_read_property_info(const cdf_stream_
+ 			for (j = 0; j < nelements && i < sh.sh_properties;
+ 			    j++, i++)
+ 			{
+-				uint32_t l = CDF_GETUINT32(q, o);
++				uint32_t l;
++
++				if (o4 + sizeof(l) > (size_t)(e - q))
++					goto out;
++				l = CDF_GETUINT32(q, o);
++				o4 += sizeof(l);
++				if (l > (size_t)(e - q) - o4)
++					goto out;
+ 				inp[i].pi_str.s_len = l;
+ 				inp[i].pi_str.s_buf = (const char *)
+-				    (const void *)(&q[o4 + sizeof(l)]);
++				    (const void *)(&q[o4]);
+ 				DPRINTF(("l = %d, r = %" SIZE_T_FORMAT
+ 				    "u, s = %s\n", l,
+ 				    CDF_ROUND(l, sizeof(l)),
+@@ -963,8 +988,6 @@ cdf_read_property_info(const cdf_stream_
+ 				if (l & 1)
+ 					l++;
+ 				o += l >> 1;
+-				if (q + o >= e)
+-					goto out;
+ 				o4 = o * sizeof(uint32_t);
+ 			}
+ 			i--;
+@@ -972,6 +995,8 @@ cdf_read_property_info(const cdf_stream_
+ 		case CDF_FILETIME:
+ 			if (inp[i].pi_type & CDF_VECTOR)
+ 				goto unknown;
++			if (o4 + sizeof(tp) > (size_t)(e - q))
++				goto out;
+ 			(void)memcpy(&tp, &q[o4], sizeof(tp));
+ 			inp[i].pi_tp = CDF_TOLE8((uint64_t)tp);
+ 			break;
+--- a/ext/fileinfo/libmagic/readcdf.c
++++ b/ext/fileinfo/libmagic/readcdf.c
+@@ -187,7 +187,8 @@
+                                 if (info[i].pi_type == CDF_LENGTH32_WSTRING)
+                                     k++;
+                                 s = info[i].pi_str.s_buf;
+-                                for (j = 0; j < sizeof(vbuf) && len--; s += k) {
++                                for (j = 0; s < info[i].pi_str.s_buf + info[i].pi_str.s_len
++                                    && j < sizeof(vbuf) && len--; s += k) {
+                                         if (*s == '\0')
+                                                 break;
+                                         if (isprint((unsigned char)*s))

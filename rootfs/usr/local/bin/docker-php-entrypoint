@@ -12,6 +12,19 @@
 # path under it. A read-only rootfs gets a `mktemp`-named, mode-0700 directory.
 set -euo pipefail
 
+# A leading option (`docker run <image> -v`) belongs to the image's own binary, as with
+# the official images: php-fpm (kept in the foreground) on fpm, php elsewhere. The
+# baked pool defaults mark an fpm image.
+case "${1:-}" in
+  -*)
+    if [ -n "${PHP_FPM_MAX_CHILDREN_EFFECTIVE+set}" ]; then
+      set -- php-fpm -F "$@"
+    else
+      set -- php "$@"
+    fi
+    ;;
+esac
+
 # ----------------------------------------------------------- input guards
 # Runs before anything is created, written or exported, so malformed input
 # refuses to start the container and leaves no private /tmp directory behind.
@@ -20,13 +33,14 @@ set -euo pipefail
 #     pool directive and produce a confusing startup error.
 #   * Set but empty: an unset shell variable in a compose file or Helm template
 #     renders as empty, and PHP_FPM_MAX_REQUESTS= would silently become
-#     pm.max_requests = 0 (no worker recycling) while PHP_FPM_STATUS_PATH= would
-#     unpublish the status endpoint. Unset the variable to get the image default.
-# PHP_INI_SCAN_DIR is excluded: empty is PHP's own "scan nothing" and the only way
-# to opt out of the baked conf.d (handled below).
+#     pm.max_requests = 0 (no worker recycling). Unset the variable to get the image
+#     default.
+# Two variables accept empty as a setting: PHP_INI_SCAN_DIR, PHP's own "scan
+# nothing" and the only way to opt out of the baked conf.d (handled below), and
+# PHP_FPM_STATUS_PATH, where empty (or `off`) disables the status page.
 for _v in PHP_MEMORY_LIMIT PHP_MAX_EXECUTION_TIME PHP_MAX_INPUT_TIME PHP_MAX_INPUT_VARS \
           PHP_UPLOAD_MAX_FILESIZE PHP_POST_MAX_SIZE PHP_TIMEZONE PHP_ERROR_REPORTING \
-          PHP_DISPLAY_ERRORS PHP_DISABLE_FUNCTIONS \
+          PHP_DISPLAY_ERRORS PHP_DISABLE_FUNCTIONS PHP_SESSION_COOKIE_SECURE \
           PHP_OPCACHE_ENABLE PHP_OPCACHE_MEMORY PHP_OPCACHE_VALIDATE_TIMESTAMPS \
           PHP_OPCACHE_REVALIDATE_FREQ PHP_OPCACHE_PRELOAD PHP_OPCACHE_JIT \
           PHP_OPCACHE_JIT_BUFFER PHP_OPCACHE_INTERNED_STRINGS PHP_OPCACHE_HUGE_CODE_PAGES \
@@ -35,7 +49,7 @@ for _v in PHP_MEMORY_LIMIT PHP_MAX_EXECUTION_TIME PHP_MAX_INPUT_TIME PHP_MAX_INP
           PHP_FPM_MAX_SPARE PHP_FPM_MAX_REQUESTS PHP_FPM_LISTEN PHP_FPM_STATUS_PATH \
           PHP_FPM_ACCESS_LOG PHP_FPM_SLOWLOG_TIMEOUT PHP_FPM_REQUEST_TERMINATE_TIMEOUT \
           PHP_FPM_EMERGENCY_RESTART_THRESHOLD PHP_FPM_EMERGENCY_RESTART_INTERVAL \
-          PHP_FPM_WORKER_MEMORY \
+          PHP_FPM_PROCESS_CONTROL_TIMEOUT PHP_FPM_WORKER_MEMORY \
           PHP_EXT_ENABLE PHP_SNUFFLEUPAGUS PHP_CHMOD_SHIM; do
   if [ -z "${!_v+set}" ]; then
     continue
@@ -46,6 +60,7 @@ for _v in PHP_MEMORY_LIMIT PHP_MAX_EXECUTION_TIME PHP_MAX_INPUT_TIME PHP_MAX_INP
       exit 1
       ;;
     "")
+      [ "$_v" != PHP_FPM_STATUS_PATH ] || continue
       echo "docker-php-entrypoint: refusing ${_v}: set but empty. Unset it to use the image default -- an empty value is a typo, not a setting." >&2
       exit 1
       ;;
@@ -55,7 +70,7 @@ done
 # Boolean switches take the spellings PHP_CHMOD_SHIM does and refuse anything else:
 # a bare `= "1"` test would treat `true`/`yes`/`on` as off and silently drop the
 # request. env_flag_on is only meaningful for a value that passed this check.
-for _v in PHP_OPCACHE_HUGE_CODE_PAGES PHP_ZEND_ALLOC_HUGE_PAGES; do
+for _v in PHP_OPCACHE_HUGE_CODE_PAGES PHP_ZEND_ALLOC_HUGE_PAGES PHP_SESSION_COOKIE_SECURE; do
   if [ -z "${!_v+set}" ]; then
     continue
   fi
@@ -135,6 +150,7 @@ BAKED_MAX_CHILDREN=16
 BAKED_START_SERVERS=4
 BAKED_MIN_SPARE=4
 BAKED_MAX_SPARE=8
+BAKED_STATUS_CONF=/usr/local/etc/php-fpm.status.conf
 for _pair in "PHP_FPM_MAX_CHILDREN_EFFECTIVE:${BAKED_MAX_CHILDREN}:PHP_FPM_MAX_CHILDREN" \
              "PHP_FPM_START_SERVERS_EFFECTIVE:${BAKED_START_SERVERS}:PHP_FPM_START_SERVERS" \
              "PHP_FPM_MIN_SPARE_EFFECTIVE:${BAKED_MIN_SPARE}:PHP_FPM_MIN_SPARE" \
@@ -147,6 +163,10 @@ for _pair in "PHP_FPM_MAX_CHILDREN_EFFECTIVE:${BAKED_MAX_CHILDREN}:PHP_FPM_MAX_C
     fi
   fi
 done
+if [ -n "${PHP_FPM_STATUS_CONF_EFFECTIVE+set}" ] && [ "$PHP_FPM_STATUS_CONF_EFFECTIVE" != "$BAKED_STATUS_CONF" ]; then
+  echo "docker-php-entrypoint: refusing PHP_FPM_STATUS_CONF_EFFECTIVE=${PHP_FPM_STATUS_CONF_EFFECTIVE}: this entrypoint computes it from PHP_FPM_STATUS_PATH. Set that instead." >&2
+  exit 1
+fi
 
 CONF_DIR=/usr/local/etc/php/conf.d
 BAKED_INI_DEFAULT=/usr/local/etc/php/conf.d
@@ -227,7 +247,7 @@ export PHP_CONF_DIR="$CONF_DIR"
 if [ "$CONF_WRITABLE" != 1 ]; then
   for _v in PHP_MEMORY_LIMIT PHP_MAX_EXECUTION_TIME PHP_MAX_INPUT_TIME PHP_MAX_INPUT_VARS \
             PHP_UPLOAD_MAX_FILESIZE PHP_POST_MAX_SIZE PHP_TIMEZONE PHP_ERROR_REPORTING \
-            PHP_DISPLAY_ERRORS \
+            PHP_DISPLAY_ERRORS PHP_SESSION_COOKIE_SECURE \
             PHP_OPCACHE_ENABLE PHP_OPCACHE_MEMORY PHP_OPCACHE_VALIDATE_TIMESTAMPS \
             PHP_OPCACHE_REVALIDATE_FREQ PHP_OPCACHE_PRELOAD PHP_OPCACHE_JIT PHP_OPCACHE_JIT_BUFFER \
             PHP_OPCACHE_INTERNED_STRINGS PHP_OPCACHE_HUGE_CODE_PAGES; do
@@ -321,10 +341,12 @@ fi
 # Accepts a bare non-negative integer (already MB) or a php.ini-style size with a
 # K/M/G suffix (case-insensitive), normalizes to whole MB and prints it. An
 # unparseable or zero value aborts here so downstream division never sees it.
+# Digits are decimal here and in to_int: bash would read "010" as octal and reject
+# "08".
 to_mb() {
   local name="$1" val="$2" n unit mb
   if [[ "$val" =~ ^([0-9]+)([kKmMgG]?)$ ]]; then
-    n="${BASH_REMATCH[1]}"; unit="${BASH_REMATCH[2]}"
+    n=$(( 10#${BASH_REMATCH[1]} )); unit="${BASH_REMATCH[2]}"
     case "$unit" in
       [kK]) mb=$(( (n + 1023) / 1024 )) ;;
       [gG]) mb=$(( n * 1024 )) ;;
@@ -346,14 +368,14 @@ to_mb() {
 to_int() {
   local name="$1" val="$2"
   if [[ "$val" =~ ^[0-9]+$ ]]; then
-    echo "$val"
+    echo "$(( 10#$val ))"
   else
     echo "docker-php-entrypoint: invalid ${name}=${val} (expected a non-negative integer)" >&2
     exit 1
   fi
 }
 
-# Emergency restart (fpm images only, marked by the baked pool defaults): php-fpm
+# fpm images only, marked by the baked pool defaults. Emergency restart: php-fpm
 # reloads when this many workers die on SIGSEGV or SIGBUS within the interval, and
 # both must be non-zero for it to act. php-fpm.conf reads the values from the
 # environment; only the format is checked here, ahead of the `php-fpm -tt` checks
@@ -368,6 +390,18 @@ if [ -n "${PHP_FPM_MAX_CHILDREN_EFFECTIVE+set}" ]; then
     echo "docker-php-entrypoint: invalid PHP_FPM_EMERGENCY_RESTART_INTERVAL=${PHP_FPM_EMERGENCY_RESTART_INTERVAL} (expected seconds, or a number with an s, m, h or d suffix, e.g. 1m; 0 disables)" >&2
     exit 1
   fi
+  if [ -n "${PHP_FPM_PROCESS_CONTROL_TIMEOUT+set}" ] \
+     && [[ ! "$PHP_FPM_PROCESS_CONTROL_TIMEOUT" =~ ^[0-9]+[smhd]?$ ]]; then
+    echo "docker-php-entrypoint: invalid PHP_FPM_PROCESS_CONTROL_TIMEOUT=${PHP_FPM_PROCESS_CONTROL_TIMEOUT} (expected seconds, or a number with an s, m, h or d suffix, e.g. 8s; 0 kills in-flight requests at once)" >&2
+    exit 1
+  fi
+  # FPM refuses the word "off", and matches an empty pm.status_path against an
+  # empty request URI. Off and empty therefore include no status_path line at all.
+  case "${PHP_FPM_STATUS_PATH-}" in
+    ""|[Oo][Ff][Ff])
+      export PHP_FPM_STATUS_PATH='' PHP_FPM_STATUS_CONF_EFFECTIVE=/dev/null
+      ;;
+  esac
 fi
 
 # ---------------------------------------------------------------- memory
@@ -734,6 +768,13 @@ if [ "$CONF_WRITABLE" = 1 ]; then
     emit date.timezone         "${PHP_TIMEZONE:-}"
     emit error_reporting       "${PHP_ERROR_REPORTING:-}"
     emit display_errors        "${PHP_DISPLAY_ERRORS:-}"
+    if [ -n "${PHP_SESSION_COOKIE_SECURE:-}" ]; then
+      if env_flag_on PHP_SESSION_COOKIE_SECURE; then
+        echo "session.cookie_secure=1"
+      else
+        echo "session.cookie_secure=0"
+      fi
+    fi
   } > "${CONF_DIR}/99-env.ini"
 fi
 
@@ -1053,8 +1094,16 @@ if [ -n "${PHP_DISABLE_FUNCTIONS:-}" ]; then
     pdf_live_normalized="$(disable_functions_union "$pdf_live" "")"
     # Resolve what php-fpm will load for the pool(s) about to run, with the same
     # arguments the exec'd command gets; a mounted custom pool config may not carry
-    # the stock www.conf's php_admin_value lock.
-    fpm_tt_out="$(php-fpm -tt "${@:2}" 2>&1)" || {
+    # the stock www.conf's php_admin_value lock. The options that print something
+    # and exit (-v, -i, ...) are left out: with them there is no dump to read.
+    pdf_fpm_args=()
+    for _pdf_arg in "${@:2}"; do
+      case "$_pdf_arg" in
+        -v|-h|-i|-m|--version|--help|--info|--modules) ;;
+        *) pdf_fpm_args+=("$_pdf_arg") ;;
+      esac
+    done
+    fpm_tt_out="$(php-fpm -tt "${pdf_fpm_args[@]}" 2>&1)" || {
       echo "docker-php-entrypoint: refusing to start: php-fpm -tt failed while verifying PHP_DISABLE_FUNCTIONS is in force:" >&2
       echo "$fpm_tt_out" >&2
       exit 1
@@ -1118,7 +1167,7 @@ if [ -n "${PHP_DISABLE_FUNCTIONS:-}" ]; then
       # php_value[extension]) can supply a function after every probe here has run,
       # and there is no live worker to ask. Refuse; the extension belongs in
       # PHP_EXT_ENABLE, which loads it once for every pool before verification.
-      if printf '%s\n' "$pool_block" | grep -qE '^\[[^]]*\] NOTICE: [[:space:]]*php_(admin_)?value\[extension\]'; then
+      if grep -qE '^\[[^]]*\] NOTICE: [[:space:]]*php_(admin_)?value\[extension\]' <<<"$pool_block"; then
         refusal="${refusal:+${refusal}; }pool [${pool_names[pool_i]}] loads its own extension, which PHP_DISABLE_FUNCTIONS cannot be verified against here (use PHP_EXT_ENABLE at the image level instead)"
         continue
       fi
@@ -1241,7 +1290,8 @@ fi
 # The passthrough directives (pm, listen, max_requests, status_path, access.log,
 # slowlog timeout) keep their plain names in www.conf: nothing derives them, so
 # Docker's ENV/-e layering is the whole implementation, and `-e PHP_FPM_LISTEN=...`
-# keeps working when the entrypoint is bypassed. The four autotuned values do not:
+# keeps working when the entrypoint is bypassed (status_path's off and empty do need
+# it, see above). The four autotuned values do not:
 # they resolve to the baked 16/4/4/8 and PHP_FPM_MAX_CHILDREN is read by nothing.
 #
 # PHP_FPM_MAX_CHILDREN_EFFECTIVE exists only for the fpm flavor (cli and cli-builder

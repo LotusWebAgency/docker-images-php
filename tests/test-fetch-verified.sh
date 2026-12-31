@@ -133,4 +133,15 @@ else
   echo "ok: an unwritable cache dir degrades to a plain fetch; entries are stored 0644"
 fi
 
-echo "PASS: tests/test-fetch-verified.sh (8 checks)"
+# --- 9. a vendored file of the URL's name is used instead of the URL --------
+vendored="$(ls "${ROOT}"/deps/vendor/* | head -n 1)"
+rm -rf "$CACHE"; mkdir -p "$CACHE"; rm -f "$DEST"
+run_fetch "http://127.0.0.1:1/${vendored##*/}" "$(sha256sum "$vendored" | awk '{print $1}')" "$DEST" \
+  || fail "a vendored source must not need its origin"
+cmp -s "$vendored" "$DEST" || fail "the vendored source was copied wrong"
+if run_fetch "http://127.0.0.1:1/${vendored##*/}" "$(printf '%064d' 1)" "$DEST.bad" 2>/dev/null; then
+  fail "a vendored source with the wrong sha256 was accepted"
+fi
+echo "ok: a vendored source is used and still verified"
+
+echo "PASS: tests/test-fetch-verified.sh (9 checks)"

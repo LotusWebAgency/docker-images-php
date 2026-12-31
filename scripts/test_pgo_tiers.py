@@ -60,8 +60,8 @@ class TestTiers(unittest.TestCase):
 
     def test_membership_is_the_greatest_floor_at_or_below(self):
         self.assertEqual(pgo_tiers.tier_of("8.5", ["8.2", "8.1", "7.2"]), "8.2")
-        self.assertEqual(pgo_tiers.tier_of("8.5", ["8.5", "8.4", "8.2"]), "8.5")
-        self.assertEqual(pgo_tiers.tier_of("8.3", ["8.5", "8.4", "8.2"]), "8.2")
+        self.assertEqual(pgo_tiers.tier_of("8.5", ["8.6", "8.5", "8.4", "8.2"]), "8.5")
+        self.assertEqual(pgo_tiers.tier_of("8.3", ["8.6", "8.5", "8.4", "8.2"]), "8.2")
         self.assertEqual(pgo_tiers.tier_of("8.1", ["8.2", "8.1", "7.2"]), "8.1")
         self.assertEqual(pgo_tiers.tier_of("8.0", ["8.2", "8.1", "7.2"]), "7.2")
         self.assertIsNone(pgo_tiers.tier_of("7.0", ["8.2", "8.1", "7.2"]))
@@ -83,8 +83,8 @@ class TestTiers(unittest.TestCase):
                 self.assertLess(pgo_tiers.key(out), pgo_tiers.key(floor))
 
     def test_expected_floors(self):
-        """Seven tiers, with 8.4 and 8.5 on their own."""
-        self.assertEqual(self.floors, ["8.5", "8.4", "8.2", "8.1", "7.2", "7.1", "7.0"])
+        """Eight tiers, with 8.4, 8.5 and 8.6 on their own."""
+        self.assertEqual(self.floors, ["8.6", "8.5", "8.4", "8.2", "8.1", "7.2", "7.1", "7.0"])
         self.assertEqual(pgo_tiers.tier_of("8.3", self.floors), "8.2")
         self.assertEqual(pgo_tiers.tier_of("8.0", self.floors), "7.2")
 
@@ -100,7 +100,7 @@ class TestTiers(unittest.TestCase):
         self.assertIsNone(pgo_tiers.apps_of("9.9"))
 
     def test_expected_apps(self):
-        """Drupal 11.4.11 and Mage-OS 3.5.0 train the 8.4 and 8.5 tiers only.
+        """Drupal 11.4.15 and Mage-OS 3.5.0 train the 8.4, 8.5 and 8.6 tiers only.
 
         Every tier trains the four base apps; the two CMS apps are on exactly
         those two tiers, not "from 8.4 up", so a new tier or a renamed floor
@@ -113,9 +113,9 @@ class TestTiers(unittest.TestCase):
         for app, required in (("drupal", True), ("mageos", False)):
             on = sorted(f for f in self.floors if app in pgo_tiers.apps_of(f))
             if required:
-                self.assertEqual(on, ["8.4", "8.5"], f"{app} must train the 8.4 and 8.5 tiers and no other")
+                self.assertEqual(on, ["8.4", "8.5", "8.6"], f"{app} must train the 8.4, 8.5 and 8.6 tiers and no other")
             else:
-                self.assertIn(on, ([], ["8.4", "8.5"]), f"{app} must train the 8.4 and 8.5 tiers only")
+                self.assertIn(on, ([], ["8.4", "8.5", "8.6"]), f"{app} must train the 8.4, 8.5 and 8.6 tiers only")
         extras = {app for f in self.floors for app in pgo_tiers.apps_of(f)} - base - {"drupal", "mageos"}
         self.assertFalse(extras, f"apps outside the expected set: {sorted(extras)}")
 

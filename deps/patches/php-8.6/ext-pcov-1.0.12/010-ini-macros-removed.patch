@@ -1,0 +1,156 @@
+Fixes: PHP 8.6 removed the INI_BOOL, INI_INT and INI_STR macros, so the extension does not compile
+Origin: https://github.com/krakjoe/pcov/commit/9e4f26711c
+Upstream: merged
+Drop-when: a release builds against PHP 8.6
+
+--- a/pcov.c
++++ b/pcov.c
+@@ -38,6 +38,8 @@
+ #include "zend_vm_opcodes.h"
+ 
+ #include "php_pcov.h"
++/* needed for PHP_VERSION_ID < 80000 */
++#include <stdbool.h>
+ 
+ #define PCOV_FILTER_ALL     0
+ #define PCOV_FILTER_INCLUDE 1
+@@ -56,8 +58,18 @@
+ #define GC_SET_REFCOUNT(ref, rc) (GC_REFCOUNT(ref) = (rc))
+ #endif
+ 
++#if PHP_VERSION_ID < 80600
++#if PHP_VERSION_ID < 80300
++#define zend_ini_bool_literal(name) ((zend_bool)zend_ini_long((name), sizeof("" name) - 1, 0))
++#else
++#define zend_ini_bool_literal(name) zend_ini_parse_bool(zend_ini_str((name), sizeof("" name) - 1, 0))
++#endif
++#define zend_ini_long_literal(name) zend_ini_long((name), sizeof("" name) - 1, 0)
++#define zend_ini_string_literal(name) zend_ini_string((name), sizeof("" name) - 1, 0)
++#endif
++
+ #define PHP_PCOV_API_ENABLED_GUARD() do { \
+-	if (!INI_BOOL("pcov.enabled")) { \
++	if (!zend_ini_bool_literal("pcov.enabled")) { \
+ 		return; \
+ 	} \
+ } while (0);
+@@ -339,7 +351,7 @@
+ 
+ 	REGISTER_INI_ENTRIES();
+ 
+-	if (INI_BOOL("pcov.enabled")) {
++	if (zend_ini_bool_literal("pcov.enabled")) {
+ 		zend_execute_ex_function   = zend_execute_ex;
+ 		zend_execute_ex            = php_pcov_execute_ex;
+ 	}
+@@ -355,7 +367,7 @@
+  */
+ PHP_MSHUTDOWN_FUNCTION(pcov)
+ {
+-	if (INI_BOOL("pcov.enabled")) {
++	if (zend_ini_bool_literal("pcov.enabled")) {
+ 		zend_execute_ex   = zend_execute_ex_function;
+ 	}
+ 
+@@ -373,7 +385,7 @@
+ 	NULL
+ }; /* }}} */
+ 
+-static  void php_pcov_setup_directory(char *directory) { /* {{{ */
++static  void php_pcov_setup_directory(const char *directory) { /* {{{ */
+ 	char        realpath[MAXPATHLEN];
+ 	zend_stat_t statbuf;
+ 
+@@ -398,7 +410,7 @@
+ 	PCG(directory) = zend_string_init(directory, strlen(directory), 0);
+ } /* }}} */
+ 
+-static zend_always_inline void php_pcov_setup_exclude(char *exclude) { /* {{{ */
++static zend_always_inline void php_pcov_setup_exclude(const char *exclude) { /* {{{ */
+ 	zend_string *pattern;
+ 
+ 	if (!exclude || !*exclude) {
+@@ -425,21 +437,21 @@
+ 	ZEND_TSRMLS_CACHE_UPDATE();
+ #endif
+ 
+-	if (!INI_BOOL("pcov.enabled")) {
++	if (!zend_ini_bool_literal("pcov.enabled")) {
+ 		return SUCCESS;
+ 	}
+ 
+-	PCG(mem) = zend_arena_create(INI_INT("pcov.initial.memory"));
++	PCG(mem) = zend_arena_create(zend_ini_long_literal("pcov.initial.memory"));
+ 
+-	zend_hash_init(&PCG(files),      INI_INT("pcov.initial.files"), NULL, php_pcov_files_dtor, 0);
+-	zend_hash_init(&PCG(waiting),    INI_INT("pcov.initial.files"), NULL, NULL, 0);
+-	zend_hash_init(&PCG(ignores),    INI_INT("pcov.initial.files"), NULL, NULL, 0);
+-	zend_hash_init(&PCG(wants),      INI_INT("pcov.initial.files"), NULL, NULL, 0);
+-	zend_hash_init(&PCG(discovered), INI_INT("pcov.initial.files"), NULL, ZVAL_PTR_DTOR, 0);
+-	zend_hash_init(&PCG(covered),    INI_INT("pcov.initial.files"), NULL, php_pcov_covered_dtor, 0);
++	zend_hash_init(&PCG(files),      zend_ini_long_literal("pcov.initial.files"), NULL, php_pcov_files_dtor, 0);
++	zend_hash_init(&PCG(waiting),    zend_ini_long_literal("pcov.initial.files"), NULL, NULL, 0);
++	zend_hash_init(&PCG(ignores),    zend_ini_long_literal("pcov.initial.files"), NULL, NULL, 0);
++	zend_hash_init(&PCG(wants),      zend_ini_long_literal("pcov.initial.files"), NULL, NULL, 0);
++	zend_hash_init(&PCG(discovered), zend_ini_long_literal("pcov.initial.files"), NULL, ZVAL_PTR_DTOR, 0);
++	zend_hash_init(&PCG(covered),    zend_ini_long_literal("pcov.initial.files"), NULL, php_pcov_covered_dtor, 0);
+ 
+-	php_pcov_setup_directory(INI_STR("pcov.directory"));
+-	php_pcov_setup_exclude(INI_STR("pcov.exclude"));
++	php_pcov_setup_directory(zend_ini_string_literal("pcov.directory"));
++	php_pcov_setup_exclude(zend_ini_string_literal("pcov.exclude"));
+ 
+ #ifdef ZEND_COMPILE_NO_JUMPTABLES
+ 	CG(compiler_options) |= ZEND_COMPILE_NO_JUMPTABLES;
+@@ -462,7 +474,7 @@
+  */
+ PHP_RSHUTDOWN_FUNCTION(pcov)
+ {
+-	if (!INI_BOOL("pcov.enabled") || CG(unclean_shutdown)) {
++	if (!zend_ini_bool_literal("pcov.enabled") || CG(unclean_shutdown)) {
+ 		return SUCCESS;
+ 	}
+ 
+@@ -497,14 +509,14 @@
+ PHP_MINFO_FUNCTION(pcov)
+ {
+ 	char info[64];
+-	char *directory = INI_STR("pcov.directory");
+-	char *exclude   = INI_STR("pcov.exclude");
++	const char *directory = zend_ini_string_literal("pcov.directory");
++	const char *exclude   = zend_ini_string_literal("pcov.exclude");
+ 
+ 	php_info_print_table_start();
+ 
+ 	php_info_print_table_header(2,
+ 		"PCOV support",
+-		INI_BOOL("pcov.enabled")  ? "Enabled" : "Disabled");
++		zend_ini_bool_literal("pcov.enabled")  ? "Enabled" : "Disabled");
+ 	php_info_print_table_row(2,
+ 		"PCOV version",
+ 		PHP_PCOV_VERSION);
+@@ -517,13 +529,13 @@
+ 
+ 	snprintf(info, sizeof(info),
+ 		ZEND_LONG_FMT " bytes",
+-		(zend_long) INI_INT("pcov.initial.memory"));
++		zend_ini_long_literal("pcov.initial.memory"));
+ 	php_info_print_table_row(2,
+ 		"pcov.initial.memory", info);
+ 
+ 	snprintf(info, sizeof(info),
+ 		ZEND_LONG_FMT,
+-		(zend_long) INI_INT("pcov.initial.files"));
++		zend_ini_long_literal("pcov.initial.files"));
+ 	php_info_print_table_row(2,
+ 		"pcov.initial.files", info);
+ 
+@@ -792,7 +804,7 @@
+ 
+ 	PCG(mem) =
+ 		zend_arena_create(
+-			INI_INT("pcov.initial.memory"));
++			zend_ini_long_literal("pcov.initial.memory"));
+ 
+ 	PCG(start) = NULL;
+ 	PCG(last) = NULL;

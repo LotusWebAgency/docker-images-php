@@ -38,7 +38,15 @@ parent, the develop commit that was tested. `copy` needs all of these:
   - that ci run left an unexpired `release-candidate` artifact (ci/candidate.py) for D: this tree,
     this inputs hash, the sha256 of this tree's ci.yml (how the images are built is not part of the
     inputs hash), the dev repository, every target on both architectures and nothing else, written
-    by that run, with the oldest image at most seven days old.
+    by that run, with the oldest image at most seven days old;
+  - no other ci.yml run of main in this repository (any event but a pull request) started after
+    that oldest image was built. Such a run, the weekly rebuild above all, may have published
+    newer images, which a copy would replace with older ones. A run that failed or was canceled
+    counts too: it may have published part of its images. A run that only copied does not: its
+    `images` jobs are listed as skipped in every attempt;
+  - in `main` mode, this is the first attempt of the run, or no earlier attempt wrote to Docker
+    Hub (its `promote` jobs are listed as skipped): "Re-run all jobs" must not replace what an
+    earlier attempt built and published with older copied images.
 Anything else is not `copy`, with the reason in the output. A GitHub API call that fails with a
 transient error (a 5xx, 429 or 408 answer, a dropped connection, a timeout) is retried (ci/reuse_plan.py
 GhApi: three attempts, 5 and 15 seconds apart); one that still fails is the same: not `copy`.
@@ -50,6 +58,7 @@ now (a re-run of a failed leg days later reuses the old decision, not its age ch
 """
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -106,6 +115,18 @@ class ReleaseApi(reuse_plan.GhApi):
 
     def run(self, run_id):
         return self._json(f"repos/{self.repo}/actions/runs/{run_id}")
+
+    def main_runs(self):
+        return self._json(f"repos/{self.repo}/actions/workflows/ci.yml/runs?branch=main&per_page=100")
+
+    def attempt_jobs(self, run_id, attempt):
+        jobs, page = [], 1
+        while True:
+            body = self._json(f"repos/{self.repo}/actions/runs/{run_id}/attempts/{attempt}/jobs?per_page=100&page={page}")
+            jobs += body["jobs"]
+            if not body["jobs"] or len(jobs) >= body["total_count"]:
+                return jobs
+            page += 1
 
 
 def develop_commit(git, mode, head_sha):
@@ -211,7 +232,58 @@ def oldest_created(cand):
         raise NotCopy(f"cannot read the creation times of the candidate ({type(exc).__name__}: {exc})") from None
 
 
-def decide(api, git, *, mode, repo, inputs_hash, ci_hash, targets, dev_repo, hold, head_sha="", now, max_age=MAX_AGE):
+def all_skipped(api, run_id, attempts, job):
+    """Whether every attempt lists the matrix job `job` of this run, and only as skipped."""
+    for attempt in attempts:
+        legs = [j for j in api.attempt_jobs(run_id, attempt) if j["name"] == job or j["name"].startswith(f"{job} ")]
+        if not legs or any(j.get("conclusion") != "skipped" for j in legs):
+            return False
+    return True
+
+
+def published_before(api, run_id, run_attempt):
+    """NotCopy if an earlier attempt of this run may have written to Docker Hub."""
+    if not re.fullmatch(r"[1-9]\d*", str(run_attempt)):
+        raise NotCopy(f"cannot tell which attempt of the run this is ('{run_attempt}')")
+    if not all_skipped(api, run_id, range(1, int(run_attempt)), "promote"):
+        raise NotCopy(
+            f"this is attempt {run_attempt} of run {run_id} and an earlier one may have published to Docker Hub: "
+            "a copy could replace that with older images"
+        )
+
+
+def copied_only(api, run):
+    """Whether this main run built no image in any of its attempts."""
+    attempt = str(run.get("run_attempt"))
+    return bool(re.fullmatch(r"[1-9]\d*", attempt)) and all_skipped(api, run.get("id"), range(1, int(attempt) + 1), "images")
+
+
+def newer_than_main(api, oldest, repo, run_id):
+    """NotCopy if a main run other than this one (`run_id`) that built images started after `oldest`, the oldest image to copy.
+
+    What that run published is newer. `run_started_at` is the latest attempt's start: a re-run of
+    all jobs builds anew.
+    """
+    for run in api.main_runs()["workflow_runs"]:
+        if (
+            str(run.get("id")) == str(run_id)
+            or run.get("head_branch") != "main"
+            or run.get("event") in PR_EVENTS
+            or (run.get("head_repository") or {}).get("full_name") != repo
+        ):
+            continue
+        started = max(
+            reuse_plan.parse_time(run.get(key) or run.get("created_at"), f"main run {run.get('id')} {key}")
+            for key in ("created_at", "run_started_at")
+        )
+        if started > oldest and not copied_only(api, run):
+            raise NotCopy(
+                f"main ci run {run.get('id')} started {started.strftime(reuse_plan.TIME_FORMAT)}, after the oldest of these images was built "
+                f"({oldest.strftime(reuse_plan.TIME_FORMAT)}): a copy could replace what main published with older images"
+            )
+
+
+def decide(api, git, *, mode, repo, inputs_hash, ci_hash, targets, dev_repo, hold, head_sha="", run_id="", run_attempt="1", now, max_age=MAX_AGE):
     """{"mode": "copy"|"rebuild", "reason", "blocked": true for a promote PR that must not merge, and for a copy "sha", "run_id", "extended_run", "built_run", "candidate"}; built_run is run_id."""
     try:
         if str(hold).strip():
@@ -227,6 +299,9 @@ def decide(api, git, *, mode, repo, inputs_hash, ci_hash, targets, dev_repo, hol
         if str(cand.get("run_id")) != str(run["id"]):
             raise NotCopy(f"the candidate says run {cand.get('run_id')} made it, it is an artifact of run {run['id']}")
         built_by(cand, run)
+        if mode == "main":
+            published_before(api, run_id, run_attempt)
+        newer_than_main(api, oldest, repo, run_id)
     except NoReuse as exc:
         decision = {"mode": "rebuild", "reason": str(exc)}
         if mode == "promote" and isinstance(exc, Blocked):
@@ -312,7 +387,8 @@ def main(argv=None):
             decision = decide(
                 ReleaseApi(args.repo), Git(), mode=args.mode, repo=args.repo, inputs_hash=args.inputs_hash,
                 ci_hash=args.ci_hash, targets=targets, dev_repo=args.dev_repo, hold=args.hold,
-                head_sha=args.head_sha, now=_now(),
+                head_sha=args.head_sha, run_id=os.environ.get("GITHUB_RUN_ID", ""),
+                run_attempt=os.environ.get("GITHUB_RUN_ATTEMPT", "1"), now=_now(),
             )
             cand = decision.pop("candidate", None)
             if cand is not None:

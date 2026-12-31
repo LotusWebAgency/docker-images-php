@@ -133,7 +133,7 @@ php artisan apptest:manifest --session-cookie="$cookie"
 php artisan config:cache
 php artisan route:cache
 # view:cache is 5.6+.
-if php artisan list --raw | grep -q '^view:cache '; then php artisan view:cache; fi
+if grep -q '^view:cache ' < <(php artisan list --raw); then php artisan view:cache; fi
 php artisan apptest:verify | tee "$tmp/verify.txt"
 ! grep -q '^FAIL' "$tmp/verify.txt" || { echo "FATAL: the fixture does not verify against itself"; exit 1; }
 

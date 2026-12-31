@@ -8,6 +8,15 @@
 #   unreadable file is never accepted by falling through to the final `exit 0`.
 # - Matches `<?=` as well as `<?php`; both are complete webshell openers.
 #   `<script language="php">` is not matched: PHP 7.0 removed it as an opening tag.
+# - The whole file is scanned, 1 MiB at a time, by the image's own `php -n` (grep
+#   holds a whole line, which in a binary file is most of it). `<?php` counts
+#   anywhere. `<?=` is three bytes and turns up by chance in compressed media
+#   (about one 5 MiB image in four), so past the first 4096 bytes it counts only
+#   when text follows: a comment opener, or 8 bytes (or the rest of the file) of
+#   printable ASCII and whitespace.
+# - Known limit: bare `<?` (short_open_tag, on by default) is not matched, and a
+#   `<?=` past 4096 bytes whose next bytes are not text passes. This rejects
+#   ordinary webshells; it is not a PHP parser.
 # - Archives skip content inspection (WordPress and PrestaShop installers upload
 #   zips by design, and a plugin's own "<?php" survives in the raw bytes), but
 #   must pass the format's own integrity check (`unzip -t`, `gzip -t`,
@@ -48,13 +57,31 @@ case "$magic" in
   fd377a585a00*)                 check_archive xz xz -t -- "$f" ;;
 esac
 
-# Piped straight into grep: `$(...)` truncates at the first NUL byte, so a
-# polyglot with a NUL before its "<?php"/"<?=" payload would escape the scan.
-if head -c 4096 -- "$f" | grep -qiE '<\?php|<\?='; then
-  exit 1
-fi
-[ "${PIPESTATUS[0]}" -eq 0 ] || {
-  echo "sp-upload-check: could not read ${f}, rejecting" >&2
-  exit 1
+# Exit 0: no tag. Anything else, including a php that cannot start, rejects.
+# shellcheck disable=SC2016  # the program is PHP, in PHP 7.0 syntax
+/usr/local/bin/php -n -r '
+$h = @fopen($argv[1], "rb");
+$head = $h ? fread($h, 4096) : false;
+if ($head === false || stripos($head, "<?=") !== false) {
+    exit(1);
 }
+$tag = "<\\?(?:(?i)php|=(?=[\t\n\r -~]{8}|[\t\n\r ]{0,64}/[*/]%s))";
+$tail = "";
+$chunk = $head;
+do {
+    $buf = $tail . $chunk;
+    $end = feof($h);
+    // The end-of-file alternative applies only once there is nothing left to read; a
+    // tag near the end of a chunk is judged again with the next one in front of it.
+    if (preg_match("#" . sprintf($tag, $end ? "|[\t\n\r -~]*\\z" : "") . "#", $buf) !== 0) {
+        exit(1);
+    }
+    if ($end) {
+        exit(0);
+    }
+    $tail = (string) substr($buf, -128);
+    $chunk = fread($h, 1048576);
+} while ($chunk !== false && ($chunk !== "" || feof($h)));
+exit(1);
+' -- "$f" || exit 1
 exit 0

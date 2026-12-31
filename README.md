@@ -1,6 +1,6 @@
 # php
 
-PHP 7.0 through 8.5, compiled from source on Wolfi (`cgr.dev/chainguard/wolfi-base`, pinned by
+PHP 7.0 through 8.6, compiled from source on Wolfi (`cgr.dev/chainguard/wolfi-base`, pinned by
 digest) with profile-guided optimization (PGO) trained on real PrestaShop, WordPress, Laravel,
 Symfony and Drupal applications. Binaries are hardened at the ELF level, Snuffleupagus virtual
 patching is available, and a read-only root filesystem is supported. A complete hardened setup is in
@@ -22,7 +22,7 @@ services:
 
 ## Tags
 
-All 11 PHP versions ship all six flavors for `linux/amd64` and `linux/arm64`: 78 images, 66 baseline plus 12 `-v3`. `Support` and
+All 12 PHP versions ship all six flavors for `linux/amd64` and `linux/arm64`: 90 images, 72 baseline plus 18 `-v3`. `Support` and
 `EOL date` are upstream's values from [php.net](https://www.php.net/supported-versions.php). They
 come from `matrix.json` and are carried on every image as the `com.lotuswebagency.support` and
 `com.lotuswebagency.eol-date` labels.
@@ -40,15 +40,16 @@ come from `matrix.json` and are carried on every image as the `com.lotuswebagenc
 | `8.3` | 8.3.38 | gcc | no | security | 2027-12-31 |
 | `8.4` | 8.4.29 | gcc | yes | active | 2028-12-31 |
 | `8.5` | 8.5.14 | clang | yes | active | 2029-12-31 |
+| `8.6` | 8.6.1 | clang | yes | active | 2030-12-31 |
 
-End-of-life tags are still published and rebuilt weekly for base-image and package updates. The PHP
-interpreter in them gets no upstream fixes. See [SUPPORT.md](SUPPORT.md) and
-[Older PHP versions](#older-php-versions).
+End-of-life tags are still published and rebuilt weekly for base-image and package updates. php.net
+releases no more fixes for them; this project backports some security fixes, not all. See
+[SUPPORT.md](SUPPORT.md) and [Older PHP versions](#older-php-versions).
 
 | Tag shape | Example | Meaning |
 |---|---|---|
 | `{version}-{flavor}` | `8.5-fpm` | Every published image. |
-| `{version}-{flavor}-v3` | `8.4-fpm-v3` | Built for `x86-64-v3` / `armv9-a` instead of the `x86-64-v2` / `armv8-a` baseline. 8.4 and 8.5 only. |
+| `{version}-{flavor}-v3` | `8.4-fpm-v3` | Built for `x86-64-v3` / `armv9-a` instead of the `x86-64-v2` / `armv8-a` baseline. 8.4 and later. |
 | `{version}`, `latest` | `8.5`, `latest` | The default version's `fpm` image (`default_version` in `matrix.json`, currently 8.5). There is no `slim` or `latest-slim` alias. |
 | `{release}-{flavor}[-v3]` | `8.5.14-fpm` | Full patch version. Read from the built image (`PHP_VERSION`) after tests and the Trivy gate, so a tag cannot name a version the image does not contain. |
 
@@ -74,14 +75,73 @@ reproducible builds: `FROM lotuswebagency/php:8.4-fpm@sha256:...`.
 
 ## Older PHP versions
 
-These caveats apply to the end-of-life tags. PHP 8.2 and later have none of them.
+These caveats apply to the end-of-life tags. PHP 8.2 and later have none of them,
+except one noted below.
 
-- **No security fixes.** PHP 8.1 and below get no upstream fixes. The weekly rebuild updates the
-  Wolfi packages, not the interpreter's source. See [SUPPORT.md](SUPPORT.md).
+- **Only some security fixes.** php.net releases nothing more for PHP 8.1 and below (php-src has
+  published a few backport branches, with no release). The images add the fixes below as
+  [source patches](deps/patches/README.md). Treat these tags as exposed all the same: what is
+  known to be open is listed below the table. The weekly rebuild updates the Wolfi packages, not the
+  interpreter's source.
+
+  | PHP | Backported |
+  |---|---|
+  | 7.0-8.1 | CVE-2024-8928, CVE-2026-6722, CVE-2026-6735, CVE-2026-7258, CVE-2026-7261, CVE-2026-7262, CVE-2026-7568, CVE-2026-9672, CVE-2026-17543, CVE-2026-91765, CVE-2026-109618, CVE-2026-109619 (php-src's minimal mitigation; ported by this project to 7.0-7.3), CVE-2026-126714, CVE-2026-128064, CVE-2026-128090, CVE-2026-128988, CVE-2026-129289, CVE-2026-129291, CVE-2026-129292, CVE-2026-129496, CVE-2026-151070 |
+  | 7.0-8.0 | CVE-2024-2756, CVE-2024-8929, CVE-2024-11233, CVE-2024-11234, CVE-2024-11236, CVE-2025-1217, CVE-2025-1734, CVE-2025-1735, CVE-2025-1736, CVE-2025-1861 |
+  | 7.2-8.0 | CVE-2025-14178 |
+  | 7.4, 8.0 | CVE-2025-1219 |
+  | 7.0-7.4 | CVE-2022-31631, CVE-2023-0567, CVE-2023-0568, CVE-2023-0662, CVE-2023-3823, CVE-2023-3824 |
+  | 7.0-7.3 | CVE-2017-9118, CVE-2017-9120, CVE-2022-31625, CVE-2022-31626, CVE-2022-31628, CVE-2022-31629, CVE-2022-31630 |
+  | 7.2, 7.3 | CVE-2022-37454 |
+  | 7.0-7.2 | CVE-2019-19246, CVE-2020-7071, CVE-2021-21702, CVE-2021-21703 |
+  | 7.0, 7.1 | CVE-2019-11047, CVE-2019-11050, CVE-2019-18218, CVE-2020-7059, CVE-2020-7060 |
+  | 7.0 | CVE-2016-10166, CVE-2019-6977, CVE-2019-9020 to CVE-2019-9024, CVE-2019-9637 to CVE-2019-9641, CVE-2019-9675, CVE-2019-11034 to CVE-2019-11036, CVE-2019-11039 to CVE-2019-11043, CVE-2019-13224 |
+  | 8.0, 8.1 | CVE-2026-150691 |
+  | 8.1 | CVE-2026-127960, CVE-2026-129481, CVE-2026-150739 |
+
+  Upstream rates CVE-2026-129291 as affecting PHP 8.1.20 and later, and CVE-2026-129481 as affecting
+  8.3 and later: the former's patch on 7.0-8.0 and the latter's on 8.1 are hardening only.
+  CVE-2026-115560 (CRITICAL) and CVE-2020-7062 need session upload progress, which these tags cannot
+  enable.
+
+  Known open, HIGH and CRITICAL: CVE-2017-8923 on 7.0-7.3 (string concatenation; it takes operands
+  too long to exist together in a 64-bit process). None known on 7.4-8.1. MEDIUM and LOW issues are
+  not tracked here; many are open. Windows, EBCDIC, Apache-module and thread-safe (ZTS) advisories
+  do not apply to these images.
+- **What these fixes refuse or change.**
+  - 7.0-8.4: `preg_replace()`, `preg_replace_callback()` and `preg_split()` fail with
+    `PREG_INTERNAL_ERROR` when `\K` inside a lookbehind makes matches overlap; PHP overflows a buffer
+    there. 8.5 and later reject such a pattern.
+  - 7.0-8.1: a WSDL schema group that references itself is a parse error.
+  - 7.0-8.0: the JSON status page of PHP-FPM escapes `/` and non-ASCII characters.
+  - 7.0-8.0: request variables whose name only becomes `__Host-...` or `__Secure-...` through PHP's
+    renaming are dropped. In the `http` stream context's `header` option a header is recognized only
+    at the start or after CRLF, not after a bare LF. A redirect `Location` over 8182 bytes fails the
+    request, and so do a response header without a colon or with a space in its name, and a CR or LF
+    in a URL sent with `request_fulluri`. A folded response header becomes one entry. When libpq
+    reports an escaping error, `pg_escape_string()` and `pg_escape_bytea()` throw and `PDO::quote()`
+    returns false.
+  - 7.0-7.4: `crypt()` and `password_verify()` reject malformed bcrypt salts.
+  - 7.0-7.3: a phar compressed three or more times over does not open.
+  - 7.0-7.2: `FILTER_VALIDATE_URL` rejects invalid userinfo.
+  - 7.0: `rename()` to another filesystem leaves the copy at mode 0600 when it may not set the mode.
+    A tar-based phar whose link names reach 100 characters cannot be written.
+- **Behavior that changes with the CVE-2026-109618 and CVE-2026-109619 patches** (7.0-8.1):
+  exceeding `memory_limit`, or any failed allocation, ends the process at once, so no error handler,
+  shutdown function or `error_log` entry runs and FPM replaces the worker (the request fails, and the
+  `Fatal error:` line goes to the container log); `session.upload_progress` cannot be enabled; of a
+  multipart part's headers only `Content-Disposition` and `Content-Type` are read; and
+  `max_multipart_body_parts` limits the parts of a request on every version. On 7.0, exceeding
+  `max_execution_time` or `max_input_time` ends the process the same way (exit status 124): no
+  shutdown function runs, the session is not written and FPM replaces the worker. While APCu holds a
+  lock the end waits for its release, so an `apcu_entry()` callback is not cut short, as on 7.1+.
 - **Vendored libraries on 7.0 to 8.0.** OpenSSL 1.1.1w, ICU (67.1 on 7.0-7.3, 70.1 on 7.4-8.0),
-  libxml2 2.9.14 and libxslt 1.1.35 are linked statically, and curl too on 7.0-7.2. OpenSSL 1.1.1 is
-  end-of-life upstream. PHP's own TLS (the openssl extension, streams, mysqlnd) uses that copy and
-  reads `/etc/ssl/openssl-1.1/openssl.cnf`, not `/etc/ssl/openssl.cnf`. Trivy cannot see these
+  libxml2 2.9.14 and libxslt 1.1.35 are linked statically, and curl 8.17.0 too on 7.0-7.2. OpenSSL
+  1.1.1 is end-of-life upstream; it carries Debian 11's security patches, which Freexian's Extended
+  LTS continues. PHP's own TLS (the openssl extension, streams, mysqlnd) uses that copy and reads
+  `/etc/ssl/openssl-1.1/openssl.cnf`, not `/etc/ssl/openssl.cnf`. curl has backports for
+  CVE-2026-1965, -3783, -3805, -5545 and -92392; CVE-2026-6253, -6429, -7168, -8925, -8927, -9079,
+  -11856, -19931 and -111954 (MEDIUM) are open, and LOW ones are not tracked. Trivy cannot see these
   libraries, so they are tracked by hand.
 - **MySQL through mysqli and PDO.** PHP's driver (mysqlnd) is older than MySQL 8's defaults:
 
@@ -108,7 +168,10 @@ These caveats apply to the end-of-life tags. PHP 8.2 and later have none of them
 
   The MariaDB command-line tools are the same in every tag and have none of these limits.
 - **Extensions.** `pcov` needs 7.1+, `sodium` and `snuffleupagus` 7.2+, `ffi` 7.4+, `mongodb`
-  8.1+, `protobuf` and `swoole` 8.2+. `mcrypt` and `xmlrpc` ship on 7.x only.
+  8.1+, `protobuf` 8.2+, `swoole` 8.2
+  to 8.5 (no release builds against 8.6 yet). `mcrypt` and `xmlrpc` ship on 7.x only. 8.6 carries
+  `xdebug` 3.6.0alpha1, and patched builds of `igbinary`, `imagick`, `memcached`, `pcov`,
+  `protobuf` and `yaml` (`deps/patches/php-8.6/`).
 - **JIT.** PHP 8.1+ has it on both architectures, 8.0 on amd64 only. On 8.0 and 8.1 it is off by
   default: their tracing JIT crashes workers under real applications and gets no upstream fixes;
   `PHP_OPCACHE_JIT=tracing` turns it on. Below 8.0 there is no JIT, so
@@ -121,7 +184,7 @@ These caveats apply to the end-of-life tags. PHP 8.2 and later have none of them
 - **Locale.** Under a non-UTF-8 `LC_CTYPE`, PHP 7.x's `basename()` and `pathinfo()` drop multibyte
   characters, and `ZipArchive::extractTo()` mangles such names. The images set `LANG=C.UTF-8`; do
   not override `LANG` or `LC_ALL` with `C` or `POSIX` on 7.x.
-- **CPU.** `-v3` tags exist for 8.4 and 8.5 only.
+- **CPU.** `-v3` tags exist for 8.4 and later only.
 
 ## Flavors
 
@@ -176,8 +239,8 @@ variables, user, healthcheck and read-only support are the same too. The differe
 underneath: slim has none of the native tools that code running inside PHP could start through
 `proc_open`. That also makes the image about 45 MB smaller.
 
-Tags are `8.5-fpm-slim`, `8.5-cli-slim`, `8.5.14-fpm-slim` and so on for all 11 versions, plus
-`8.5-fpm-slim-v3` and `8.4-cli-slim-v3` on 8.4 and 8.5. There is no `slim` or `latest-slim` alias.
+Tags are `8.5-fpm-slim`, `8.5-cli-slim`, `8.5.14-fpm-slim` and so on for all 12 versions, plus
+`8.5-fpm-slim-v3` and `8.4-cli-slim-v3` on 8.4 and later. There is no `slim` or `latest-slim` alias.
 
 - **Removed:** `apk`, curl, nano, less, procps, zip, zstd, the PostgreSQL client, the MariaDB
   client with its `mysql*` wrappers, and every other native executable in `/usr/bin` and
@@ -250,18 +313,18 @@ every tag unless the row says otherwise.
 | Item | Value |
 |---|---|
 | Entrypoint | `/usr/bin/tini -- docker-php-entrypoint`. tini is already PID 1: do not add `--init` / `init: true`, or tini warns that it is not PID 1. |
-| Default command | `fpm`, `fpm-slim`: `php-fpm -F`. `cli`, `cli-slim`: `php -a`. `cli-builder`, `ext-builder`: `bash`. |
+| Default command | `fpm`, `fpm-slim`: `php-fpm -F`. `cli`, `cli-slim`: `php -a`. `cli-builder`, `ext-builder`: `bash`. A leading option goes to `php-fpm -F` (`fpm`) or `php` (others): `docker run <image> -v`. |
 | User | `www-data`, UID and GID 33. `ext-builder` runs as root. |
 | Working directory | `/app`, owned by `www-data`. |
 | Port | `fpm`, `fpm-slim`: 9000/tcp, FastCGI only (no HTTP). Status `/fpm-status`, ping `/fpm-ping`. |
 | Healthcheck | `fpm` and `fpm-slim` only, baked: `php-fpm-healthcheck` (FastCGI, no web server needed; `PHP_FPM_PING_RESPONSE` is a literal substring). |
-| Stop signal | `fpm`, `fpm-slim`: `SIGQUIT` (graceful). |
+| Stop signal | `fpm`, `fpm-slim`: `SIGQUIT`. In-flight requests get 8 s to finish ([stopping](#stopping-and-health)). |
 | Logs | stderr only; no log files. |
 | Writable paths at runtime | `/tmp` only, plus whatever the application itself writes. |
 | Configuration | `PHP_*` environment variables, applied at start. Drop-in ini files go in `/usr/local/etc/php/conf.d/` and must sort after `10-php.ini`. |
 | Extensions | 53 compiled in; 19 shared, loaded with `PHP_EXT_ENABLE`. List: `php -m`. |
 | Snuffleupagus | Off by default. `PHP_SNUFFLEUPAGUS=<ruleset>`; rulesets in `/usr/local/etc/php/snuffleupagus/`. PHP 7.2+. |
-| `docker exec` | `docker exec <c> docker-php-entrypoint php ...` sees the env-driven ini; plain `docker exec <c> php ...` does not. |
+| `docker exec` | `docker exec <c> php ...` reads the env-driven ini from `conf.d`. On a read-only rootfs use `docker exec <c> docker-php-entrypoint php ...`. |
 | Package manager | `apk` (Wolfi), except in `fpm-slim` and `cli-slim`, which have none. No apt, `pecl` or `docker-php-ext-install`. |
 | Pinning | Tags move with patch releases and weekly rebuilds. Pin `@sha256:...` for reproducible deploys. |
 
@@ -269,7 +332,8 @@ every tag unless the row says otherwise.
 
 `docker-php-entrypoint` turns environment variables into ini files and FPM pool settings once, then
 `exec`s the command. A variable that is set but empty, or contains a newline, stops the container
-with a message naming it. Unset a variable to get the image default.
+with a message naming it (`PHP_INI_SCAN_DIR` and `PHP_FPM_STATUS_PATH` take empty as a setting).
+Unset a variable to get the image default.
 
 | Variable | Default | Sets |
 |---|---|---|
@@ -282,6 +346,7 @@ with a message naming it. Unset a variable to get the image default.
 | `PHP_TIMEZONE` | unset | `date.timezone` |
 | `PHP_ERROR_REPORTING` | `E_ALL & ~E_DEPRECATED` | `error_reporting` |
 | `PHP_DISPLAY_ERRORS` | `Off` | `display_errors`. Errors go to stderr regardless. |
+| `PHP_SESSION_COOKIE_SECURE` | `1` | `session.cookie_secure`: browsers return the session cookie over HTTPS only. Set `off` for a site served over plain HTTP, or logins do not persist. Same spellings as `PHP_CHMOD_SHIM`. |
 | `PHP_DISABLE_FUNCTIONS` | fpm: `passthru, shell_exec, exec, system, show_source, dl, popen, pcntl_exec` (the variable's baked value). cli, ext-builder: the variable is unset; the same list is baked into `10-php.ini`. cli-builder: none | Names to disable in addition to the baked list and any `disable_functions` in a mounted ini. Never replaces either. |
 | `PHP_OPCACHE_ENABLE` | `1` | `opcache.enable` |
 | `PHP_OPCACHE_MEMORY` | one eighth of the container memory limit, clamped to 256-512 MB and to at most half of the limit (at least 16 MB) | `opcache.memory_consumption`. A bare number is MB; `K`/`M`/`G` suffixes work. Below 512 MB of container memory the 256 MB floor gives way to half the limit, and the `PHP_OPCACHE_JIT_BUFFER` default shrinks to a quarter of the segment (8-64 MB). A small container is still a large share for a full cache plus JIT: set it explicitly. |
@@ -307,13 +372,49 @@ with a message naming it. Unset a variable to get the image default.
 | `PHP_FPM_WORKER_MEMORY` | `64` | Memory assumed per worker when autotuning (MB, or `K`/`M`/`G` suffix). |
 | `PHP_FPM_MAX_REQUESTS` | `1000` | `pm.max_requests` |
 | `PHP_FPM_LISTEN` | `0.0.0.0:9000` | `listen` |
-| `PHP_FPM_STATUS_PATH` | `/fpm-status` | `pm.status_path` |
+| `PHP_FPM_STATUS_PATH` | `/fpm-status` | `pm.status_path`. `off` or empty disables the status page. Read [status page](#status-page) before putting a web server in front. |
 | `PHP_FPM_ACCESS_LOG` | `/proc/self/fd/2` | `access.log` |
 | `PHP_FPM_SLOWLOG_TIMEOUT` | `10s` | `request_slowlog_timeout` |
-| `PHP_FPM_REQUEST_TERMINATE_TIMEOUT` | `600s` | `request_terminate_timeout`, a wall-clock cap per request. `max_execution_time` does not count time blocked on I/O, so only this stops a hung worker. |
+| `PHP_FPM_PROCESS_CONTROL_TIMEOUT` | `8s` | `process_control_timeout` in `php-fpm.conf`: how long a stop or reload waits for busy workers. `s`, `m`, `h` or `d` (a bare number is seconds); `0` kills in-flight requests at once. |
+| `PHP_FPM_REQUEST_TERMINATE_TIMEOUT` | `600s` | `request_terminate_timeout`, a wall-clock cap per request. `max_execution_time` does not count time blocked on I/O, so only this stops a hung worker. It kills the worker outright: no shutdown function runs, the session is not written, and an APCu lock the worker held may stay locked until FPM restarts. |
 | `PHP_FPM_EMERGENCY_RESTART_THRESHOLD`, `PHP_FPM_EMERGENCY_RESTART_INTERVAL` | `10`, `1m` | `emergency_restart_threshold`, `emergency_restart_interval` in `php-fpm.conf`: when that many workers die on SIGSEGV or SIGBUS within the interval, the master reloads and starts a fresh pool. The interval takes `s`, `m`, `h` or `d` (a bare number is seconds); `0` for either disables the restart. |
 
 The ping endpoint is fixed at `/fpm-ping` (response `pong`) and is what the healthcheck uses.
+
+Integer values are decimal, also with leading zeros.
+
+#### Stopping and health
+
+`docker stop` sends `SIGQUIT`. A pool with no requests and no open connections stops at once. Busy
+workers get `PHP_FPM_PROCESS_CONTROL_TIMEOUT` (8 s) to finish their request and are then killed. A
+reload (`SIGUSR2`, and the emergency restart) applies the same limit, and new requests queue until it
+is done. For longer requests raise it together with the stop limit, which must stay above it
+(`stop_grace_period`, `docker stop -t`, `terminationGracePeriodSeconds`).
+
+A worker holding an idle kept-alive FastCGI connection (nginx `fastcgi_keep_conn on` with an upstream
+`keepalive`) does not act on the quit until the limit ends: the stop takes about 9 s, and requests
+that arrive during a reload wait up to 8 s. `PHP_FPM_PROCESS_CONTROL_TIMEOUT=0` restores the
+immediate stop and reload, and kills in-flight requests.
+
+The healthcheck is a ping that a pool worker answers. When every worker stays busy for more than the
+probe's 2 s, the probe fails, and after three failures (about 30 s) the container is `unhealthy` with
+a working, saturated pool. Docker only marks it; Swarm, or anything else that acts on health,
+replaces it. If long requests can fill the pool, raise `PHP_FPM_MAX_CHILDREN` or the healthcheck's
+`retries`.
+
+#### Status page
+
+The status page is on by default. FPM serves it for any request whose `SCRIPT_NAME` is the status
+path, whatever `SCRIPT_FILENAME` says. A front-controller config that sends every URI to FPM with
+`SCRIPT_NAME $fastcgi_script_name` therefore publishes `/fpm-status`, and with `?full` other
+visitors' request URIs. Set `PHP_FPM_STATUS_PATH=off`, or block it in nginx:
+
+```nginx
+location = /fpm-status { return 404; }
+```
+
+In a pool config of your own, or with the entrypoint bypassed, do not leave `pm.status_path` empty:
+FPM then answers a request with an empty `SCRIPT_NAME` with the status page. Omit the directive.
 
 **Huge pages.** Both switches are off by default and need transparent huge pages in `madvise` or `always`
 mode on the host (`/sys/kernel/mm/transparent_hugepage/enabled`). With `never` the entrypoint logs one
@@ -349,8 +450,10 @@ lowercase letters, digits, underscore, comma and space is refused too.
 The check covers the command the entrypoint hands off to. `php -n`, `-c` or `-d disable_functions=`
 on that command line changes the ini after the check and bypasses it.
 
-`docker exec <container> php ...` does not see the env-driven ini. Use
-`docker exec <container> docker-php-entrypoint php ...` to apply it.
+`docker exec <container> php ...` reads the generated ini files in `conf.d`. It does not see what the
+entrypoint only exports to its own process tree (`PHP_INI_SCAN_DIR`, the chmod shim's `LD_PRELOAD`,
+`USE_ZEND_ALLOC_HUGE_PAGES`), so on a read-only rootfs, where the generated files are in a private
+`/tmp` directory, use `docker exec <container> docker-php-entrypoint php ...`.
 
 ### Read-only root filesystem
 
@@ -505,7 +608,7 @@ the smoke test's assertions, and lists each extension's source, linkage, PHP ran
 - **19 are shared modules**, built but not loaded. Load them with `PHP_EXT_ENABLE: "ldap,uuid"`:
   `amqp`, `brotli`, `bz2`, `event`, `ffi` (7.4+), `ldap`, `lz4`, `mcrypt` (7.x),
   `mongodb` (8.1+), `msgpack`, `pcov` (7.1+), `protobuf` (8.2+), `snuffleupagus` (7.2+),
-  `swoole` (8.2+), `tidy`, `uuid`, `xdebug`, `xmlrpc` (7.x), `yaml`.
+  `swoole` (8.2 to 8.5), `tidy`, `uuid`, `xdebug`, `xmlrpc` (7.x), `yaml`.
 
 `php-ext-enable` refuses an unknown or unavailable name and lists what the image has. `xdebug` and
 `snuffleupagus` load as Zend extensions automatically. `ffi` is shipped disabled because it bypasses
@@ -603,6 +706,17 @@ ENV PHP_EXT_ENABLE=myext
   client for its files on any version) and `fatal_error_backtraces = Off` (a PHP 8.5 directive that older
   versions ignore). cli-builder keeps assertions on for test suites. Override any of them with a drop-in
   `99-*.ini`.
+- Session ids are 48 characters of 6 bits on 7.1-8.3 (7.0 has no such setting). 8.4 and later use
+  PHP's default of 32 characters of 4 bits, because they deprecate both `session.sid_*` settings.
+
+**Upload check.** Under Snuffleupagus, `sp-upload-check` rejects an upload containing `<?php` or
+`<?=`, scanning the whole file (under 0.3 s for 100 MB). Past the first 4096 bytes `<?=` counts only
+when text follows it (a comment, or 8 bytes of printable ASCII), because compressed media contains
+those three bytes by chance. Limits: bare `<?` (`short_open_tag` is on) is not matched, a `<?=` past
+4096 bytes followed by binary bytes passes, and a valid zip, gzip, bzip2 or xz file is not looked
+into. It catches ordinary webshells; keep upload directories non-executable. Legitimate uploads that
+contain `<?php`, such as an article saved as a text file or an uncompressed SQL dump, are rejected
+too while Snuffleupagus is on; upload them compressed (zip, gzip, bzip2, xz).
 
 **ImageMagick policy.** Every image ships `/opt/imagemagick/etc/ImageMagick-7/policy.xml` (source:
 `conf/imagemagick-policy.xml`, derived from upstream's `policy-secure` and `policy-websafe`
@@ -677,7 +791,7 @@ directories. Other modes pass through. Enable it with `PHP_CHMOD_SHIM=true`.
   come from `packages.wolfi.dev/os` only. The runtime layer runs `apk upgrade`, so a rebuild picks up
   Wolfi fixes published since the digest was pinned.
 - **Compiler per PHP era** (`compiler` in `matrix.json`). PHP 7.0-8.4 build with GCC 16.2, PGO and no
-  LTO, because GCC's LTO rejects the HYBRID VM's global register variables. PHP 8.5 builds with
+  LTO, because GCC's LTO rejects the HYBRID VM's global register variables. PHP 8.5 and 8.6 build with
   clang 19, PGO and ThinLTO, which gives the TAILCALL VM. Both come from Wolfi packages. `-std=gnu17`
   is pinned for every version, because GCC 15's `gnu23` default breaks K&R-style code in php-src and
   PECL sources.
@@ -685,18 +799,18 @@ directories. Other modes pass through. Enable it with `PHP_CHMOD_SHIM=true`.
   `-march=armv8-a -mtune=generic`. `-v3` is `-march=x86-64-v3` on amd64 and `-march=armv9-a` on
   arm64, with a startup check on amd64 (see [Tags](#tags)). `ext-builder-v3` presets the same
   `-march`/`-mtune` as default `CFLAGS`. Flags: `php/cflags.sh`.
-- **Dependencies by era.** PHP 8.1-8.5 link Wolfi's libraries, including its system OpenSSL 4, so one
+- **Dependencies by era.** PHP 8.1-8.6 link Wolfi's libraries, including its system OpenSSL 4, so one
   OpenSSL runs in the process: smoke fails an image that carries a `libssl` or `libcrypto` of major 1
-  or 3. Every PHP 8.1-8.5 build carries a patch that widens the `SSL_CTX` options in `ext/openssl`
+  or 3. Every PHP 8.1-8.6 build carries a patch that widens the `SSL_CTX` options in `ext/openssl`
   to 64 bits, and 8.1 also needs one for OpenSSL 4's opaque `ASN1_STRING`. PHP 7.0-8.0 vendor, from
   `deps/versions.lock` and linked statically, OpenSSL 1.1.1w (with a private openssldir,
-  `/etc/ssl/openssl-1.1`), ICU (67.1 on 7.0-7.3, 70.1 on 7.4-8.0), and libxml2 2.9.14 and libxslt
-  1.1.35 from Debian trixie's source
-  packages with Debian's security patches. No end-of-life `libssl.so` ships. PHP 7.0-7.2 also get a
+  `/etc/ssl/openssl-1.1`) with Debian 11's patches (continued by Freexian's Extended LTS), ICU (67.1 on 7.0-7.3, 70.1 on 7.4-8.0), and
+  libxml2 2.9.14 and libxslt 1.1.35 from Debian trixie's source packages with Debian's security
+  patches. No end-of-life `libssl.so` ships. PHP 7.0-7.2 also get a
   vendored curl. ImageMagick is built from source in every image and carries
   static libheif, libde265 and dav1d, which Trivy cannot see either.
 - **PGO on real applications.** Each tier replays PrestaShop, WordPress, Laravel and Symfony (plus
-  Drupal on 8.4 and 8.5) through an instrumented `php-fpm` (one static pool per app, requests sent
+  Drupal on 8.4 and later) through an instrumented `php-fpm` (one static pool per app, requests sent
   over FastCGI with `php-fcgi`, pool stopped with SIGQUIT and a `process_control_timeout` long
   enough for every worker to leave through `exit()` and write its profile) under the `opcache.ini`
   the image ships, and an instrumented CLI runs a CLI workload alongside. The release build compiles
@@ -709,20 +823,24 @@ directories. Other modes pass through. Enable it with `PHP_CHMOD_SHIM=true`.
 
   | Tier floor | Serves | PrestaShop | Laravel skeleton | Symfony | WordPress | Drupal |
   |---|---|---|---|---|---|---|
-  | 8.5 | 8.5 | 9.2.1 | 12.12.2 | 7 | 7.1.5 | 11.4.11 |
-  | 8.4 | 8.4 | 8.2.9 | 12.12.2 | 7 | 7.1.5 | 11.4.11 |
+  | 8.6 | 8.6 | 9.2.2 | 13.11.0 | 7 | 7.2 | 11.4.15 |
+  | 8.5 | 8.5 | 9.2.2 | 12.12.2 | 7 | 7.1.5 | 11.4.15 |
+  | 8.4 | 8.4 | 8.2.9 | 12.12.2 | 7 | 7.1.5 | 11.4.15 |
   | 8.2 | 8.2, 8.3 | 8.2.9 | 12.12.2 | 7 | 7.1.5 | none |
   | 8.1 | 8.1 | 8.2.9 | 10.3.3 | 6.4 | 7.1.5 | none |
   | 7.2 | 7.2-8.0 | 8.2.9 | 6.20.1 | 5.4 | 6.9.12 | none |
   | 7.1 | 7.1 | 1.7.8.11 | 5.8.35 | 4.4 | 6.5.15 | none |
   | 7.0 | 7.0 | 1.6.1.24 | 5.5.28 | 3.4 | 6.5.15 | none |
 
+  The Symfony 7 applications of the `8.4` tier and up resolve `http-kernel` to 7.4, not 8.x: every
+  8.x `http-kernel` without a known advisory conflicts with their `framework-bundle` 7.4.
+
 - **Pinned sources.** Every fetched tarball is verified by sha256 (`deps/fetch-verified.sh`). PHP
   releases are also GPG-verified against php.net's release keys (`php/release-keys.asc`); PECL
   sources are pinned in `php/pecl.lock`. The one exception among fetched source tarballs is
   PrestaShop's en-US translation packs, fetched as `latest` because upstream re-exports them in
   place; the fetch scripts check the archive's shape instead. Two installs are not tarball-pinned:
-  `cli-builder` runs an unpinned `npm install -g semantic-release`, and Composer's installer is
+  `cli-builder` installs `semantic-release` by version with npm, and Composer's installer is
   verified against a signature fetched live from getcomposer.org. Source patches: [deps/patches/README.md](deps/patches/README.md).
 - **Build inputs.** Each image carries `com.lotuswebagency.inputs-hash`, a hash of its build inputs
   (`scripts/inputs-hash.sh`).
@@ -818,17 +936,20 @@ docker buildx imagetools inspect lotuswebagency/php:8.5-fpm --raw \
   | jq -r '.manifests[] | select(.platform.architecture == "arm64") | .digest'
 ```
 
-**What Trivy sees.** The CI gate scans every flavor for fixable CRITICAL and HIGH findings and
-reports none. The accepted findings are node-tar 7.5.22 in `cli-builder`, which both its npm and
+**What Trivy sees.** The CI gate scans every flavor for fixable CRITICAL and HIGH findings in the
+packages Trivy sees, and reports none. The accepted findings are node-tar 7.5.22 in `cli-builder`, which both its npm and
 the npm inside semantic-release bundle: nineteen HIGH CVEs, CVE-2026-140230, CVE-2026-140231 and
 CVE-2026-140234 to CVE-2026-140252 except CVE-2026-140237 and CVE-2026-140243, fixed in tar 8.0.0 and later but not yet bundled by any
 npm release; see [Accepted findings](SECURITY.md#accepted-findings). They are suppressed through the
 `.trivyignore` generated from `vex/php.openvex.json`, so a scan without that file shows them. Trivy reads the apk database, so it does not see what is outside it:
 
+- the PHP interpreter and its bundled extensions, the PECL extensions, and the source patches
+  applied to them. A clean scan says nothing about PHP CVEs (see
+  [Older PHP versions](#older-php-versions)).
 - libraries built from source and linked statically or kept under `/opt`: ImageMagick (with static
   libheif, libde265 and dav1d) in every image; OpenSSL 1.1.1w, ICU, libxml2 and libxslt in the 7.0-8.0 images; curl in 7.0-7.2.
-  libxml2 and libxslt are Debian trixie's 2.9.14 and 1.1.35 with Debian's security patches. These are
-  tracked by hand through the pins in `deps/versions.lock`.
+  libxml2 and libxslt are Debian trixie's 2.9.14 and 1.1.35 with Debian's security patches, OpenSSL
+  has Debian 11 LTS's, and curl some distro backports. These are tracked by hand through the pins in `deps/versions.lock`.
 - `mariadb-dump`, `mariadb-admin` and `mariadb-check`, which are copied into the image.
 
 Trivy ignores `affected` VEX statements and ours are all `affected`, so scanners still show those
@@ -943,7 +1064,7 @@ building and publishing. Merging it (a merge commit) takes the copy path when th
 copied by digest to the GHCR staging repository, scanned again with the day's Trivy database, signed,
 attested and put in a manifest list there; nothing is rebuilt. Otherwise (any check fails, the GitHub
 API errors, the weekly schedule, a
-manual dispatch) the release builds, tests, signs and attests every image in the staging repository
+manual dispatch, a re-run after an attempt that may have published) the release builds, tests, signs and attests every image in the staging repository
 itself, and the run's summary says why. Either way each signed manifest list is then copied to Docker
 Hub with its signatures and attestations, and only then are the tags moved. A weekly rebuild (Mondays
 19:10 UTC) runs on `main`.
@@ -1001,7 +1122,7 @@ of the same tag. Configuration and tag differences for `php-fpm-with-ext` are in
   `apk search` for the rest. See [Adding your own extension](#adding-your-own-extension).
 - **CPU:** the amd64 baseline needs `x86-64-v2`, which Wolfi's packages are built for. `-v3` tags
   refuse to start on an amd64 CPU below `x86-64-v3`.
-- **OpenSSL:** PHP 8.1 to 8.5 use OpenSSL 4 (Debian-based images ship OpenSSL 3). An extension
+- **OpenSSL:** PHP 8.1 to 8.6 use OpenSSL 4 (Debian-based images ship OpenSSL 3). An extension
   compiled against `libssl.so.3` must be rebuilt in an `ext-builder` stage of the same tag.
 - **MySQL and MariaDB tools:** the client is MariaDB 13.1. `mysql`, `mysqldump`, `mysqladmin` and
   `mysqlcheck` are wrapper scripts that run the `mariadb*` tool of the same role. They prefer TLS
@@ -1022,7 +1143,7 @@ The Lotus Web Agency image family on Docker Hub:
 
 | Image | What it does |
 |---|---|
-| [`lotuswebagency/php`](https://hub.docker.com/r/lotuswebagency/php) — [source](https://github.com/LotusWebAgency/docker-images-php) | PHP 7.0 to 8.5 compiled from source on Wolfi, hardened and signed |
+| [`lotuswebagency/php`](https://hub.docker.com/r/lotuswebagency/php) — [source](https://github.com/LotusWebAgency/docker-images-php) | PHP 7.0 to 8.6 compiled from source on Wolfi, hardened and signed |
 | [`lotuswebagency/mysql-percona`](https://hub.docker.com/r/lotuswebagency/mysql-percona) — [source](https://github.com/LotusWebAgency/docker-images-mysql-percona) | Percona Server for MySQL 8.4 and 9.7 LTS with XtraBackup, compiled from source with PGO and hardened |
 | [`lotuswebagency/nginx-nodejs`](https://hub.docker.com/r/lotuswebagency/nginx-nodejs) — [source](https://github.com/LotusWebAgency/docker-images-nginx-nodejs) | Rootless Node.js runtime behind Nginx, with sanitized logs and optional Loki delivery |
 | [`lotuswebagency/angie`](https://hub.docker.com/r/lotuswebagency/angie) — [source](https://github.com/LotusWebAgency/docker-images-angie) | Public-facing reverse proxy and TLS terminator: Angie, the nginx fork, with brotli, zstd and cache-purge |

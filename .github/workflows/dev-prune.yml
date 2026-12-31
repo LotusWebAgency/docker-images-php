@@ -53,11 +53,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-
       # Needed by `docker buildx imagetools inspect`, which resolves the
-      # children of the kept manifest lists (eight lookups at a time).
+      # children of the kept manifest lists (eight lookups at a time) and needs
+      # no builder, so none is started.
       - name: Log in to GHCR
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
@@ -77,7 +75,7 @@ jobs:
       actions: write
       contents: read
       pull-requests: read
-    uses: LotusWebAgency/docker-images-workflows/.github/workflows/cache-cleanup.yml@fe0f454b24839f59d7bf02f09cc00d70be48a7cc # v1
+    uses: LotusWebAgency/docker-images-workflows/.github/workflows/cache-cleanup.yml@3e2db3d37fdbd70edab46306285457602a6f859d # v1
     with:
       keep-newest-prefixes: "cache-trivy- php-src-"
       max-idle-days: 7

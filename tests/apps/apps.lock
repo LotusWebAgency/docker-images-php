@@ -15,7 +15,7 @@
 composer-lts      -     2.2.34      8ccdb1cb7916d8e383802388065308e2f3360f0d94f96490d1eb7a4b603fd3ef  https://getcomposer.org/download/2.2.34/composer.phar
 composer          -     2.11.4      564e8ef1c09f08d3e3244b652e61379ee5153a8ea014debce0490ac9f81ec8de  https://getcomposer.org/download/2.11.4/composer.phar
 #
-# PrestaShop: two sources, by release. 9.2.1 has no zip anywhere, so its tree comes
+# PrestaShop: two sources, by release. 9.2.2 has no zip anywhere, so its tree comes
 # from the vendor's own Docker image (the sha256 column of a prestashop-image row is
 # the manifest digest; host-prep.sh streams /var/www/html out of it). 1.6 to 8.2 are
 # the official GitHub release zips (prestashop-zip rows, sha256 of the file fetched
@@ -24,16 +24,16 @@ composer          -     2.11.4      564e8ef1c09f08d3e3244b652e61379ee5153a8ea014
 # index.php and a readme; 1.6 is a flat zip with a prestashop/ directory) that build.sh
 # unpacks. 1.7 to 8.2 carry vendor/ and composer.lock (1.6 has neither); the tree is the
 # release, not an image built on top of it.
-prestashop-image     9.2  9.2.1  bfe62297c2b52344c679eaf74f9dfde26ab6a6db2d33dc7cdc692e554d51120a  docker://prestashop/prestashop:9.2.1-8.1
+prestashop-image     9.2  9.2.2  9516bbb5543a33449f1673f5911a644225fc8549bdaeeb3dc82eca2342779018  docker://prestashop/prestashop:9.2.2-8.1
 # The installer downloads the en-US pack even for English, with no offline path.
 # Upstream re-exports these zips in place with every release, so the lang rows
 # are `latest`: fetch.sh checks the zip's shape (en-US/*.xlf only) instead of a
 # hash and logs the sha256 it got.
-prestashop-lang      9.2  9.2.1  latest  https://i18n.prestashop-project.org/translations/9.2.1/en-US/en-US.zip
+prestashop-lang      9.2  9.2.2  latest  https://i18n.prestashop-project.org/translations/9.2.2/en-US/en-US.zip
 # The release image ships composer.lock but no composer.json; the tag's own file
 # is what the lock's content-hash was made from and what suite/builder.sh needs.
 # (The release zips are the same: composer.lock, no composer.json.)
-prestashop-composer  9.2  9.2.1  8647a4ac746e67fabbf140a77c62236f22eca5cc699db9797928f009a545ec9d  https://raw.githubusercontent.com/PrestaShop/PrestaShop/9.2.1/composer.json
+prestashop-composer  9.2  9.2.2  deecb0289465d6522c0a7d6d7c37e63af3fe1f16c886e72eb856a018909c2990  https://raw.githubusercontent.com/PrestaShop/PrestaShop/9.2.2/composer.json
 # 8.2: the newest 8.2.x patch. PrestaShop's devdocs stop 8.2 at PHP 8.1; tests/apps/sets
 # runs it up to 8.4, cache:warmup excepted (tests/apps/known-failures has why).
 prestashop-zip       8.2  8.2.9  fdf5c1134404369d765a9f8c611af63da0d176c2d316a12f7725a84bd6bedf0d  https://github.com/PrestaShop/PrestaShop/releases/download/8.2.9/prestashop_8.2.9.zip
@@ -52,7 +52,7 @@ prestashop-composer  1.7  1.7.8.11  e93e62f2f853ead75d5a0d514e18a714f1df75f965fc
 prestashop-zip       1.6  1.6.1.24  4d8991fbad38766baee66793b52f586e48eadc79d68c0a5fc81830bdb38bb00e  https://github.com/PrestaShop/PrestaShop/releases/download/1.6.1.24/prestashop_1.6.1.24.zip
 # WordPress: the newest patch of each line in tests/apps/sets; 4.9.36 runs
 # on php 7.0/7.2, 5.9.21 on 7.0/8.1, 6.9.12 on 7.2/8.5, 7.1.5 on 7.4 up to 8.5 (hashes checked against the .sha1 that
-# wordpress.org serves next to each tarball). wp-cli 2.12.0 (phar) runs on php 5.6+.
+# wordpress.org serves next to each tarball). wp-cli 2.12.0 (phar) runs on php 5.6+; 3.x requires 7.2.24, above the 7.0 sets.
 #
 # Every set also carries WooCommerce, Akismet, Contact Form 7, Yoast SEO, Classic Editor, Wordfence, WPForms Lite,
 # All-in-One WP Migration and Redis Object Cache (rhubarbgroup/redis-cache, with its object-cache.php drop-in; phpredis
@@ -61,20 +61,20 @@ prestashop-zip       1.6  1.6.1.24  4d8991fbad38766baee66793b52f586e48eadc79d68c
 # on WooCommerce 6.5.x: readme 7.0, header 7.2; WordPress enforces the header), fit the set's WordPress release and the
 # set's php-min -- the PHP the fixture is built on. No plugin lacks a release for any set.
 wp-cli           -     2.12.0      ce34ddd838f7351d6759068d09793f26755463b4a4610a5a5c0a97b68220d85c  https://github.com/wp-cli/wp-cli/releases/download/v2.12.0/wp-cli-2.12.0.phar
-# 7.1 / php 7.4 .. 8.5. WooCommerce 11.3.1 is tested up to WP 7.1; Akismet 5.7.2, Contact Form 7 6.1.7 (6.2.x wants WP 7.1 and PHP 8.3),
-# Yoast SEO 28.9 (PHP 7.4) and WPForms Lite 2.0.6 are the newest releases that declare PHP <= 7.4.
+# 7.1 / php 7.4 .. 8.5. WooCommerce 11.4.1 requires WP 7.1; Akismet 5.7.2, Contact Form 7 6.1.7 (6.2.x wants WP 7.1 and PHP 8.3),
+# Yoast SEO 29.1 (PHP 7.4) and WPForms Lite 2.0.6 are the newest releases that declare PHP <= 7.4.
 wordpress        7.1   7.1.5       053857d980eaee8702c617c685948becb9be2523ba0dcbc98e4dbb2300367c79  https://wordpress.org/wordpress-7.1.5.tar.gz
-woocommerce              7.1   11.3.2      fc14c4f29b37ce23074bddd243784dcffdd4f991cfe87c24c2a5ff3278881455  https://downloads.wordpress.org/plugin/woocommerce.11.3.2.zip
+woocommerce              7.1   11.4.1      6070f03b539574e8f74e1fecbe46f310f8319bdc5b75e67f2c080c1f0834b478  https://downloads.wordpress.org/plugin/woocommerce.11.4.1.zip
 akismet                  7.1   5.7.2       a098f4edb7fd303f45fd52a4e21c3065eb2ceba76c75481fa6396b89be48b613  https://downloads.wordpress.org/plugin/akismet.5.7.2.zip
 contact-form-7           7.1   6.1.7       aedc5cc878e1e62187882286e0711168491d744be547addc063311999ef1468d  https://downloads.wordpress.org/plugin/contact-form-7.6.1.7.zip
-wordpress-seo            7.1   29.0        d4d85f0aec12aef0a14021944c443ce94c6c23c717a7c814e93716d029b69043  https://downloads.wordpress.org/plugin/wordpress-seo.29.0.zip
+wordpress-seo            7.1   29.1        7fbb05fc35ff841f314d41d8e5b1d72e585036a31f8187891d0823e4c75cdc07  https://downloads.wordpress.org/plugin/wordpress-seo.29.1.zip
 classic-editor           7.1   1.7.0       7cc7799b0b7d820fbb7528dbff8027c736e52513992416cb37279f44d3d9dd77  https://downloads.wordpress.org/plugin/classic-editor.1.7.0.zip
 wordfence                7.1   9.2.1       828474ed6421052544318e71644654a99f6d0e8684ba7e0900d37c86c33918c3  https://downloads.wordpress.org/plugin/wordfence.9.2.1.zip
 wpforms-lite             7.1   2.0.6       09b7c7f69cbd46fbcd53614284e7db61e82027120f76ec308af4bfa18b6eed76  https://downloads.wordpress.org/plugin/wpforms-lite.2.0.6.zip
-all-in-one-wp-migration  7.1   7.114       15f8375f82fc7c1082d36d581d133224b9f32ba880f3b888ca15a1af73a65394  https://downloads.wordpress.org/plugin/all-in-one-wp-migration.7.114.zip
-redis-cache              7.1   3.1.1       551121b940085387596361b389c255bb1a08f3f69766f6ef6bb2decaa6d9c387  https://downloads.wordpress.org/plugin/redis-cache.3.1.1.zip
+all-in-one-wp-migration  7.1   7.115       4e33168ffa49527a5b9db82df466626cf9046133975bee768da649b9bc7b6a31  https://downloads.wordpress.org/plugin/all-in-one-wp-migration.7.115.zip
+redis-cache              7.1   3.1.2       3bb0655d810ade7d9f09bc5c59ba790ad9bc16619a042b5b97036d7747a9d26b  https://downloads.wordpress.org/plugin/redis-cache.3.1.2.zip
 # 6.9 / php 7.2 (8.5 too). WooCommerce 7.6.2 is the newest with a 7.2 header (7.7 wants 7.3). Contact Form 7 5.7.7
-# (5.8 wants PHP 7.4), Yoast SEO 20.4 (20.5 wants PHP 7.2.5), Akismet 5.7.2 and WPForms Lite 2.0.4 (PHP 7.2) are
+# (5.8 wants PHP 7.4), Yoast SEO 20.4 (20.5 wants PHP 7.2.5), Akismet 5.7.2 and WPForms Lite 2.0.6 (PHP 7.2) are
 # the newest whose WordPress and PHP minimums fit.
 wordpress        6.9   6.9.12      9a3c0b04cb05186f6b2cad955bd6b0d709ea21985476c8ace425ffd336fcb513  https://wordpress.org/wordpress-6.9.12.tar.gz
 woocommerce              6.9   7.6.2       1a164e0a83827a6e40d56baf0a12171ac6dc1b9f3a75f9e887319e86a2f6694f  https://downloads.wordpress.org/plugin/woocommerce.7.6.2.zip
@@ -83,9 +83,9 @@ contact-form-7           6.9   5.7.7       913583ac1d590daac3971791d6b5441d4d429
 wordpress-seo            6.9   20.4        b42836f065b00811ca6725abe54597ba3851177e51380b6187ad3cb9ca252b8e  https://downloads.wordpress.org/plugin/wordpress-seo.20.4.zip
 classic-editor           6.9   1.7.0       7cc7799b0b7d820fbb7528dbff8027c736e52513992416cb37279f44d3d9dd77  https://downloads.wordpress.org/plugin/classic-editor.1.7.0.zip
 wordfence                6.9   9.2.1       828474ed6421052544318e71644654a99f6d0e8684ba7e0900d37c86c33918c3  https://downloads.wordpress.org/plugin/wordfence.9.2.1.zip
-wpforms-lite             6.9   2.0.4       0417412b098809eb8bf439b4c4d3419bc3e3343b199ba5d9a5dfd436a2415f7a  https://downloads.wordpress.org/plugin/wpforms-lite.2.0.4.zip
-all-in-one-wp-migration  6.9   7.114       15f8375f82fc7c1082d36d581d133224b9f32ba880f3b888ca15a1af73a65394  https://downloads.wordpress.org/plugin/all-in-one-wp-migration.7.114.zip
-redis-cache              6.9   3.1.1       551121b940085387596361b389c255bb1a08f3f69766f6ef6bb2decaa6d9c387  https://downloads.wordpress.org/plugin/redis-cache.3.1.1.zip
+wpforms-lite             6.9   2.0.6       09b7c7f69cbd46fbcd53614284e7db61e82027120f76ec308af4bfa18b6eed76  https://downloads.wordpress.org/plugin/wpforms-lite.2.0.6.zip
+all-in-one-wp-migration  6.9   7.115       4e33168ffa49527a5b9db82df466626cf9046133975bee768da649b9bc7b6a31  https://downloads.wordpress.org/plugin/all-in-one-wp-migration.7.115.zip
+redis-cache              6.9   3.1.2       3bb0655d810ade7d9f09bc5c59ba790ad9bc16619a042b5b97036d7747a9d26b  https://downloads.wordpress.org/plugin/redis-cache.3.1.2.zip
 # 5.9 / php 7.0 (8.1 too). WooCommerce 6.4.2 (header: WP 5.7, PHP 7.0; 6.5 wants PHP 7.2), Akismet 5.3.7 (5.4 wants
 # PHP 7.2), Contact Form 7 5.6.4 (5.7 says WP 6.0), Yoast SEO 19.13 (20.0 says WP 6.0), WPForms Lite 1.9.2.3 (1.9.3
 # wants PHP 7.1). Wordfence, Classic Editor and All-in-One WP Migration as in 4.9. Redis Object Cache 2.0.26, see 4.9.
@@ -97,13 +97,13 @@ wordpress-seo            5.9   19.13       93ebcc5bdbc6d68cf198649abd9879c732781
 classic-editor           5.9   1.7.0       7cc7799b0b7d820fbb7528dbff8027c736e52513992416cb37279f44d3d9dd77  https://downloads.wordpress.org/plugin/classic-editor.1.7.0.zip
 wordfence                5.9   9.2.1       828474ed6421052544318e71644654a99f6d0e8684ba7e0900d37c86c33918c3  https://downloads.wordpress.org/plugin/wordfence.9.2.1.zip
 wpforms-lite             5.9   1.9.2.3     130ba1a4f2396a8e183b8ce732c9bc8a3cf6698890f6f216550188e78e082fda  https://downloads.wordpress.org/plugin/wpforms-lite.1.9.2.3.zip
-all-in-one-wp-migration  5.9   7.114       15f8375f82fc7c1082d36d581d133224b9f32ba880f3b888ca15a1af73a65394  https://downloads.wordpress.org/plugin/all-in-one-wp-migration.7.114.zip
+all-in-one-wp-migration  5.9   7.115       4e33168ffa49527a5b9db82df466626cf9046133975bee768da649b9bc7b6a31  https://downloads.wordpress.org/plugin/all-in-one-wp-migration.7.115.zip
 redis-cache              5.9   2.0.26      c881088286ccb789a307313a79d67fac0ec83817452c640f44e00249dbcebe1d  https://downloads.wordpress.org/plugin/redis-cache.2.0.26.zip
 # 4.9 / php 7.0 (7.2 too). WooCommerce 3.8.3 is the last whose readme says Requires at least 4.9 (3.9.x says 5.0).
 # Yoast SEO 12.4 is the last that says 4.9 (12.5 says 5.2); wordpress.org does not list releases before 18.0 in its
 # API or SVN, but the zips are still served and the pin is the zip. Contact Form 7 5.1.9 (5.2 says 5.3) and WPForms
 # Lite 1.7.2.1 (1.7.3 says 5.2) are the last for 4.9; Akismet 4.1.12 is the newest that fits (5.3.x says 5.8).
-# Classic Editor 1.7.0 and All-in-One WP Migration 7.114 are current and already declare 4.9 / 3.3. Wordfence 8.1.0, not
+# Classic Editor 1.7.0 and All-in-One WP Migration 7.115 are current and already declare 4.9 / 3.3. Wordfence 8.1.0, not
 # the current 9.1.1 (which declares 4.7): from 8.1.1 on its REST credentials check calls WP_REST_Request::has_param(),
 # which 4.9 does not have, so POST /wp/v2/users is a fatal there (measured on 4.9.33); 8.1.0 is the newest without it. Redis Object Cache 2.0.26 (Requires PHP 5.6): 2.1.0 is the last that declares PHP 7.0 but is broken on
 # WordPress 6.5 (its add_multiple(), which core calls from 6.0, leaves the result `true` in the runtime cache instead
@@ -116,7 +116,7 @@ wordpress-seo            4.9   12.4        47e38fcce48dc64e97e1afb882bb030fca794
 classic-editor           4.9   1.7.0       7cc7799b0b7d820fbb7528dbff8027c736e52513992416cb37279f44d3d9dd77  https://downloads.wordpress.org/plugin/classic-editor.1.7.0.zip
 wordfence                4.9   8.1.0       aac04c6c83b888118cb8374175e1ec0caebe1c78f139420ed3366be71759943c  https://downloads.wordpress.org/plugin/wordfence.8.1.0.zip
 wpforms-lite             4.9   1.7.2.1     5cb5d12169b56cbf2054bfa72a52c125b5c5de43381149ec28449f2f06bc7c43  https://downloads.wordpress.org/plugin/wpforms-lite.1.7.2.1.zip
-all-in-one-wp-migration  4.9   7.114       15f8375f82fc7c1082d36d581d133224b9f32ba880f3b888ca15a1af73a65394  https://downloads.wordpress.org/plugin/all-in-one-wp-migration.7.114.zip
+all-in-one-wp-migration  4.9   7.115       4e33168ffa49527a5b9db82df466626cf9046133975bee768da649b9bc7b6a31  https://downloads.wordpress.org/plugin/all-in-one-wp-migration.7.115.zip
 redis-cache              4.9   2.0.26      c881088286ccb789a307313a79d67fac0ec83817452c640f44e00249dbcebe1d  https://downloads.wordpress.org/plugin/redis-cache.2.0.26.zip
 laravel-app       13    13.11.0     afd5c6f2d147287b6ccc04b505cc673e12bb583ceb4d68c763c5c2646431639d  https://github.com/laravel/laravel/archive/refs/tags/v13.11.0.tar.gz
 laravel-app       9     9.5.2       3ca1fd3bebe4ceacbc37f8508a2a8ab97974b5107829a975b2163977f4b01d58  https://github.com/laravel/laravel/archive/refs/tags/v9.5.2.tar.gz

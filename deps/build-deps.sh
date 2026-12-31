@@ -53,6 +53,23 @@ fetch() {  # fetch <url> <sha256> <dest>
   bash "${HERE}/fetch-verified.sh" "$1" "$2" "$3"
 }
 
+# Named patches from a distro's series, for a release the whole series was not
+# written against. Same zero-fuzz rule.
+apply_distro_patches() {  # apply_distro_patches <srcdir> <side-row> <patch ...>
+  local src="$1" row="$2" sha url patch_name
+  shift 2
+  read -r _ _ _ _ sha url < <(grep -E "^legacy[[:space:]]+${row}[[:space:]]" "${HERE}/versions.lock")
+  fetch "$url" "$sha" "/tmp/${row}.tar"
+  rm -rf "$src/debian"
+  tar xf "/tmp/${row}.tar" -C "$src"
+  rm -f "/tmp/${row}.tar"
+  for patch_name in "$@"; do
+    patch -d "$src" -p1 --batch --forward --fuzz=0 -i "$src/debian/patches/${patch_name}.patch" >/dev/null
+    echo "applied ${patch_name} from ${row}"
+  done
+  rm -rf "$src/debian"
+}
+
 # Debian's patch series, applied with the same zero-fuzz rule as deps/patches. The
 # series is applied whole except the patches named after the source directory:
 # those change the installed config scripts or pkg-config files in ways that
@@ -76,7 +93,7 @@ while read -r era name version applies sha url; do
   [ "$era" = "legacy" ] || continue
   # Side inputs of the row above them (the Debian patch tarballs), fetched by that
   # row's recipe.
-  case "$name" in *-debian) continue ;; esac
+  case "$name" in *-debian|*-ubuntu) continue ;; esac
   in_range "$applies" "$PHP_VERSION" || continue
 
   echo "=== building $name $version for php $PHP_VERSION"
@@ -87,7 +104,7 @@ while read -r era name version applies sha url; do
   rm -f "/tmp/${name}.tar"
 
   case "$name" in
-    libxml2|libxslt)
+    libxml2|libxslt|openssl)
       read -r _ _ _ _ debian_sha debian_url < <(grep -E "^legacy[[:space:]]+${name}-debian[[:space:]]" "${HERE}/versions.lock")
       fetch "$debian_url" "$debian_sha" "/tmp/${name}-debian.tar"
       tar xf "/tmp/${name}-debian.tar" -C "$work"
@@ -125,6 +142,13 @@ while read -r era name version applies sha url; do
         && make -j"$(nproc)" && make install )
       ;;
     openssl)
+      # Skipped: Set-systemwide-default-settings raises the minimum protocol to
+      # TLS 1.2 and the security level to 2 through apps/openssl.cnf. The image
+      # ships its own openssl.cnf and keeps 1.1.1w's upstream defaults. The
+      # other non-CVE patches touch Debian's build targets, man pages, shared
+      # linking, 32-bit x86 assembly and c_rehash, none of which this static
+      # build changes behavior with.
+      apply_debian_series "$work" Set-systemwide-default-settings-for-libssl-users.patch
       # no-legacy is a 3.x-only ./config option; 1.1.1w rejects it as
       # "Unsupported options".
       #
@@ -150,6 +174,12 @@ while read -r era name version applies sha url; do
         && make -j"$(nproc)" && make install )
       ;;
     curl)
+      # Fixed: the HIGH and MEDIUM CVEs named here. Not fixed (the distro
+      # backports do not apply to 8.17.0): CVE-2026-6253, -6429, -7168, -8925,
+      # -8927, -9079, -11856, -19931 and -111954.
+      apply_distro_patches "$work" curl-debian \
+        CVE-2026-1965_1 CVE-2026-1965_2 CVE-2026-3805 CVE-2026-5545
+      apply_distro_patches "$work" curl-ubuntu CVE-2026-3783 CVE-2026-92392
       ( cd "$work" && ./configure --prefix="$PREFIX" --with-openssl="$PREFIX" \
           --disable-ldap --disable-ldaps --without-libpsl --enable-versioned-symbols \
         && make -j"$(nproc)" && make install )

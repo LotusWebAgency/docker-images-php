@@ -39,7 +39,7 @@ people deploy on it, on the data they already have.
 laravel      9      8.0,8.2       hardened              mariadb
 laravel      10     8.1,8.3       hardened              mariadb
 laravel      12     8.2,8.5       hardened              mariadb
-laravel      13     8.3-8.5       builder,v3,hardened   mariadb
+laravel      13     8.3-8.6       builder,v3,hardened   mariadb
 wordpress    4.9    7.0,7.2       -                     mariadb
 wordpress    5.9    7.0,8.1       -                     mariadb
 wordpress    6.9    7.2,8.5       hardened              mariadb
@@ -62,7 +62,7 @@ app. Which images run a row follows from its flags:
 |---|---|
 | default | fpm and cli images. |
 | `builder` | also the cli-builder images (composer against the real lock, then the cli suite). |
-| `v3` | also the `-v3` images, in the cells whose PHP has one (`matrix.json` `uarch`: 8.4 and 8.5). Meant for the latest release of an app. A row with the flag and no such PHP is an error. |
+| `v3` | also the `-v3` images, in the cells whose PHP has one (`matrix.json` `uarch`: 8.4, 8.5 and 8.6). Meant for the latest release of an app. A row with the flag and no such PHP is an error. |
 | `hardened` | fpm also runs the `hardened` config (Snuffleupagus), in the cells whose PHP ships it (`php/ext.json`: 7.2 and later). The stock baseline never runs it. |
 
 ext-builder images run no application suites (`tests/test-ext-builder.sh` is
@@ -236,7 +236,7 @@ APPTEST_FIXTURE_REPO=ghcr.io/lotuswebagency/php/apptest ./tests/apps/run.sh lotu
 
 PrestaShop 1.6 to 8.2 are the official GitHub release zips, pinned by sha256
 (`prestashop-zip` rows; the release asset is a zip in a zip, which
-`prestashop/fixture/unpack.php` opens, restoring the unix modes). 9.2.1 has no
+`prestashop/fixture/unpack.php` opens, restoring the unix modes). 9.2.2 has no
 zip anywhere, so its tree is unpacked out of the vendor's Docker image, pinned
 by digest: that pin is a multi-arch index, so `host-prep.sh` asks for
 `linux/amd64` explicitly (nothing in it executes the image, it is only

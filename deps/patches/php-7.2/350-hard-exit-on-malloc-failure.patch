@@ -1,0 +1,21 @@
+Fixes:     a failed malloc() ends the process without the hard-exit hook, leaving upload files and APCu locks behind.
+Origin:    own
+Upstream:  never: no php-src release for 7.2; 7.2 is EOL
+Drop-when: 7.2 leaves the matrix
+
+zend_out_of_memory() now calls zend_on_hard_exit (added by the CVE-2024-8928 patch) before _exit(1). The handlers
+registered there unlink(), unlock and decrement only, so they cannot fail an allocation and come back here.
+zend_mm_panic() is left alone: the heap is corrupt there.
+
+--- a/Zend/zend_alloc.c
++++ b/Zend/zend_alloc.c
+@@ -2857,6 +2857,9 @@ ZEND_API zend_mm_heap *zend_mm_startup_e
+ static ZEND_COLD ZEND_NORETURN void zend_out_of_memory(void)
+ {
+ 	fprintf(stderr, "Out of memory\n");
++	if (zend_on_hard_exit) {
++		zend_on_hard_exit();
++	}
+ 	_exit(1);
+ }
+ 

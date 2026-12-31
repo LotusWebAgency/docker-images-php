@@ -132,8 +132,8 @@ CONTROL_PATH="/corpus-negative-control-4f21a9"
 PHP_VERSION="${PHP_VERSION:?train.sh needs PHP_VERSION to render the opcache.ini the image ships}"
 
 # The build tree the binaries came from: sapi/cli/php -> ../../ . php-src builds
-# opcache as a shared module (modules/opcache.so) on every branch except 8.5,
-# which compiles it in, so the file's existence decides rather than a version test.
+# opcache as a shared module (modules/opcache.so) on every branch before
+# 8.5, which compiles it in, so the file's existence decides rather than a version test.
 BUILD_ROOT="$(cd "$(dirname "$PHP_BIN")/../.." && pwd)"
 [ -f "${BUILD_ROOT}/main/php_version.h" ] \
   || fail "$BUILD_ROOT does not look like a php-src build tree (no main/php_version.h)"

@@ -235,10 +235,12 @@ while IFS=$'\x1f' read -r name source configure pinned; do
       version=$(echo "$row" | awk '{print $2}')
       sha=$(echo "$row" | awk '{print $3}')
     fi
-    bash "${HERE}/../deps/fetch-verified.sh" "https://pecl.php.net/get/${name}-${version}.tgz" "$sha" "/tmp/${name}.tgz"
+    url=$(echo "$row" | awk '{print $6}')
+    bash "${HERE}/../deps/fetch-verified.sh" "${url:-https://pecl.php.net/get/${name}-${version}.tgz}" "$sha" "/tmp/${name}.tgz"
     dir="/tmp/build-${name}"
     mkdir -p "$dir" && tar xf "/tmp/${name}.tgz" -C "$dir" --strip-components=1
     rm -f "/tmp/${name}.tgz"
+    bash "${HERE}/patch-pecl.sh" "$PHP_VERSION" "$name" "$version" "$dir"
   fi
 
   # CFLAGS carries the demotions for ./configure only; EXTRA_CFLAGS re-promotes

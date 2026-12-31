@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.29@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 # One Dockerfile for every published tag; docker-bake.hcl feeds it the matrix.
-ARG BASE_IMAGE=cgr.dev/chainguard/wolfi-base:latest@sha256:a3d83c66a74e1b56efd55040a69a92e1f7b6d23176636e404379be291b7902f2
+ARG BASE_IMAGE=cgr.dev/chainguard/wolfi-base:latest@sha256:dc17cfca41dcfd5aad6efab3e3c74708112ceef2f53f08fb09c9e5db8cb55127
 ARG PHP_ERA=modern
 # Declared before any FROM so `FROM toolchain-select-${COMPILER}` can resolve it.
 # The toolchain-base stage redeclares it for use inside the stage.
@@ -203,6 +203,7 @@ RUN --mount=type=cache,target=/var/cache/apk,sharing=locked \
       libmcrypt-dev tidy-html5-dev util-linux-dev \
       yaml-dev libevent-dev pcre2-dev
 COPY deps/build-deps.sh deps/versions.lock deps/fetch-verified.sh /build/deps/
+COPY deps/vendor/ /build/deps/vendor/
 COPY php/arch.sh php/cflags.sh php/ldflags.sh /build/php/
 RUN --mount=type=cache,target=/var/cache/src,id=php-src-cache,sharing=locked \
     bash /build/deps/build-deps.sh "$PHP_VERSION" /opt/php-deps
@@ -537,13 +538,24 @@ RUN set -eux; \
 # PHP 8.5 folded opcache into the engine (configure-args.sh omits --enable-opcache
 # from 8.5), so conf/opcache.ini suffices there. On 7.0-8.4 a statically compiled
 # opcache still needs zend_extension= to register as a Zend extension (php -m
-# shows no opcache otherwise). On 8.5 the line produces "Failed loading Zend
+# shows no opcache otherwise). From 8.5 the line produces "Failed loading Zend
 # extension 'opcache'" on every request, so it is version-gated.
 # The ".so" matters: on 7.0 and 7.1 "zend_extension=opcache" resolves to
 # <extension_dir>/opcache without a suffix and every php invocation prints
 # "Failed loading .../opcache: cannot open shared object file". The suffixed form
 # works on every version, so it is not gated.
-RUN [ "$PHP_VERSION" = "8.5" ] || echo "zend_extension=opcache.so" >> /stage/usr/local/etc/php/conf.d/15-opcache.ini
+RUN case "$PHP_VERSION" in 8.5|8.6) ;; *) echo "zend_extension=opcache.so" >> /stage/usr/local/etc/php/conf.d/15-opcache.ini ;; esac
+
+# The flavors' 10-php.ini sources. PHP 8.4 deprecated session.sid_* (a non-default
+# value is a startup deprecation), so those two settings are left out from there on.
+COPY conf/php-fpm.ini conf/php-cli.ini conf/php-builder.ini /ini/
+RUN set -eu; \
+    case "$PHP_VERSION" in \
+      7.*|8.[0-3]) ;; \
+      *) \
+        sed -i '/^session\.sid_\(length\|bits_per_character\)[[:space:]]*=/d' /ini/*.ini; \
+        ! grep -q '^session\.sid_' /ini/*.ini ;; \
+    esac
 
 # Snuffleupagus rulesets: present in every flavor but inert until
 # PHP_SNUFFLEUPAGUS names one. The module is a dormant shared .so and no baked ini
@@ -795,8 +807,10 @@ FROM scratch AS fpm-payload
 COPY --from=php-build /usr/local/sbin/php-fpm /usr/local/sbin/php-fpm
 COPY --from=php-build /usr/local/etc/php-fpm.conf /usr/local/etc/php-fpm.conf
 COPY --from=php-build /usr/local/etc/php-fpm.d /usr/local/etc/php-fpm.d
-COPY conf/php-fpm.ini /usr/local/etc/php/conf.d/10-php.ini
+COPY --from=runtime-conf /ini/php-fpm.ini /usr/local/etc/php/conf.d/10-php.ini
 COPY conf/www.conf /usr/local/etc/php-fpm.d/www.conf
+# Outside php-fpm.d: www.conf includes it, php-fpm.conf's glob must not.
+COPY conf/fpm-status.conf /usr/local/etc/php-fpm.status.conf
 
 FROM runtime-base AS fpm
 # ARG does not cross a FROM; without this redeclaration the version gates below
@@ -826,11 +840,13 @@ ENV PHP_FPM_PM=dynamic \
     PHP_FPM_MAX_REQUESTS=1000 \
     PHP_FPM_LISTEN=0.0.0.0:9000 \
     PHP_FPM_STATUS_PATH=/fpm-status \
+    PHP_FPM_STATUS_CONF_EFFECTIVE=/usr/local/etc/php-fpm.status.conf \
     PHP_FPM_ACCESS_LOG=/proc/self/fd/2 \
     PHP_FPM_SLOWLOG_TIMEOUT=10s \
     PHP_FPM_REQUEST_TERMINATE_TIMEOUT=600s \
     PHP_FPM_EMERGENCY_RESTART_THRESHOLD=10 \
     PHP_FPM_EMERGENCY_RESTART_INTERVAL=1m \
+    PHP_FPM_PROCESS_CONTROL_TIMEOUT=8s \
     PHP_DISABLE_FUNCTIONS="passthru, shell_exec, exec, system, show_source, dl, popen, pcntl_exec"
 # One RUN for everything that edits or verifies the files above.
 RUN set -eux; \
@@ -863,19 +879,27 @@ RUN set -eux; \
 # Emergency restart: php-fpm reloads itself when PHP_FPM_EMERGENCY_RESTART_THRESHOLD
 # workers die on SIGSEGV or SIGBUS within PHP_FPM_EMERGENCY_RESTART_INTERVAL, so a
 # crashing JIT or extension costs one reload instead of a pool of respawning
-# corpses. The stock file carries both directives commented out, once each; the
-# values are ${VAR}-driven like www.conf's, with the ENV above as the baked default.
-    for d in emergency_restart_threshold emergency_restart_interval; do \
+# corpses.
+# Graceful stop: on SIGQUIT (`docker stop`) and on a reload the master waits
+# PHP_FPM_PROCESS_CONTROL_TIMEOUT for busy workers, then kills them. At the stock 0
+# it kills them at once, in-flight requests included. The default stays under
+# Docker's 10 s stop limit. A worker idle on a kept-alive FastCGI connection does
+# not act on the quit and uses the whole timeout.
+# The stock file carries all three directives commented out, once each; the values
+# are ${VAR}-driven like www.conf's, with the ENV above as the baked default.
+    for d in emergency_restart_threshold emergency_restart_interval process_control_timeout; do \
       n="$(grep -cE "^;${d}[[:space:]]*=" /usr/local/etc/php-fpm.conf || true)"; \
       [ "$n" = "1" ] || { echo "FATAL: expected exactly one commented ${d} in php-fpm.conf, found $n" >&2; exit 1; }; \
     done; \
     sed -i -E \
       -e 's|^;emergency_restart_threshold[[:space:]]*=.*|emergency_restart_threshold = ${PHP_FPM_EMERGENCY_RESTART_THRESHOLD}|' \
       -e 's|^;emergency_restart_interval[[:space:]]*=.*|emergency_restart_interval = ${PHP_FPM_EMERGENCY_RESTART_INTERVAL}|' \
+      -e 's|^;process_control_timeout[[:space:]]*=.*|process_control_timeout = ${PHP_FPM_PROCESS_CONTROL_TIMEOUT}|' \
       /usr/local/etc/php-fpm.conf; \
     grep -qx 'emergency_restart_threshold = ${PHP_FPM_EMERGENCY_RESTART_THRESHOLD}' /usr/local/etc/php-fpm.conf \
       && grep -qx 'emergency_restart_interval = ${PHP_FPM_EMERGENCY_RESTART_INTERVAL}' /usr/local/etc/php-fpm.conf \
-      || { echo "FATAL: php-fpm.conf emergency_restart substitution did not apply" >&2; exit 1; }; \
+      && grep -qx 'process_control_timeout = ${PHP_FPM_PROCESS_CONTROL_TIMEOUT}' /usr/local/etc/php-fpm.conf \
+      || { echo "FATAL: php-fpm.conf [global] substitution did not apply" >&2; exit 1; }; \
 # docker-php-entrypoint refuses a PHP_FPM_*_EFFECTIVE differing from what this
 # stage baked (they are computed outputs, and the only pool variables
 # `docker image inspect` shows, so operators find and set them by mistake). It
@@ -884,7 +908,8 @@ RUN set -eux; \
     for pair in "MAX_CHILDREN=$PHP_FPM_MAX_CHILDREN_EFFECTIVE" \
                 "START_SERVERS=$PHP_FPM_START_SERVERS_EFFECTIVE" \
                 "MIN_SPARE=$PHP_FPM_MIN_SPARE_EFFECTIVE" \
-                "MAX_SPARE=$PHP_FPM_MAX_SPARE_EFFECTIVE"; do \
+                "MAX_SPARE=$PHP_FPM_MAX_SPARE_EFFECTIVE" \
+                "STATUS_CONF=$PHP_FPM_STATUS_CONF_EFFECTIVE"; do \
       grep -qx "BAKED_${pair}" /usr/local/bin/docker-php-entrypoint \
         || { echo "FATAL: docker-php-entrypoint has no 'BAKED_${pair}' -- its constants disagree with this stage's PHP_FPM_*_EFFECTIVE ENV defaults" >&2; exit 1; }; \
     done; \
@@ -921,7 +946,7 @@ USER www-data
 CMD ["php-fpm", "-F"]
 
 FROM runtime-base AS cli
-COPY conf/php-cli.ini /usr/local/etc/php/conf.d/10-php.ini
+COPY --from=runtime-conf /ini/php-cli.ini /usr/local/etc/php/conf.d/10-php.ini
 USER www-data
 CMD ["php", "-a"]
 
@@ -952,7 +977,8 @@ USER www-data
 # brace-expansion, undici, ip-address, http-cache-semantics and
 # postcss-selector-parser carry their fixes (12.2.0 does not). Wolfi's npm package
 # lags it. The apk npm is only the bootstrap that installs it and never ships.
-# semantic-release is not run here (it refuses to start without git); tests/smoke.sh runs
+# semantic-release is pinned like npm (its own dependencies resolve at build time).
+# It is not run here (it refuses to start without git); tests/smoke.sh runs
 # `semantic-release --version` in the finished image. The readme/changelog markdown
 # in the packages is 2.5MB nothing reads.
 FROM ${BASE_IMAGE} AS node-tools
@@ -966,7 +992,7 @@ RUN --mount=type=cache,target=/var/cache/apk,sharing=locked \
     node -v; \
     npm install -g --prefix /usr/local npm@12.2.3; \
     [ "$(/usr/local/bin/npm -v)" = "12.2.3" ]; \
-    /usr/local/bin/npm install -g --prefix /usr/local semantic-release; \
+    /usr/local/bin/npm install -g --prefix /usr/local semantic-release@26.0.3; \
     /usr/local/bin/npm cache clean --force; \
     test -x /usr/local/bin/semantic-release; \
     find /usr/local/lib/node_modules -type f \( -iname 'readme*.md' -o -iname 'changelog*.md' -o -iname 'history.md' \) -delete; \
@@ -996,7 +1022,7 @@ RUN --mount=type=cache,target=/var/cache/apk,sharing=locked \
       done; \
     done; \
     find / -xdev -perm /6000 -type f -exec chmod a-s {} + || true
-COPY conf/php-builder.ini /usr/local/etc/php/conf.d/10-php.ini
+COPY --from=runtime-conf /ini/php-builder.ini /usr/local/etc/php/conf.d/10-php.ini
 # Verify the installer against Composer's published signature rather than piping
 # the download into php.
 RUN set -eux; \

@@ -1,0 +1,18 @@
+Fixes:     mysqli leaks the row array on each failed fetch of a malformed row (MYSQLI_STORE_RESULT_COPY_DATA).
+Origin:    own
+Upstream:  never: not reported; 8.0 is EOL
+Drop-when: 8.0 leaves the matrix
+
+The row decoder already releases the values it had decoded; only the array itself was left.
+
+diff --git a/ext/mysqlnd/mysqlnd_result.c b/ext/mysqlnd/mysqlnd_result.c
+--- a/ext/mysqlnd/mysqlnd_result.c
++++ b/ext/mysqlnd/mysqlnd_result.c
+@@ -1173,6 +1173,7 @@ MYSQLND_METHOD(mysqlnd_result_buffered_c
+ 												conn->options->int_and_float_native,
+ 												conn->stats);
+ 		if (rc != PASS) {
++			mnd_efree(current_row);
+ 			DBG_RETURN(FAIL);
+ 		}
+ 		if (!ZEND_BIT_TEST(set->initialized, set->current_row)) {

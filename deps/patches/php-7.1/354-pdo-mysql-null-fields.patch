@@ -1,0 +1,32 @@
+Fixes:     a malformed row in a buffered result from a MySQL server crashes PHP (NULL pointer) in pdo_mysql.
+Origin:    own
+Upstream:  unfixed: php-src master still uses the NULL field list; 7.1 is EOL
+Drop-when: 7.1 leaves the matrix
+
+mysql_fetch_fields() decodes the buffered rows and returns NULL when one is malformed. pdo_mysql then read the
+field list in the column description and in getColumnMeta().
+
+PDO::query(), PDOStatement::execute() and nextRowset() now fail with SQLSTATE HY000 "Failed to decode the result
+set"; the connection stays usable.
+
+diff --git a/ext/pdo_mysql/mysql_statement.c b/ext/pdo_mysql/mysql_statement.c
+--- a/ext/pdo_mysql/mysql_statement.c
++++ b/ext/pdo_mysql/mysql_statement.c
+@@ -147,9 +147,16 @@ static int pdo_mysql_fill_stmt_from_resu
+ 			PDO_DBG_RETURN(0);
+ 		}
+ 
++		S->fields = mysql_fetch_fields(S->result);
++		if (S->fields == NULL) {
++			/* mysqlnd could not decode a row of the buffered result */
++			mysql_free_result(S->result);
++			S->result = NULL;
++			pdo_raise_impl_error(stmt->dbh, stmt, "HY000", "Failed to decode the result set");
++			PDO_DBG_RETURN(0);
++		}
+ 		stmt->row_count = (zend_long) mysql_num_rows(S->result);
+ 		stmt->column_count = (int) mysql_num_fields(S->result);
+-		S->fields = mysql_fetch_fields(S->result);
+ 	} else {
+ 		/* this was a DML or DDL query (INSERT, UPDATE, DELETE, ... */
+ 		stmt->row_count = (zend_long) row_count;

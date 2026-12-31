@@ -1,6 +1,6 @@
 # Build -> test -> scan -> publish for lotuswebagency/php: a docker-bake matrix of
-# 78 targets (11 PHP versions x 6 flavors, plus an x86-64-v3 / armv9-a variant
-# of every flavor on 8.4 and 8.5), each built with a PGO training corpus
+# 90 targets (12 PHP versions x 6 flavors, plus an x86-64-v3 / armv9-a variant
+# of every flavor on 8.4, 8.5 and 8.6), each built with a PGO training corpus
 # that is itself a build input.
 #
 # Three modes, chosen by the event and the ref. A change that touches only
@@ -54,7 +54,8 @@
 #     extended.yml run that completion started (event workflow_run, titled with
 #     that commit and that run attempt) succeeded having pulled the images by the
 #     digests of the run's release candidate, and that candidate is complete, for this inputs hash and this
-#     ci.yml, at most seven days old, re-checked in every `merge` leg)  copies
+#     ci.yml, at most seven days old, re-checked in every `merge` leg, and no
+#     other main run started since it was built)  copies
 #     instead of building: `images`, `corpus`, `corpus-merge` and `sources` are skipped,
 #     and each `merge` leg takes the develop run's digests and test results by
 #     run id, checks them against the candidate, copies the two per-arch indexes
@@ -94,7 +95,7 @@
 # tool fetched outside an action, is pinned by version and sha256 in
 # ci/install-regctl.sh, and the BuildKit image by digest (env below).
 #
-# PGO corpus: each of the 7 tiers (scripts/pgo_tiers.py) is architecture-specific
+# PGO corpus: each of the 8 tiers (scripts/pgo_tiers.py) is architecture-specific
 # (php/pgo/Dockerfile.corpus installs mariadb and inherits the whole cli-builder
 # toolchain), so `corpus` builds each {tier, arch} natively and `corpus-merge`
 # assembles the two per-arch images into one multi-platform index per tier. It is
@@ -193,6 +194,9 @@ env:
   SETUP_TRIVY_VERSION: v0.77.0
   # The Cosign release cosign-installer fetches (its own default is older).
   COSIGN_VERSION: v3.1.7
+  # The syft scanner behind the SBOM attestation, instead of BuildKit's floating
+  # default (the shared build workflow's pin).
+  SBOM_GENERATOR: docker.io/docker/buildkit-syft-scanner:1.13.0@sha256:a190379321cf51fba8c284a1834555b55e7bf58d577d574db23370461defc430
   # Control for the Trivy scans: an image's report must list more than this many
   # OS packages (the "Trivy package floor" steps), so a scan that read no package
   # database (an empty report passes every gate above it) cannot go green. A
@@ -273,12 +277,13 @@ jobs:
   # that version in it (`--github version`, longest first, so the slowest
   # compiles start first and the short ones fill in behind them); a pull request
   # gets the bake `pr` subset (php-7_0-fpm, php-8_2-fpm, php-8_5-fpm,
-  # php-8_5-cli-builder and php-8_5-cli, which carries ext-builder, plus the slim
-  # riders php-8_5-fpm-slim, php-8_5-cli-slim and php-7_0-fpm-slim -- oldest and
-  # newest ends, one mid-range version, the heaviest flavor, the extension
-  # build stage and both slim flavors) on amd64 only (`--github pr`, the same
-  # entry shape). The runner follows from an entry's `arch`.
-  # `targets` is the full 78-target list for merge, promote and hub-verify.
+  # php-8_5-cli-builder and php-8_5-cli, which carries ext-builder, the slim
+  # riders php-8_5-fpm-slim, php-8_5-cli-slim and php-7_0-fpm-slim, and
+  # php-8_6-fpm -- oldest and newest ends, one mid-range version, the heaviest
+  # flavor, the extension build stage and both slim flavors) on amd64 only
+  # (`--github pr`, the same entry shape). The runner follows from an entry's
+  # `arch`.
+  # `targets` is the full 90-target list for merge, promote and hub-verify.
   #
   # Preflight runs beside this job and gates nothing that builds: only what
   # publishes or moves a floating tag (dev-manifest, promote) and the PR gate
@@ -965,6 +970,10 @@ jobs:
             mode_args=(
               --set "php-*.tags=$PUSH_REPO"
               --set "php-*.output=type=image,name=$PUSH_REPO,push=true,push-by-digest=true,name-canonical=true"
+              # Both, although docker-bake.hcl asks for both: a --set of
+              # `attest` must never be able to leave one of them out.
+              --set "php-*.attest=type=sbom,generator=$SBOM_GENERATOR"
+              --set "php-*.attest=type=provenance,mode=max"
             )
           fi
           RETRY_KIND=registry,http,apk RETRY_ATTEMPTS=5 ./ci/retry.sh bash -c 'rm -f metadata.json; exec "$@"' retry-bake \
@@ -981,6 +990,11 @@ jobs:
                | {key: $name, value: ($meta[$name]["containerimage.digest"] as $d | if $d then "\($repo)@\($d)" else "" end)}]
             | from_entries' metadata.json > "$RUNNER_TEMP/digests.json"
           cat "$RUNNER_TEMP/digests.json"
+          # An image without its SBOM or provenance must not be tested, tagged
+          # or published.
+          for ref in $(jq -r '.[]' "$RUNNER_TEMP/digests.json"); do
+            ./ci/check-attestations.sh "$ref"
+          done
 
       # Smoke, slim parity, ext-builder, Trivy/KEV/floor/license, one target after
       # another (see ci/test-images.sh); pushed images are pulled back by digest,
@@ -1182,7 +1196,7 @@ jobs:
   # succeeded and the run's commit is still the head of develop, so the floating
   # set mixes commits at most inside the short second pass of the script (a
   # cancel or crash there can split it; the prune keeps both sha sets). One job
-  # over all 78 targets, not a matrix: each target is a handful of manifest calls
+  # over all 90 targets, not a matrix: each target is a handful of manifest calls
   # and runners are scarce. A missing arch while images claims success is a bug
   # and fails the job; after a failed images entry the missing ones are only
   # reported. The logic is in ci/dev-manifest.sh.
@@ -1395,7 +1409,7 @@ jobs:
           fi
 
   # ------------------------------------------------------------ corpus-matrix
-  # The 7 corpus tiers (scripts/pgo_tiers.py list) as a matrix for the corpus and
+  # The 8 corpus tiers (scripts/pgo_tiers.py list) as a matrix for the corpus and
   # corpus-merge jobs, from the same source every other corpus-aware script reads.
   corpus-matrix:
     if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
@@ -1419,15 +1433,15 @@ jobs:
           echo "tiers=$tiers" >> "$GITHUB_OUTPUT"
 
   # ------------------------------------------------------------------ corpus
-  # One PGO corpus image per {tier, arch} (7 tiers x 2 arches = 14 legs), rebuilt
+  # One PGO corpus image per {tier, arch} (8 tiers x 2 arches = 16 legs), rebuilt
   # only when a tier's inputs change and published to GHCR under a per-arch,
   # hash-suffixed tag. corpus-merge assembles the two arches of each tier into one
   # multi-platform index. Runs before `images`, since every php target mounts its
   # tier's corpus. Runs on develop as well as main: the corpus is a GHCR image,
   # and develop's images entries mount it by its hash-pinned ref like main's do.
   #
-  # One job per tier and arch rather than one job building all 7 tiers in a row:
-  # that would be 7 bootstrap PHP compiles plus 7 application corpus builds on a
+  # One job per tier and arch rather than one job building all 8 tiers in a row:
+  # that would be 8 bootstrap PHP compiles plus 8 application corpus builds on a
   # single runner, past any sensible timeout whenever a shared input changes.
   corpus:
     needs: [plan, corpus-matrix, release-source]
@@ -1777,8 +1791,7 @@ jobs:
             platform="$(jq -er '.platforms[0].image_digest' "digests/$arch.test-result.json")"
             [[ "$index" =~ ^sha256:[0-9a-f]{64}$ && "$platform" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "FAIL: $arch digests are malformed" >&2; exit 1; }
             ./ci/retry.sh regctl image copy "${DEV_REPO}@${index}" "${STAGE_IMAGE}@${index}"
-            got="$(./ci/retry.sh regctl manifest head "${STAGE_IMAGE}@${index}")"
-            [ "$got" = "$index" ] || { echo "FAIL: ${STAGE_IMAGE}@${index} resolves to ${got:-nothing} after the copy" >&2; exit 1; }
+            ./ci/await-digest.sh "${STAGE_IMAGE}@${index}" "$index"
             echo "ok: $arch index $index copied from $DEV_REPO"
             refs+=("${STAGE_IMAGE}@${platform}")
           done
@@ -1869,8 +1882,7 @@ jobs:
           read -ra tags <<<"$PROMOTE_TAGS"
           for t in "${tags[@]}"; do
             ./ci/retry.sh regctl image copy "${STAGE_IMAGE}@${LIST_DIGEST}" "${STAGE_IMAGE}:${t}" >/dev/null
-            got="$(./ci/retry.sh regctl manifest head "${STAGE_IMAGE}:${t}")"
-            [ "$got" = "$LIST_DIGEST" ] || { echo "FAIL: ${STAGE_IMAGE}:${t} resolves to ${got:-nothing}, expected $LIST_DIGEST" >&2; exit 1; }
+            ./ci/await-digest.sh "${STAGE_IMAGE}:${t}" "$LIST_DIGEST"
             echo "ok: ${STAGE_IMAGE}:${t} -> $LIST_DIGEST"
           done
 
@@ -1938,7 +1950,7 @@ jobs:
   # there; promote-image.sh then checks it like any other (signed, staging
   # tags still on its list), so it publishes nothing unverified.
   #
-  # max-parallel: Docker Hub's write limits are not the pull limit, but 78
+  # max-parallel: Docker Hub's write limits are not the pull limit, but 90
   # legs uploading at once is a burst for no gain -- sixteen at a time stays
   # under the org's 20 concurrent jobs and well inside the run's time.
   promote:
@@ -2082,10 +2094,10 @@ jobs:
         run: echo "DOCKERHUB_REPO=$(jq -r .image matrix.json)" >> "$GITHUB_ENV"
 
       - name: Sync Docker Hub description
-        uses: peter-evans/dockerhub-description@1b9a80c056b620d92cedb9d9b5a223409c68ddfa # v5.0.0
+        uses: peter-evans/dockerhub-description@19aa72802ae6730a0c3106ae5a7927a91d2177d4 # v5.0.1
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
           repository: ${{ env.DOCKERHUB_REPO }}
-          short-description: "PHP 7.0-8.5 built from source with PGO, hardened, on Wolfi"
+          short-description: "PHP 7.0-8.6 built from source with PGO, hardened, on Wolfi"
           readme-filepath: ./DOCKERHUB.md

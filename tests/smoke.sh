@@ -652,19 +652,25 @@ echo "ok: shared modules present on disk"
 # accidental extra build/copy would drift. Assert set equality against the
 # files actually on disk.
 #
-# opcache.so is the one documented exception on every version except 8.5
+# opcache.so is the one documented exception on every version before 8.5
 # (php/ext.json's opcache entry): --enable-opcache always produces a loadable
 # opcache.so, even though ext.json marks it "linkage": "static" and it ships
 # pre-activated via conf.d. It is not a member of SHARED_EXTS but is a real file.
 disk_exts=$(drun --rm "$IMAGE" sh -c "ls \"$extdir\"" | sed -n 's/\.so$//p' | sort -u)
 # shellcheck disable=SC2086  # SHARED_EXTS is a space-separated list, meant to word-split
 expected_disk_exts=$(printf '%s\n' $SHARED_EXTS | sort -u)
-if [ "$EXPECT" != "8.5" ]; then
+if [ "$EXPECT" != "8.5" ] && [ "$EXPECT" != "8.6" ]; then
   expected_disk_exts=$(printf '%s\nopcache\n' "$expected_disk_exts" | sort -u)
 fi
 extra=$(comm -13 <(echo "$expected_disk_exts") <(echo "$disk_exts"))
 [ -z "$extra" ] || { echo "FAIL: extension_dir has unexplained .so files not in the derived shared set (or opcache exception): $extra"; exit 1; }
 echo "ok: extension_dir has no unexplained .so files"
+
+if [ "$EXPECT" = "8.6" ]; then
+  startup=$(drun --rm --entrypoint php "$IMAGE" -d error_reporting=E_ALL -d display_startup_errors=1 -d display_errors=1 -r 'echo "ok";' 2>&1)
+  [ "$startup" = ok ] || { echo "FAIL: php $EXPECT does not start silently with E_ALL: $startup"; exit 1; }
+  echo "ok: php starts without warnings or deprecations"
+fi
 
 # ...but are not loaded by default (ffi is in the list above; it is called out
 # by name because it matters most: ffi escapes every PHP-level sandbox, so it
@@ -980,7 +986,9 @@ for pair in "expose_php:" "display_errors:" "allow_url_include:"; do
 done
 echo "ok: php.ini hardened"
 
-# session.upload_progress.enabled is off everywhere. zend.assertions is -1
+# session.upload_progress.enabled defaults to off everywhere. That is the ini value
+# only; that 7.0-8.1 cannot enable it is checked with a real upload further up
+# (the CVE-2026-109618 block). zend.assertions is -1
 # (assert() compiled out) on fpm and cli, which ext-builder inherits; cli-builder
 # keeps the compiled default 1 because test suites rely on assertions.
 up=$(drun --rm "$IMAGE" php -r "echo ini_get('session.upload_progress.enabled') ?: '0';")
@@ -991,7 +999,7 @@ case "$FLAVOR" in
   *) want_za=-1 ;;
 esac
 [[ "$za" == "$want_za" ]] || { echo "FAIL: $FLAVOR zend.assertions is '$za', expected $want_za"; exit 1; }
-echo "ok: session.upload_progress off, zend.assertions=$za on $FLAVOR"
+echo "ok: session.upload_progress.enabled defaults to off, zend.assertions=$za on $FLAVOR"
 # PHP 7.0 compiles mysqli.allow_local_infile in as 1 and 8.x as 0; the baked ini
 # pins it off so every version agrees.
 infile=$(drun --rm "$IMAGE" php -r "echo ini_get('mysqli.allow_local_infile') ?: '0';")
@@ -1010,10 +1018,10 @@ fi
 # legitimately needs shell_exec/exec too -- so shell_exec is only required to
 # be disabled on the fpm/cli flavors.
 dis=$(drun --rm "$IMAGE" php -r "echo ini_get('disable_functions');")
-echo "$dis" | grep -q 'proc_open' && { echo "FAIL: proc_open disabled"; exit 1; }
+grep -q 'proc_open' <<<"$dis" && { echo "FAIL: proc_open disabled"; exit 1; }
 case "$FLAVOR" in
   cli-builder) : ;;
-  *) echo "$dis" | grep -q 'shell_exec' || { echo "FAIL: shell_exec not disabled"; exit 1; } ;;
+  *) grep -q 'shell_exec' <<<"$dis" || { echo "FAIL: shell_exec not disabled"; exit 1; } ;;
 esac
 echo "ok: disable_functions correct"
 
@@ -1069,6 +1077,15 @@ elif [ "$php_major" -ge 8 ]; then
   echo "ok: JIT active on PHP $EXPECT when opcache is enabled"
 else
   echo "ok: JIT not applicable on PHP $EXPECT (introduced in PHP 8.0)"
+fi
+
+# deps/patches/php-8.*/*-jit-static-method-stack-page.patch: unpatched, this
+# script corrupts the heap within a second on every version that has the JIT.
+if [ "$php_major" -ge 8 ]; then
+  jit_stack=$(drun --rm -v "$HERE/fixtures/jit-static-method-stack.php":/jit-static-method-stack.php:ro "$IMAGE" \
+    timeout 60 php -d opcache.enable_cli=1 -d opcache.jit=tracing -d opcache.jit_buffer_size=64M /jit-static-method-stack.php) || jit_stack="exit $?: $jit_stack"
+  [ "$jit_stack" = ok ] || { echo "FAIL: a JIT-compiled static method call corrupts memory at a VM stack page boundary: $jit_stack"; exit 1; }
+  echo "ok: JIT-compiled static method calls keep the VM stack intact across pages"
 fi
 
 # The VM kind, expected from VM_COMPILER/PHP version/IMAGE_ARCH (see the table
@@ -1274,7 +1291,7 @@ echo "ok: code-level hardening holds on ${#hard_files[@]} shipped ELF files (${#
 # to every link: lld links php and its extensions, GNU ld links the vendored libraries
 # (ImageMagick and the deps stages). The chmod shim and php-fpm-healthcheck take the same
 # flags but are not asserted: a small object can have no relative relocations to pack.
-has_relr() { readelf -dW "$1" | grep -q '(RELRSZ)'; }
+has_relr() { grep -q '(RELRSZ)' < <(readelf -dW "$1"); }
 # shellcheck disable=SC2206  # the list is a deliberate word-split
 relr_files=($im_libs "$hard_dir/php" "$hard_dir"/ext/*.so)
 [ -f "$hard_dir/php-fpm" ] && relr_files+=("$hard_dir/php-fpm")
@@ -1409,6 +1426,236 @@ echo "OK";
 ')
 [ "$ssl_probe" = "OK" ] || { echo "FAIL: ext/openssl without an explicit config: ${ssl_probe#FAIL:}"; exit 1; }
 echo "ok: openssl_pkey_new(2048) and openssl_csr_new() work with no explicit config, and the compiled-in CA locations resolve"
+
+# CVE-2026-109618/-109619 (deps/patches/php-*/050-*): 7.0-8.1 end the process when
+# memory_limit is exceeded instead of unwinding into request shutdown, so a
+# shutdown function no longer runs (php-src's observer tests changed the same
+# way). The supported branches got a different fix, in which it still runs.
+case "$EXPECT" in
+  7.*|8.0|8.1)
+    oom_probe='register_shutdown_function(function () { echo "SHUTDOWN-RAN"; }); str_repeat("x", 1 << 27);'
+    oom_rc=0
+    oom_out=$(drun --rm "$IMAGE" php -d memory_limit=16M -r "$oom_probe" 2>&1) || oom_rc=$?
+    grep -q 'Allowed memory size of' <<<"$oom_out" \
+      || { echo "FAIL: control failed -- the probe did not exhaust memory_limit: $oom_out"; exit 1; }
+    { [ "$oom_rc" -eq 1 ] && ! grep -q 'SHUTDOWN-RAN' <<<"$oom_out"; } \
+      || { echo "FAIL: exceeding memory_limit unwound into request shutdown (exit $oom_rc), so CVE-2026-109618 is not patched: $oom_out"; exit 1; }
+    parts=$(drun --rm "$IMAGE" php -r 'echo ini_get("max_multipart_body_parts");')
+    [ "$parts" = "-1" ] || { echo "FAIL: max_multipart_body_parts is '$parts', expected -1"; exit 1; }
+    echo "ok: exceeding memory_limit ends the process with no request shutdown, and max_multipart_body_parts exists"
+
+    # The same end of the process under FPM with the image's own config, where the
+    # request fails without an error_log entry: the Fatal line has to reach
+    # `docker logs` through the master's worker pipe although the worker is gone
+    # at once, the master has to replace that worker, and reload and stop have to
+    # work afterwards.
+    # The process does not unwind, so what its shutdown would have released has to
+    # be released on the way out: uploaded files (CVE-2024-8928) and APCu's locks
+    # and references. 7.0 also ends it on max_execution_time.
+    if [[ "$FLAVOR" == fpm ]]; then
+      (
+        oc="smoke-oom-$$"
+        od=$(mktemp -d)
+        trap 'docker rm -f "$oc" >/dev/null 2>&1 || true; rm -rf "$od"' EXIT
+        oom_fail() { echo "FAIL: fpm out of memory: $1"; docker logs "$oc" 2>&1 | tail -n 20; exit 1; }
+        # oom_request <query> [php-fcgi args]
+        oom_request() {
+          local q=$1; shift
+          docker exec -e SCRIPT_FILENAME=/tmp/oom.php -e SCRIPT_NAME=/oom.php -e "QUERY_STRING=$q" \
+            -e "HTTP_COOKIE=${cookie:-}" "$oc" php-fcgi "$@" 127.0.0.1:9000 2>&1
+        }
+        # oom_post <query> <multipart body file> [php-fcgi args]
+        oom_post() {
+          local q=$1 body=$2; shift 2
+          docker exec -i -e SCRIPT_FILENAME=/tmp/oom.php -e SCRIPT_NAME=/oom.php -e "QUERY_STRING=$q" \
+            -e "HTTP_COOKIE=${cookie:-}" -e REQUEST_METHOD=POST \
+            -e 'CONTENT_TYPE=multipart/form-data; boundary=smoke' -e "CONTENT_LENGTH=$(($(wc -c <"$body")))" \
+            "$oc" php-fcgi "$@" 127.0.0.1:9000 <"$body" 2>&1
+        }
+        # form_part <Content-Disposition parameters> <bytes> <fill character>
+        form_part() {
+          printf -- '--smoke\r\nContent-Disposition: form-data; %s\r\n\r\n' "$1"
+          head -c "$2" /dev/zero | tr '\0' "$3"
+          printf '\r\n'
+        }
+        oom_count() { docker logs "$oc" 2>&1 | grep -c 'Allowed memory size of' || true; }
+        temp_files() { docker exec "$oc" sh -c 'for f in /tmp/php*; do [ -e "$f" ] && echo "$f"; done; true'; }
+        drun -d --name "$oc" "$IMAGE" >/dev/null
+        for _ in $(seq 1 50); do
+          docker exec "$oc" php-fpm-healthcheck >/dev/null 2>&1 && break
+          sleep 0.2
+        done
+        docker exec -i "$oc" sh -c 'cat >/tmp/oom.php' <<'PHP'
+<?php
+// Leaves less headroom than the APCu calls below need.
+function tight() { ini_set('memory_limit', (string) (memory_get_usage(true) + 1048576)); }
+switch ($_SERVER['QUERY_STRING']) {
+    case 'oom':
+        file_put_contents('/tmp/oom.pid', getmypid());
+        str_repeat('x', 1 << 30);
+        break;
+    case 'session':
+        session_start();
+        echo 'sid=', session_id(), "\n";
+        break;
+    case 'progress':
+        session_start();
+        echo 'files=', count($_FILES), ' progress=', count(preg_grep('/^upload_progress_/', array_keys($_SESSION))), "\n";
+        break;
+    case 'upload':
+        file_put_contents('/tmp/upload.name', $_FILES['f']['tmp_name']);
+        str_repeat('x', 1 << 30);
+        break;
+    case 'apcu-fill':
+        for ($i = 0; $i < 20000; $i++) { apcu_store("n$i", $i); }
+        echo 'filled=', (int) apcu_store('big', str_repeat('y', 4 << 20)), "\n";
+        break;
+    case 'apcu-entry':
+        apcu_entry('smoke-lock', function () { str_repeat('x', 1 << 30); });
+        break;
+    case 'apcu-info':
+        tight();
+        apcu_cache_info();
+        break;
+    case 'apcu-fetch':
+        tight();
+        apcu_fetch('big');
+        break;
+    case 'apcu-rw':
+        $ok = apcu_store('rw', getmypid()) && apcu_fetch('rw') === getmypid();
+        $info = apcu_key_info('big');
+        echo 'apcu=', (int) $ok, ' refs=', isset($info['ref_count']) ? $info['ref_count'] : $info['refs'], "\n";
+        break;
+    case 'timeout':
+        file_put_contents('/tmp/timeout.pid', getmypid());
+        register_shutdown_function(function () { touch('/tmp/shutdown.ran'); });
+        set_time_limit(1);
+        for ($a = []; ; $a[] = 1) { if (count($a) > 1000) { $a = []; } }
+    case 'timeout-apcu':
+        file_put_contents('/tmp/timeout.pid', getmypid());
+        set_time_limit(1);
+        apcu_entry('held', function () {
+            $cpu = function () { $u = getrusage(); return $u['ru_utime.tv_sec'] + $u['ru_stime.tv_sec'] + ($u['ru_utime.tv_usec'] + $u['ru_stime.tv_usec']) / 1e6; };
+            for ($end = $cpu() + 2; $cpu() < $end; ) {}
+            return 'stored';
+        });
+        break;
+    case 'apcu-held':
+        echo 'held=', apcu_fetch('held'), "\n";
+        break;
+}
+echo 'pid=', getmypid();
+PHP
+        resp=$(oom_request oom) || true
+        ! grep -q 'pid=' <<<"$resp" || oom_fail "the request that exceeded memory_limit was answered: $resp"
+        pid=$(docker exec "$oc" cat /tmp/oom.pid) || oom_fail "the script did not run: $resp"
+        for _ in $(seq 1 50); do
+          logs=$(docker logs "$oc" 2>&1)
+          grep -q "child $pid exited" <<<"$logs" && break
+          sleep 0.2
+        done
+        grep -q 'Fatal error: Allowed memory size of' <<<"$logs" || oom_fail "no 'Fatal error: Allowed memory size' line in docker logs"
+        grep -q "child $pid exited" <<<"$logs" || oom_fail "the master did not reap worker $pid"
+        next=$(oom_request ok) || oom_fail "the next request failed: $next"
+        [[ "$next" == pid=* && "$next" != "pid=$pid" ]] || oom_fail "the next request was not served by another worker: $next"
+
+        # session.upload_progress stays dead with php.ini enabling it: a real upload
+        # that carries the progress field leaves no progress entry in the session.
+        resp=$(oom_request session) || oom_fail "session request: $resp"
+        cookie="PHPSESSID=$(sed -n 's/^sid=\([^p]*\).*/\1/p' <<<"$resp" | head -n 1)"
+        [ "$cookie" != PHPSESSID= ] || oom_fail "no session id: $resp"
+        { form_part 'name="PHP_SESSION_UPLOAD_PROGRESS"' 8 k; form_part 'name="f"; filename="f.txt"' 307200 x
+          printf -- '--smoke--\r\n'; } >"$od/upload"
+        resp=$(oom_post progress "$od/upload" -p "PHP_VALUE=$(printf 'session.upload_progress.enabled=1\nsession.upload_progress.cleanup=0')") \
+          || oom_fail "upload with upload_progress enabled: $resp"
+        grep -q '^files=1 progress=0$' <<<"$resp" || oom_fail "session.upload_progress can be enabled, expected files=1 progress=0: $resp"
+        cookie=
+
+        # An upload followed by running out of memory, in the script and already
+        # while the body is parsed, leaves no temporary file behind.
+        left=$(temp_files)
+        [ -z "$left" ] || oom_fail "temporary files before the upload checks: $left"
+        resp=$(oom_post upload "$od/upload") && oom_fail "the upload request that ran out of memory was answered: $resp"
+        file=$(docker exec "$oc" cat /tmp/upload.name) || oom_fail "the upload did not reach the script: $resp"
+        [[ "$file" == /tmp/php* ]] || oom_fail "unexpected upload path '$file'"
+        left=$(temp_files)
+        [ -z "$left" ] || oom_fail "running out of memory left the uploaded file behind: $left"
+        { form_part 'name="f"; filename="f.txt"' 307200 x; form_part 'name="a"' 8388608 a
+          printf -- '--smoke--\r\n'; } >"$od/parse"
+        before=$(oom_count)
+        resp=$(oom_post parsed "$od/parse" -p PHP_VALUE=memory_limit=4M) && oom_fail "a body over memory_limit was answered: $resp"
+        sleep 0.5
+        [ "$(oom_count)" -gt "$before" ] || oom_fail "parsing the body did not exhaust memory_limit: $resp"
+        left=$(temp_files)
+        [ -z "$left" ] || oom_fail "running out of memory while parsing left the uploaded file behind: $left"
+
+        # APCu's locks and references are shared between workers and outlive one that
+        # exits without unwinding: after each of these another worker must still read
+        # and write the cache (php-fcgi gives up after 5s on a held lock), and hold
+        # no leftover reference.
+        resp=$(oom_request apcu-fill) || oom_fail "filling APCu: $resp"
+        grep -q '^filled=1' <<<"$resp" || oom_fail "filling APCu: $resp"
+        for die in apcu-entry apcu-info apcu-fetch; do
+          before=$(oom_count)
+          resp=$(oom_request "$die") && oom_fail "$die did not end the worker: $resp"
+          sleep 0.5
+          [ "$(oom_count)" -gt "$before" ] || oom_fail "$die did not exhaust memory_limit: $resp"
+          resp=$(oom_request apcu-rw) || oom_fail "after $die another worker cannot use APCu (a lock is still held): $resp"
+          grep -q '^apcu=1 refs=0$' <<<"$resp" || oom_fail "after $die, expected apcu=1 refs=0: $resp"
+        done
+        # 7.0 has no VM interrupt: max_execution_time ends the worker from the signal
+        # handler, as a hard timeout does on later versions.
+        if [ "$EXPECT" = 7.0 ]; then
+          resp=$(oom_request timeout -t 30) && oom_fail "the request over max_execution_time was answered: $resp"
+          pid=$(docker exec "$oc" cat /tmp/timeout.pid) || oom_fail "the timeout script did not run: $resp"
+          for _ in $(seq 1 50); do
+            logs=$(docker logs "$oc" 2>&1)
+            grep -q "child $pid exited" <<<"$logs" && break
+            sleep 0.2
+          done
+          grep -q 'Fatal error: Maximum execution time of 1 second exceeded (terminated) in /tmp/oom.php' <<<"$logs" \
+            || oom_fail "no 'Maximum execution time ... (terminated)' line in docker logs"
+          grep -q "child $pid exited" <<<"$logs" || oom_fail "the master did not reap worker $pid"
+          docker exec "$oc" sh -c '[ ! -e /tmp/shutdown.ran ]' || oom_fail "max_execution_time unwound into shutdown functions"
+          next=$(oom_request ok) || oom_fail "the request after a timeout failed: $next"
+          [[ "$next" == pid=* && "$next" != "pid=$pid" ]] || oom_fail "the request after a timeout was not served by another worker: $next"
+          echo "ok: max_execution_time logs its message, ends the worker without unwinding, and the next request is served"
+
+          # While APCu holds a lock the end waits, so that no write is cut in half:
+          # the entry is stored first, then the worker ends.
+          resp=$(oom_request timeout-apcu -t 30) && oom_fail "the timeout inside apcu_entry() was answered: $resp"
+          pid=$(docker exec "$oc" cat /tmp/timeout.pid) || oom_fail "the timeout script did not run: $resp"
+          for _ in $(seq 1 50); do
+            logs=$(docker logs "$oc" 2>&1)
+            grep -q "child $pid exited" <<<"$logs" && break
+            sleep 0.2
+          done
+          grep -q "child $pid exited" <<<"$logs" || oom_fail "a timeout inside apcu_entry() did not end worker $pid"
+          resp=$(oom_request apcu-held) || oom_fail "after a timeout inside apcu_entry() APCu cannot be read: $resp"
+          grep -q '^held=stored$' <<<"$resp" || oom_fail "max_execution_time cut a locked APCu section short: $resp"
+          echo "ok: max_execution_time waits for APCu to release its lock"
+        fi
+
+        # Until the new master is ready the old one may still answer, and before 7.4 a
+        # stop signal that arrives while it starts kills it.
+        ready() { docker logs "$oc" 2>&1 | grep -c 'ready to handle connections' || true; }
+        before=$(ready)
+        docker kill --signal USR2 "$oc" >/dev/null
+        for _ in $(seq 1 100); do
+          [ "$(ready)" -gt "$before" ] && break
+          sleep 0.2
+        done
+        [ "$(ready)" -gt "$before" ] || oom_fail "the pool did not come back after a reload"
+        next=$(oom_request ok) && [[ "$next" == pid=* ]] || oom_fail "not served after a reload: $next"
+        docker stop "$oc" >/dev/null
+        rc=$(docker inspect --format '{{.State.ExitCode}}' "$oc")
+        [ "$rc" = 0 ] || oom_fail "docker stop ended with exit $rc"
+        echo "ok: under fpm a request over memory_limit logs the Fatal line, its worker is replaced, and reload and stop still work"
+        echo "ok: running out of memory leaves no upload file and no APCu lock or reference behind, and session.upload_progress cannot be enabled"
+      ) || exit 1
+    fi
+    ;;
+esac
 
 # The endpoint every TLS check below uses. Overridable because these are the
 # only assertions in this script that need outbound HTTPS, and an
@@ -1619,15 +1866,15 @@ case "$FLAVOR" in
         || { echo "FAIL: cli-builder is missing $tool (Dockerfile's cli-builder stage should provide it)"; exit 1; }
     done
     for pkg in nodejs-26 corepack git; do
-      drun --rm "$IMAGE" apk info -e "$pkg" | grep -qx "$pkg" \
+      grep -qx "$pkg" < <(drun --rm "$IMAGE" apk info -e "$pkg") \
         || { echo "FAIL: cli-builder: the apk package $pkg is not installed"; exit 1; }
     done
-    if drun --rm "$IMAGE" apk info -e npm | grep -qx npm; then
+    if grep -qx npm < <(drun --rm "$IMAGE" apk info -e npm); then
       echo "FAIL: cli-builder: the apk npm package is installed beside the pinned npm under /usr/local"; exit 1
     fi
     node_bin=$(drun --rm "$IMAGE" sh -c 'command -v node')
     [ "$node_bin" = /usr/bin/node ] || { echo "FAIL: cli-builder: node is '$node_bin', expected the apk binary /usr/bin/node"; exit 1; }
-    if drun --rm "$IMAGE" apk audit --system 2>/dev/null | grep -q .; then
+    if grep -q . < <(drun --rm "$IMAGE" apk audit --system 2>/dev/null); then
       echo "FAIL: cli-builder: apk audit --system reports modified package files"; exit 1
     fi
     echo "ok: cli-builder's node, corepack and git are apk packages (nodejs-26, corepack, git); the apk npm package is absent; apk audit --system is clean"
@@ -1760,6 +2007,56 @@ for b in mariadbd mysqld mariadb-install-db mysql_install_db; do
   fi
 done
 echo "ok: mariadb-server binaries (mariadbd, mysqld, mariadb-install-db, mysql_install_db) absent from the runtime image"
+
+# No image setting may raise a startup warning or deprecation, on any version.
+startup=$(drun --rm --entrypoint php "$IMAGE" -d error_reporting=E_ALL -d display_startup_errors=1 -d display_errors=1 -r 'echo "ok";' 2>&1)
+[ "$startup" = ok ] || { echo "FAIL: php $EXPECT does not start silently with E_ALL: $startup"; exit 1; }
+echo "ok: php starts without warnings or deprecations under E_ALL"
+
+# sp-upload-check reads the whole upload, 1 MiB at a time after the first 4096 bytes:
+# both open tags far into a file and across a read boundary are rejected, and a
+# `<?=` that compressed data produces by chance is not.
+upload_cases=$(drun --rm -i --entrypoint php "$IMAGE" -n <<'PHP'
+<?php
+$z = function ($n) { return str_repeat("\0", $n); };
+$edge = 4096 + 1048576;
+$noise = "\x8f\x00\xd1\x13\x80\xfe\x02\x91";
+$cases = [
+    'far-php' => $z(100000) . '<?php system($_GET[0]);',
+    'far-php-caps' => $z(100000) . '<?PHP system($_GET[0]);',
+    'far-echo' => $z(100000) . '<?= system($_GET[0]) ?>' . $noise,
+    'split-php' => $z($edge - 2) . '<?php system($_GET[0]);' . $z(100),
+    'split-echo' => $z($edge - 2) . '<?=`$_GET[0]`?>' . $z(2000000),
+    'end-echo' => $z(5000) . '<?=1;',
+    'comment-echo' => $z(5000) . "<?=/*" . $noise . '*/system($_GET[0]);',
+    'head-echo' => '<?=' . $noise . $noise,
+    'chance-echo' => $z(100000) . '<?=' . $noise . $z(100000),
+    'chance-split' => $z($edge - 2) . '<?=' . $noise . $z(100),
+    'script-tag' => '<script language="php">system("id");</script>',
+    'clean-large' => $z(3000000),
+];
+foreach ($cases as $name => $body) {
+    file_put_contents('/tmp/upload', $body);
+    exec('/usr/local/bin/sp-upload-check /tmp/upload', $out, $rc);
+    echo "$name=$rc\n";
+}
+PHP
+)
+upload_want='far-php=1
+far-php-caps=1
+far-echo=1
+split-php=1
+split-echo=1
+end-echo=1
+comment-echo=1
+head-echo=1
+chance-echo=0
+chance-split=0
+script-tag=0
+clean-large=0'
+[ "$upload_cases" = "$upload_want" ] \
+  || { echo "FAIL: sp-upload-check verdicts differ (1 = rejected): $(diff <(echo "$upload_want") <(echo "$upload_cases") | tr '\n' ' ')"; exit 1; }
+echo "ok: sp-upload-check scans the whole upload, across read boundaries"
 
 # The slim flavors (fpm-slim, cli-slim): the same php build and entrypoint contract as
 # the base flavor with the native tooling an attacker who reaches proc_open could use

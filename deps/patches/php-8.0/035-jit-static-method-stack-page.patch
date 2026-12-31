@@ -1,0 +1,25 @@
+Fixes: With the tracing JIT, calling a static method on an object ($obj->staticMethod()) can corrupt memory: requests crash or spin at full CPU.
+Origin: own
+Upstream: never: not fixed upstream; 8.0 is EOL and would not get it
+Drop-when: 8.0 leaves the matrix
+Source: written for this image.
+
+A trace marks the frame of every INIT_METHOD_CALL as TRACE_FRAME_MASK_NESTED, meaning a guard has checked that it fits on the current VM stack page, so leaving the frame skips the ZEND_CALL_ALLOCATED check (except for variadic callees and extra arguments). A static method's frame is pushed by zend_jit_push_static_method_call_frame*() (spelled "metod" before 8.5) instead, and that helper has no guard: it adds a new page when the current one is full. On return the trace then stays on the new page, and once the calling function returns too, vm_stack_top points into the old page while vm_stack_end still points to the end of the new one. Every later room check passes, and frames are written past the end of the old page over other heap memory.
+
+The fix stops marking those frames as nested, so leaving them (or finishing an internal static method) checks ZEND_CALL_ALLOCATED and restores the old page.
+
+--- a/ext/opcache/jit/zend_jit_trace.c
++++ b/ext/opcache/jit/zend_jit_trace.c
+@@ -6341,6 +6341,12 @@
+ 			}
+ 
+ 			call = top;
++			if (init_opline
++			 && init_opline->opcode == ZEND_INIT_METHOD_CALL
++			 && (!p->func || (p->func->common.fn_flags & ZEND_ACC_STATIC))) {
++				/* The helper that pushes a static method's frame may extend the VM stack */
++				frame_flags &= ~TRACE_FRAME_MASK_NESTED;
++			}
+ 			TRACE_FRAME_INIT(call, p->func, frame_flags, num_args);
+ 			call->prev = frame->call;
+ 			if (!(p->info & ZEND_JIT_TRACE_FAKE_INIT_CALL)) {

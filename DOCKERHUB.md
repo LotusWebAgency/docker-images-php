@@ -1,6 +1,6 @@
 # lotuswebagency/php
 
-**PHP 7.0 to 8.5, compiled from source, PGO-trained on real applications, hardened, with the
+**PHP 7.0 to 8.6, compiled from source, PGO-trained on real applications, hardened, with the
 extensions you need already inside.**
 
 Stock PHP images are built with generic flags, carry a full Debian or Alpine userland, and leave
@@ -18,9 +18,10 @@ extensions are ready to use, and the image runs non-root on a minimal, signed Wo
 - **Secure by default.** Non-root (`www-data`), PIE, full RELRO, `_FORTIFY_SOURCE=3`, CET or
   PAC/BTI, no setuid bits, read-only root filesystem support and optional Snuffleupagus rulesets
   for WordPress, PrestaShop and Laravel.
-- **Verifiable.** Every image passes a Trivy gate (no fixable HIGH or CRITICAL findings), is
+- **Verifiable.** Every image passes a Trivy gate (no fixable HIGH or CRITICAL findings in the
+  packages Trivy sees, which leaves out PHP itself, PECL extensions and vendored libraries), is
   signed with Cosign and carries an SBOM and SLSA provenance.
-- **Every version, both architectures.** 11 PHP versions, 6 flavors, `linux/amd64` and
+- **Every version, both architectures.** 12 PHP versions, 6 flavors, `linux/amd64` and
   `linux/arm64`, rebuilt weekly.
 
 [GitHub](https://github.com/LotusWebAgency/docker-images-php) ·
@@ -55,7 +56,7 @@ COPY --from=build --chown=root:root /app /app
 
 ## Tags
 
-Tags follow `{version}-{flavor}`, for example `8.5-fpm` or `8.4-cli`. Versions: `7.0` to `8.5`.
+Tags follow `{version}-{flavor}`, for example `8.5-fpm` or `8.4-cli`. Versions: `7.0` to `8.6`.
 `latest` and `8.5` are `8.5-fpm`. `8.5.14-fpm` names the exact patch release.
 
 | Flavor | Use |
@@ -66,10 +67,16 @@ Tags follow `{version}-{flavor}`, for example `8.5-fpm` or `8.4-cli`. Versions: 
 | `cli-builder` | Build stages: Composer, Node.js 26, npm, git. |
 | `ext-builder` | Build stages that compile extra PHP extensions (`phpize`, gcc). |
 
-PHP 8.4 and 8.5 also ship `-v3` tags (`8.5-fpm-v3`) built for newer CPUs: x86-64-v3 or Neoverse
-N2/V2 class arm64. On Apple silicon, Graviton2 or Graviton3, use the default tags. PHP 8.1 and older
-are end-of-life upstream; they are still rebuilt but get no PHP security fixes
-([support policy](https://github.com/LotusWebAgency/docker-images-php/blob/main/SUPPORT.md)).
+PHP 8.4 and later also ship `-v3` tags (`8.5-fpm-v3`) built for newer CPUs: x86-64-v3 or Neoverse
+N2/V2 class arm64. On Apple silicon, Graviton2 or Graviton3, use the default tags.
+
+**PHP 8.1 and older are end-of-life upstream.** They carry backports for some CVEs, including
+CVE-2026-109618 and CVE-2026-109619, and are still exposed to others. Those backports change
+behavior: exceeding `memory_limit` ends the worker at once, as does `max_execution_time` on 7.0. See
+[what is patched and what is open](https://github.com/LotusWebAgency/docker-images-php/blob/main/README.md#older-php-versions)
+and the [support policy](https://github.com/LotusWebAgency/docker-images-php/blob/main/SUPPORT.md).
+
+On 8.6, `xdebug` is 3.6.0alpha1 and `swoole` is not available yet.
 
 Tags move with patch releases and weekly rebuilds. Pin `@sha256:...` in production.
 
@@ -82,6 +89,7 @@ Tags move with patch releases and weekly rebuilds. Pin `@sha256:...` in producti
 | `PHP_UPLOAD_MAX_FILESIZE`, `PHP_POST_MAX_SIZE` | `128M` | Upload limits |
 | `PHP_TIMEZONE` | unset | `date.timezone` |
 | `PHP_DISPLAY_ERRORS` | `Off` | Errors always go to stderr |
+| `PHP_SESSION_COOKIE_SECURE` | `1` | Set `off` for a site served over plain HTTP |
 | `PHP_DISABLE_FUNCTIONS` | fpm: `exec`, `system`, `shell_exec` and similar | Adds to the built-in list |
 | `PHP_OPCACHE_VALIDATE_TIMESTAMPS` | `1` | Set `0` when code is baked into the image |
 | `PHP_OPCACHE_MEMORY` | from the memory limit | `opcache.memory_consumption` |
@@ -91,6 +99,8 @@ Tags move with patch releases and weekly rebuilds. Pin `@sha256:...` in producti
 | `PHP_SNUFFLEUPAGUS` | unset | `default`, `wordpress`, `prestashop` or `laravel` |
 | `PHP_FPM_MAX_CHILDREN` | from the memory limit | FPM pool size; `PHP_FPM_WORKER_MEMORY` (64 MB) tunes it |
 | `PHP_FPM_PM`, `PHP_FPM_MAX_REQUESTS` | `dynamic`, `1000` | FPM process manager |
+| `PHP_FPM_PROCESS_CONTROL_TIMEOUT` | `8s` | How long `docker stop` and reloads let requests finish |
+| `PHP_FPM_STATUS_PATH` | `/fpm-status` | `off` disables it; [block it behind a web server](https://github.com/LotusWebAgency/docker-images-php#status-page) |
 
 Drop-in ini files go in `/usr/local/etc/php/conf.d/` and must sort after `10-php.ini`. The full list,
 the autotuning rules and the Kubernetes setup are in the
@@ -174,7 +184,7 @@ The Lotus Web Agency image family on Docker Hub:
 
 | Image | What it does |
 |---|---|
-| [`lotuswebagency/php`](https://hub.docker.com/r/lotuswebagency/php) — [source](https://github.com/LotusWebAgency/docker-images-php) | PHP 7.0 to 8.5 compiled from source on Wolfi, hardened and signed |
+| [`lotuswebagency/php`](https://hub.docker.com/r/lotuswebagency/php) — [source](https://github.com/LotusWebAgency/docker-images-php) | PHP 7.0 to 8.6 compiled from source on Wolfi, hardened and signed |
 | [`lotuswebagency/mysql-percona`](https://hub.docker.com/r/lotuswebagency/mysql-percona) — [source](https://github.com/LotusWebAgency/docker-images-mysql-percona) | Percona Server for MySQL 8.4 and 9.7 LTS with XtraBackup, compiled from source with PGO and hardened |
 | [`lotuswebagency/nginx-nodejs`](https://hub.docker.com/r/lotuswebagency/nginx-nodejs) — [source](https://github.com/LotusWebAgency/docker-images-nginx-nodejs) | Rootless Node.js runtime behind Nginx, with sanitized logs and optional Loki delivery |
 | [`lotuswebagency/angie`](https://hub.docker.com/r/lotuswebagency/angie) — [source](https://github.com/LotusWebAgency/docker-images-angie) | Public-facing reverse proxy and TLS terminator: Angie, the nginx fork, with brotli, zstd and cache-purge |

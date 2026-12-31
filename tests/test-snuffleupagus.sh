@@ -53,7 +53,7 @@ echo "ok: DIVERGENCES section and shared rule body are byte-identical across all
 # and SIGPIPEs the producer, and pipefail reports that as a failure of the
 # whole pipeline regardless of what grep itself concluded.
 mods=$(docker run --rm "$IMAGE" php -m)
-echo "$mods" | grep -qi snuffleupagus && fail "loaded by default"
+grep -qi snuffleupagus <<<"$mods" && fail "loaded by default"
 echo "ok: disabled by default"
 
 for rs in default laravel wordpress prestashop; do
@@ -72,17 +72,17 @@ echo "ok: all four rulesets present"
 for rs in default laravel wordpress prestashop; do
   out=$(echo '<?php echo "loaded";' | docker run --rm -i -e "PHP_SNUFFLEUPAGUS=${rs}" "$IMAGE" php 2>&1) \
     || fail "ruleset $rs does not load cleanly: $out"
-  echo "$out" | grep -q "loaded" || fail "ruleset $rs did not run the script: $out"
+  grep -q "loaded" <<<"$out" || fail "ruleset $rs did not run the script: $out"
   # A ruleset that fails to parse is required to fail loudly (never load
   # partially) -- snuffleupagus reports a broken configuration file as a
   # PHP Warning/Fatal naming "config" during MINIT, so a clean run must not
   # contain one, however it renders in $?.
-  echo "$out" | grep -qi "\[config\]" && fail "ruleset $rs logged a config error while loading: $out"
+  grep -qi "\[config\]" <<<"$out" && fail "ruleset $rs logged a config error while loading: $out"
 done
 echo "ok: every ruleset loads without error"
 
 mods=$(docker run --rm -e PHP_SNUFFLEUPAGUS=laravel "$IMAGE" php -m)
-echo "$mods" | grep -qi snuffleupagus || fail "PHP_SNUFFLEUPAGUS did not enable the module"
+grep -qi snuffleupagus <<<"$mods" || fail "PHP_SNUFFLEUPAGUS did not enable the module"
 echo "ok: PHP_SNUFFLEUPAGUS enables"
 
 docker run --rm -e PHP_SNUFFLEUPAGUS=nonexistent "$IMAGE" php -v >/dev/null 2>&1 \
@@ -117,7 +117,7 @@ case "$IMAGE" in
   *cli-builder*)
     out=$(run_probe "$IMAGE" default '<?php system("id; whoami"); echo "AFTER";') && \
       fail "default.rules did not block system() command injection: $out"
-    echo "$out" | grep -qi "disabled_function" || fail "system() block failed for the wrong reason: $out"
+    grep -qi "disabled_function" <<<"$out" || fail "system() block failed for the wrong reason: $out"
     echo "ok: default.rules blocks system() command injection"
     ;;
   *)
@@ -127,7 +127,7 @@ esac
 
 out=$(run_probe "$IMAGE" default '<?php $p = proc_open("id; whoami", [1=>["pipe","w"]], $pipes); echo stream_get_contents($pipes[1]);') && \
   fail "default.rules did not block proc_open() command injection: $out"
-echo "$out" | grep -qi "disabled_function" || fail "proc_open() block failed for the wrong reason: $out"
+grep -qi "disabled_function" <<<"$out" || fail "proc_open() block failed for the wrong reason: $out"
 echo "ok: default.rules blocks proc_open() command injection"
 
 # default.rules blocks include() of a non-.php/.inc/.phtml path through a wrapper that
@@ -138,8 +138,8 @@ gz_payload=$(printf '<?php echo "gz-payload-executed";' | gzip -c | base64 -w0)
 probe="<?php file_put_contents('/tmp/probe.gz', base64_decode('${gz_payload}')); include 'compress.zlib:///tmp/probe.gz'; echo 'AFTER';"
 out=$(docker run --rm -i -e PHP_SNUFFLEUPAGUS=default "$IMAGE" php -d allow_url_include=1 <<<"$probe" 2>&1) && \
   fail "default.rules did not block a compress.zlib:// wrapper include: $out"
-echo "$out" | grep -qi "disabled_function" || fail "wrapper-include block failed for the wrong reason: $out"
-echo "$out" | grep -q "gz-payload-executed" && fail "the wrapper-include payload actually ran: $out"
+grep -qi "disabled_function" <<<"$out" || fail "wrapper-include block failed for the wrong reason: $out"
+grep -q "gz-payload-executed" <<<"$out" && fail "the wrapper-include payload actually ran: $out"
 echo "ok: default.rules blocks non-.php wrapper includes"
 
 # putenv() drops LD_* and GCONV_* assignments (the LD_PRELOAD / iconv gconv-module
@@ -155,7 +155,7 @@ for rs in default laravel wordpress prestashop; do
   for assignment in 'DYLD_LIBRARY_PATH' 'BUILD_ID=1' 'WORLD_SIZE=2' 'APP_FIELD_X=y' 'MY_GCONV_X=1'; do
     out=$(run_probe "$IMAGE" "$rs" "<?php putenv('${assignment}'); echo 'PUTENV_OK';") \
       || fail "${rs}.rules blocked putenv('${assignment}') -- the LD_/GCONV_ rules lost their anchor: $out"
-    echo "$out" | grep -q "PUTENV_OK" || fail "putenv('${assignment}') did not complete correctly under ${rs}.rules: $out"
+    grep -q "PUTENV_OK" <<<"$out" || fail "putenv('${assignment}') did not complete correctly under ${rs}.rules: $out"
   done
 done
 echo "ok: putenv() allows names that merely contain LD_/GCONV_ (DYLD_LIBRARY_PATH, BUILD_ID, WORLD_SIZE, ...) in every ruleset"
@@ -165,7 +165,7 @@ for rs in default laravel wordpress prestashop; do
   for assignment in 'LD_PRELOAD=/tmp/evil.so' 'LD_LIBRARY_PATH=/tmp' 'LD_AUDIT=/tmp/evil.so' 'GCONV_PATH=/tmp'; do
     out=$(run_probe "$IMAGE" "$rs" "<?php putenv('${assignment}'); echo 'SHOULD_NOT_RUN';") && \
       fail "putenv('${assignment}') was NOT blocked under ${rs}.rules -- the anchored rule lost coverage: $out"
-    echo "$out" | grep -qi "disabled_function" || fail "the negative putenv probe for ${assignment} failed for the wrong reason under ${rs}.rules: $out"
+    grep -qi "disabled_function" <<<"$out" || fail "the negative putenv probe for ${assignment} failed for the wrong reason under ${rs}.rules: $out"
   done
 done
 echo "ok: putenv() still blocks LD_PRELOAD, LD_LIBRARY_PATH, LD_AUDIT and GCONV_PATH in every ruleset"
@@ -176,7 +176,7 @@ out=$(docker run --rm -e PHP_SNUFFLEUPAGUS=default --entrypoint sh "$IMAGE" -c '
   echo "<?php require \"phar:///tmp/uploaded.phar/x\"; echo \"SHOULD_NOT_RUN\";" > /tmp/attacker.php
   docker-php-entrypoint php /tmp/attacker.php
 ' 2>&1) && fail "require of a phar target is not blocked -- did a require exemption come back?: $out"
-echo "$out" | grep -qi "disabled_function" || fail "the require probe failed for the wrong reason: $out"
+grep -qi "disabled_function" <<<"$out" || fail "the require probe failed for the wrong reason: $out"
 echo "ok: default.rules still blocks require of a phar target (no require exemption)"
 
 # ini_set('display_errors'|'memory_limit') must not fatal: Laravel's
@@ -185,19 +185,19 @@ echo "ok: default.rules still blocks require of a phar target (no require exempt
 # branches; the image under test exercises whichever matches its own PHP version.
 out=$(run_probe "$IMAGE" default '<?php ini_set("display_errors","0"); echo "INISET_OK";') \
   || fail "ini_set('display_errors','0') is still blocked -- Laravel's own bootstrap call would fatal every request: $out"
-echo "$out" | grep -q "INISET_OK" || fail "ini_set('display_errors','0') did not complete correctly: $out"
+grep -q "INISET_OK" <<<"$out" || fail "ini_set('display_errors','0') did not complete correctly: $out"
 echo "ok: ini_set() exemptions unblock display_errors"
 
 out=$(run_probe "$IMAGE" default '<?php ini_set("memory_limit","-1"); echo "memory_limit_OK";') \
   || fail "ini_set('memory_limit','-1') is still blocked: $out"
-echo "$out" | grep -q "memory_limit_OK" || fail "ini_set('memory_limit','-1') did not complete correctly: $out"
+grep -q "memory_limit_OK" <<<"$out" || fail "ini_set('memory_limit','-1') did not complete correctly: $out"
 echo "ok: ini_set() exemption covers memory_limit too"
 
 # max_execution_time is not exempted: nothing in the vendored file ever blocked that
 # key, so it succeeds because no rule covers it at all, exempted or not.
 out=$(run_probe "$IMAGE" default '<?php ini_set("max_execution_time","0"); echo "MAXEXEC_OK";') \
   || fail "ini_set('max_execution_time','0') is unexpectedly blocked -- did a drop rule for this key get added somewhere?: $out"
-echo "$out" | grep -q "MAXEXEC_OK" || fail "ini_set('max_execution_time','0') did not complete correctly: $out"
+grep -q "MAXEXEC_OK" <<<"$out" || fail "ini_set('max_execution_time','0') did not complete correctly: $out"
 echo "ok: ini_set('max_execution_time', ...) succeeds because no rule ever covered it (not because of an exemption)"
 
 # ...and does not widen past the two exempted keys: open_basedir stays
@@ -205,7 +205,7 @@ echo "ok: ini_set('max_execution_time', ...) succeeds because no rule ever cover
 # found to touch at bootstrap).
 out=$(run_probe "$IMAGE" default '<?php ini_set("open_basedir","/"); echo "SHOULD_NOT_RUN";') && \
   fail "ini_set('open_basedir', ...) is not blocked -- the ini_set exemption widened past display_errors/memory_limit: $out"
-echo "$out" | grep -qi "disabled_function" || fail "the negative ini_set probe failed for the wrong reason: $out"
+grep -qi "disabled_function" <<<"$out" || fail "the negative ini_set probe failed for the wrong reason: $out"
 echo "ok: ini_set() exemptions do not widen past the two named keys"
 
 # curl_setopt($h, CURLOPT_SSL_VERIFYPEER, true) must not fatal: WordPress's
@@ -216,7 +216,7 @@ echo "ok: ini_set() exemptions do not widen past the two named keys"
 # on ordinary wp-admin loads, would fatal under wordpress.rules.
 out=$(run_probe "$IMAGE" wordpress '<?php $ch = curl_init(); curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true); echo "CURL_TRUE_OK";') \
   || fail "curl_setopt(..., CURLOPT_SSL_VERIFYPEER, true) is still blocked -- every WordPress outbound HTTP call would fatal: $out"
-echo "$out" | grep -q "CURL_TRUE_OK" || fail "curl_setopt(..., true) did not complete correctly: $out"
+grep -q "CURL_TRUE_OK" <<<"$out" || fail "curl_setopt(..., true) did not complete correctly: $out"
 echo "ok: curl_setopt() exemption unblocks the bool-true SSL-verify-on call"
 
 # ...and does not widen past the safe direction: turning verification OFF
@@ -224,7 +224,7 @@ echo "ok: curl_setopt() exemption unblocks the bool-true SSL-verify-on call"
 # to stop, and it's not what WordPress's own call shape needs exempted.
 out=$(run_probe "$IMAGE" wordpress '<?php $ch = curl_init(); curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false); echo "SHOULD_NOT_RUN";') && \
   fail "curl_setopt(..., CURLOPT_SSL_VERIFYPEER, false) is not blocked -- the exemption widened past the safe (true) direction: $out"
-echo "$out" | grep -qi "disabled_function" || fail "the negative curl_setopt probe failed for the wrong reason: $out"
+grep -qi "disabled_function" <<<"$out" || fail "the negative curl_setopt probe failed for the wrong reason: $out"
 echo "ok: curl_setopt() exemption does not widen past disabling SSL verification"
 
 # function_exists()/is_callable() must not be blocked: Symfony Console's Terminal class
@@ -233,16 +233,16 @@ echo "ok: curl_setopt() exemption does not widen past disabling SSL verification
 # introspection as suspicious.
 out=$(run_probe "$IMAGE" default '<?php var_dump(function_exists("proc_open")); echo "FNEXISTS_OK";') \
   || fail "function_exists('proc_open') is still blocked: $out"
-echo "$out" | grep -q "FNEXISTS_OK" || fail "function_exists('proc_open') did not complete correctly: $out"
+grep -q "FNEXISTS_OK" <<<"$out" || fail "function_exists('proc_open') did not complete correctly: $out"
 out=$(run_probe "$IMAGE" default '<?php var_dump(is_callable("proc_open")); echo "ISCALLABLE_OK";') \
   || fail "is_callable('proc_open') is still blocked: $out"
-echo "$out" | grep -q "ISCALLABLE_OK" || fail "is_callable('proc_open') did not complete correctly: $out"
+grep -q "ISCALLABLE_OK" <<<"$out" || fail "is_callable('proc_open') did not complete correctly: $out"
 echo "ok: function_exists()/is_callable() are not blocked"
 
 # ...but the actual capability stays gated by the command-injection rules.
 out=$(run_probe "$IMAGE" default '<?php $p = proc_open("id; whoami", [1=>["pipe","w"]], $pipes); echo stream_get_contents($pipes[1]);') && \
   fail "removing the function_exists()/is_callable() block also weakened the real proc_open() command-injection filter: $out"
-echo "$out" | grep -qi "disabled_function" || fail "the negative proc_open probe failed for the wrong reason: $out"
+grep -qi "disabled_function" <<<"$out" || fail "the negative proc_open probe failed for the wrong reason: $out"
 echo "ok: removing function_exists()/is_callable() blocking left the real proc_open() filter untouched"
 
 # Laravel's scheduler (project exemption 8): `schedule:run` hands proc_open() the shell
@@ -274,12 +274,12 @@ PHP
 sched_expect_allowed() {
   local out
   out=$(sched_probe "$1" "$2" "$3") || fail "scheduler command was dropped under ${1}.rules from ${2}: ${3}: $out"
-  echo "$out" | grep -q "PROC_OK" || fail "scheduler command did not run under ${1}.rules from ${2}: ${3}: $out"
+  grep -q "PROC_OK" <<<"$out" || fail "scheduler command did not run under ${1}.rules from ${2}: ${3}: $out"
 }
 sched_expect_dropped() {
   local out
   out=$(sched_probe "$1" "$2" "$3") && fail "command was NOT dropped under ${1}.rules from ${2}: ${3}: $out"
-  echo "$out" | grep -qi "disabled_function" || fail "command was refused for the wrong reason under ${1}.rules from ${2}: ${3}: $out"
+  grep -qi "disabled_function" <<<"$out" || fail "command was refused for the wrong reason under ${1}.rules from ${2}: ${3}: $out"
 }
 
 sched_php="'/usr/local/bin/php' 'artisan'"
@@ -331,7 +331,7 @@ echo "ok: injected arguments, trailing commands, other binaries, sudo wrappers a
 # worker does unserialize(serialize($job)) on every job).
 out=$(run_probe "$IMAGE" default '<?php class J{public $to="a@b.com";} $d=serialize(new J()); var_dump(unserialize($d)); echo "ROUNDTRIP_OK";') \
   || fail "default.rules broke an ordinary unserialize(serialize()) round trip: $out"
-echo "$out" | grep -q "ROUNDTRIP_OK" || fail "unserialize round trip did not complete correctly: $out"
+grep -q "ROUNDTRIP_OK" <<<"$out" || fail "unserialize round trip did not complete correctly: $out"
 echo "ok: default.rules does not break a legitimate unserialize round trip"
 
 # laravel.rules: must NOT globally enforce strict typing -- that breaks the
@@ -339,7 +339,7 @@ echo "ok: default.rules does not break a legitimate unserialize round trip"
 # params) that Laravel and its ecosystem rely on throughout.
 out=$(echo '<?php function f(int $x) { return $x * 2; } echo f("5");' | docker run --rm -i -e PHP_SNUFFLEUPAGUS=laravel "$IMAGE" php 2>&1) \
   || fail "laravel.rules broke an ordinary loose-typed function call: $out"
-echo "$out" | grep -q "10" || fail "laravel.rules did not evaluate the loose-typed call correctly: $out"
+grep -q "10" <<<"$out" || fail "laravel.rules did not evaluate the loose-typed call correctly: $out"
 echo "ok: laravel.rules does not break loose-typed calls"
 
 # prestashop.rules: readonly_exec must stay off, or every cache-rebuild write (the bug
@@ -349,7 +349,7 @@ echo "ok: laravel.rules does not break loose-typed calls"
 # "# sp.readonly_exec.enable();" as a commented-out example that an unanchored grep
 # would also match.
 rules=$(docker run --rm "$IMAGE" cat /usr/local/etc/php/snuffleupagus/prestashop.rules)
-echo "$rules" | grep -qE '^[[:space:]]*sp\.readonly_exec\.enable' \
+grep -qE '^[[:space:]]*sp\.readonly_exec\.enable' <<<"$rules" \
   && fail "prestashop.rules enables readonly_exec, which blocks PrestaShop's own cache-rebuild writes"
 echo "ok: prestashop.rules leaves readonly_exec off"
 
@@ -358,14 +358,14 @@ echo "ok: prestashop.rules leaves readonly_exec off"
 # first page load, and no narrower shape exists. Structural check that the rule is
 # absent, not just its filename_r() exemption.
 rules=$(docker run --rm "$IMAGE" cat /usr/local/etc/php/snuffleupagus/prestashop.rules)
-echo "$rules" | grep -qE '^[[:space:]]*sp\.disable_function\.function\("eval"\)' \
+grep -qE '^[[:space:]]*sp\.disable_function\.function\("eval"\)' <<<"$rules" \
   && fail "prestashop.rules still drops eval() -- Twig/Smarty template compilation would still be broken"
 echo "ok: prestashop.rules does not block eval()"
 
 # Positive: eval() itself runs normally under every ruleset.
 out=$(run_probe "$IMAGE" prestashop '<?php eval("echo \"EVAL_OK\";");') \
   || fail "eval() is still blocked under prestashop.rules: $out"
-echo "$out" | grep -q "EVAL_OK" || fail "eval() did not run correctly under prestashop.rules: $out"
+grep -q "EVAL_OK" <<<"$out" || fail "eval() did not run correctly under prestashop.rules: $out"
 echo "ok: prestashop.rules allows ordinary eval() (Twig/Smarty template compilation)"
 
 # The deeper layer stays intact: upstream's eval_blacklist (in the vendored "Classic
@@ -381,7 +381,7 @@ case "$IMAGE" in
   *cli-builder*)
     out=$(run_probe "$IMAGE" default '<?php eval("system(\"id; whoami\");");') && \
       fail "system() called inside eval() was NOT blocked -- eval_blacklist regressed: $out"
-    echo "$out" | grep -q "\[eval\]" || fail "the eval_blacklist probe failed for the wrong reason (no [eval] tag in the output): $out"
+    grep -q "\[eval\]" <<<"$out" || fail "the eval_blacklist probe failed for the wrong reason (no [eval] tag in the output): $out"
     echo "ok: eval_blacklist still catches system()/exec() called inside eval()"
     ;;
   *)
@@ -398,7 +398,7 @@ esac
 # directly.
 out=$(run_probe "$IMAGE" wordpress '<?php assert(1 === 1); echo "ASSERT_OK";') \
   || fail "wordpress.rules fatals on a benign assert(1===1): $out"
-echo "$out" | grep -q "ASSERT_OK" || fail "assert(1===1) did not complete correctly under wordpress.rules: $out"
+grep -q "ASSERT_OK" <<<"$out" || fail "assert(1===1) did not complete correctly under wordpress.rules: $out"
 echo "ok: wordpress.rules does not fatal on a benign assert()"
 
 wp_directives=$(docker run --rm "$IMAGE" grep -vE '^[[:space:]]*(#|$)' /usr/local/etc/php/snuffleupagus/wordpress.rules)
@@ -664,7 +664,7 @@ polyglot_check=$(docker run --rm --entrypoint sh "$IMAGE" -c '
   /usr/local/bin/sp-upload-check /tmp/sp-polyglot.zip
   echo "rc=$?"
 ')
-echo "$polyglot_check" | grep -q "rc=1" || fail "sp-upload-check accepted a zip-magic-bytes-then-<?php polyglot: $polyglot_check"
+grep -q "rc=1" <<<"$polyglot_check" || fail "sp-upload-check accepted a zip-magic-bytes-then-<?php polyglot: $polyglot_check"
 echo "ok: sp-upload-check validates archive integrity, not just magic bytes"
 
 # Archive validation decompresses the whole payload, an unbounded-CPU DoS (a 9.4MB
@@ -677,7 +677,7 @@ dos_check=$(docker run --rm --entrypoint sh -e ARCHIVE_CHECK_TIMEOUT=1 "$IMAGE" 
   /usr/local/bin/sp-upload-check /tmp/sp-bomb.gz
   echo "rc=$?"
 ' 2>&1)
-echo "$dos_check" | grep -q "rc=1" || fail "sp-upload-check did not reject an oversized-decompression archive within its timeout: $dos_check"
+grep -q "rc=1" <<<"$dos_check" || fail "sp-upload-check did not reject an oversized-decompression archive within its timeout: $dos_check"
 echo "ok: sp-upload-check bounds archive-validation CPU cost with a timeout"
 
 # Fail-closed on an unreadable file: checked directly against the script,
@@ -689,7 +689,7 @@ unreadable_check=$(docker run --rm --user root --entrypoint sh "$IMAGE" -c '
   busybox su -s /bin/sh www-data -c "/usr/local/bin/sp-upload-check /tmp/sp-noperm.php"
   echo "rc=$?"
 ')
-echo "$unreadable_check" | grep -q "rc=1" || fail "sp-upload-check did not fail closed on an unreadable file: $unreadable_check"
+grep -q "rc=1" <<<"$unreadable_check" || fail "sp-upload-check did not fail closed on an unreadable file: $unreadable_check"
 echo "ok: sp-upload-check fails closed, not open, on an unreadable file"
 
 # move_uploaded_file() destination patterns are anchored to the actual file extension.
@@ -719,9 +719,9 @@ echo 'REACHED_PHP';"
 for rs in default laravel wordpress prestashop; do
   for fname in holiday.photo.jpg my.phone.png chart.ht.svg summer.photos.zip; do
     out=$(move_upload_probe "$rs" "$fname")
-    echo "$out" | grep -qi "disabled_function" && \
+    grep -qi "disabled_function" <<<"$out" && \
       fail "$rs.rules still blocks move_uploaded_file() to '$fname' (regression): $out"
-    echo "$out" | grep -q "REACHED_PHP" || fail "$rs.rules probe for '$fname' did not run to completion: $out"
+    grep -q "REACHED_PHP" <<<"$out" || fail "$rs.rules probe for '$fname' did not run to completion: $out"
   done
 done
 echo "ok: move_uploaded_file() does not false-positive on holiday.photo.jpg, my.phone.png, chart.ht.svg, summer.photos.zip"
@@ -732,7 +732,7 @@ for rs in default laravel wordpress prestashop; do
   for fname in shell.php shell.PHP shell.phtml shell.phar .htaccess x.htpasswd; do
     out=$(move_upload_probe "$rs" "$fname") && \
       fail "$rs.rules did not block move_uploaded_file() to '$fname': $out"
-    echo "$out" | grep -qi "disabled_function" || \
+    grep -qi "disabled_function" <<<"$out" || \
       fail "$rs.rules block of '$fname' failed for the wrong reason: $out"
   done
 done
@@ -748,7 +748,7 @@ for rs in default laravel wordpress prestashop; do
   for fname in "shell.php " "shell.php." "shell.php   " "shell.php..." "shell.php. " ".htaccess " ".htaccess..."; do
     out=$(move_upload_probe "$rs" "$fname") && \
       fail "$rs.rules did not block move_uploaded_file() to '$fname' (trailing junk after a real extension): $out"
-    echo "$out" | grep -qi "disabled_function" || \
+    grep -qi "disabled_function" <<<"$out" || \
       fail "$rs.rules block of '$fname' failed for the wrong reason: $out"
   done
 done
@@ -760,7 +760,7 @@ echo "ok: move_uploaded_file() still blocks shell.php/.htaccess with trailing sp
 # second unanchored match.
 out=$(move_upload_probe default "shell.php.php") && \
   fail "default.rules did not block move_uploaded_file() to 'shell.php.php': $out"
-echo "$out" | grep -qi "disabled_function" || fail "block of 'shell.php.php' failed for the wrong reason: $out"
+grep -qi "disabled_function" <<<"$out" || fail "block of 'shell.php.php' failed for the wrong reason: $out"
 echo "ok: move_uploaded_file() blocks a double .php extension on its own real ending"
 
 # mail()'s fifth argument goes to sendmail as flags; -X writes a log file wherever it
@@ -770,7 +770,7 @@ for rs in default laravel wordpress prestashop; do
   for fn in mail mb_send_mail; do
     out=$(run_probe "$IMAGE" "$rs" "<?php $fn('a@example.com', 's', 'm', '', '-X/tmp/shell.php'); echo 'REACHED_PHP';") && \
       fail "$rs.rules did not block $fn() with sendmail flags: $out"
-    echo "$out" | grep -qi "disabled_function" || fail "$rs.rules $fn() block failed for the wrong reason: $out"
+    grep -qi "disabled_function" <<<"$out" || fail "$rs.rules $fn() block failed for the wrong reason: $out"
   done
 done
 echo "ok: mail() and mb_send_mail() refuse sendmail flags on every ruleset"
@@ -780,7 +780,7 @@ echo "ok: mail() and mb_send_mail() refuse sendmail flags on every ruleset"
 for rs in default laravel wordpress prestashop; do
   out=$(run_probe "$IMAGE" "$rs" '<?php $c = curl_init(); curl_setopt($c, 10089, "/tmp/evil.so"); echo "REACHED_PHP";') && \
     fail "$rs.rules did not block curl_setopt(CURLOPT_SSLENGINE): $out"
-  echo "$out" | grep -qi "disabled_function" || fail "$rs.rules CURLOPT_SSLENGINE block failed for the wrong reason: $out"
+  grep -qi "disabled_function" <<<"$out" || fail "$rs.rules CURLOPT_SSLENGINE block failed for the wrong reason: $out"
 done
 echo "ok: curl_setopt(CURLOPT_SSLENGINE) blocked on every ruleset"
 
@@ -808,15 +808,15 @@ echo strpos($d->textContent, "XXE_PROBE") === false ? "APP_DISABLE_BLOCKS\n" : "
 echo "DONE\n";'
 for rs in default laravel wordpress prestashop; do
   out=$(run_probe "$IMAGE" "$rs" "$xxe_probe") || fail "$rs.rules: the xxe probe did not run: $out"
-  echo "$out" | grep -q "DONE" || fail "$rs.rules: the xxe probe did not finish: $out"
-  echo "$out" | grep -q "LOADER_REAL" \
+  grep -q "DONE" <<<"$out" || fail "$rs.rules: the xxe probe did not finish: $out"
+  grep -q "LOADER_REAL" <<<"$out" \
     || fail "$rs.rules: libxml_disable_entity_loader() is still replaced (sp.xxe_protection on?): $out"
-  echo "$out" | grep -qiE "\[xxe\]|A call to libxml_[a-z_]+ was tried" \
+  grep -qiE "\[xxe\]|A call to libxml_[a-z_]+ was tried" <<<"$out" \
     && fail "$rs.rules: something still logs under the xxe tag: $out"
-  if ! echo "$out" | grep -q "SKIP_PHP8"; then
-    echo "$out" | grep -q "BASELINE_EXPANDED" \
+  if ! grep -q "SKIP_PHP8" <<<"$out"; then
+    grep -q "BASELINE_EXPANDED" <<<"$out" \
       || fail "$rs.rules: LIBXML_NOENT did not expand the file:// entity, so the check below proves nothing: $out"
-    echo "$out" | grep -q "APP_DISABLE_BLOCKS" \
+    grep -q "APP_DISABLE_BLOCKS" <<<"$out" \
       || fail "$rs.rules: the application's libxml_disable_entity_loader(true) did not block the file:// entity: $out"
   fi
 done

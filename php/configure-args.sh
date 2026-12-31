@@ -30,8 +30,14 @@ cat <<EOF
 --with-config-file-path=/usr/local/etc/php
 --with-config-file-scan-dir=/usr/local/etc/php/conf.d
 --enable-mysqlnd
---with-pic
 EOF
+
+# 8.6 renamed --with-pic to --enable-pic and errors on the old name.
+if [ "$(( ${VERSION%%.*} * 100 + ${VERSION#*.} ))" -ge 806 ]; then
+  echo "--enable-pic"
+else
+  echo "--with-pic"
+fi
 
 # Argon2 password hashing landed in PHP 7.2 (--with-password-argon2 +
 # libargon2). 7.0 and 7.1 register no option by that name, and the preamble above

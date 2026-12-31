@@ -63,10 +63,13 @@ for tool in docker jq python3; do
   command -v "$tool" >/dev/null || { echo "FAIL: $tool not found"; exit 1; }
 done
 export COSIGN REGCTL
+# Local registries have no read-after-write lag: the fault injections below need
+# not sit out the real polls for every manifest they drop.
+export AWAIT_DELAYS="0 1"
 
 # Digest-pinned and pulled anonymously from mirrors, never from Docker Hub with
 # anyone's credentials. BUILDKIT_IMAGE is ci.yml's env when CI runs this.
-REGISTRY_IMAGE="mirror.gcr.io/library/registry:3.1.4@sha256:5899cc96578f6bebce9d7cf8a910ced5f15b42ca5914544d2552ba8e89cfb92a"
+REGISTRY_IMAGE="mirror.gcr.io/library/registry:3.1.5@sha256:b16f50434f3fc0f545c4b340b166b0d80f229c027859729bff1407396d006586"
 ZOT_IMAGE="ghcr.io/project-zot/zot-minimal:v2.1.24@sha256:a28ce4b659c680e367de58595122805028b6d73b5487fb48c7219b46f6a82430"
 HTPASSWD_IMAGE="mirror.gcr.io/library/httpd:2.4.72-alpine@sha256:5f1037c652aeef1cba075073b478cccb3427c3926acf939f838f3eba33425b34"
 BUILDKIT_IMAGE="${BUILDKIT_IMAGE:-docker.io/moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c}"
@@ -270,7 +273,7 @@ pass "a missing platform result or a result for another digest attests nothing"
 # ------------------------------------------------ 3. platforms are attested before the list exists
 attest_log="$WORK/attest-platforms.log"
 ci/attest-image.sh platforms "$REPO" cli-builder "$WORK/results" >"$attest_log" 2>&1 || { cat "$attest_log"; die "attest-image.sh platforms failed"; }
-grep -c '^ok: .* attestation on ' "$attest_log" | grep -qx 4 || { cat "$attest_log"; die "expected 4 verified attestations (2 types x 2 platforms)"; }
+grep -qx 4 < <(grep -c '^ok: .* attestation on ' "$attest_log") || { cat "$attest_log"; die "expected 4 verified attestations (2 types x 2 platforms)"; }
 ! tag_exists "$REPO:cli-builder" || die "the tag exists although only platforms were attested"
 for ref in "$REPO@$PLAT_amd64" "$REPO@$PLAT_arm64"; do
   attested "$ref" "$RESULT_TYPE" >/dev/null || die "no verifying test-result attestation on $ref"
@@ -304,7 +307,7 @@ read -ra sign_flags <<<"$COSIGN_ATTEST_FLAGS"
 if VERIFY_SIGNED_WAITS=0 ci/verify-signed.sh "$REPO" "$LIST" >"$WORK/verify-unsigned.log" 2>&1; then die "verify-signed.sh passed an unsigned list"; fi
 "$COSIGN" sign --yes "${sign_flags[@]}" --recursive "$REPO@$LIST" >/dev/null 2>&1 || die "cosign sign --recursive"
 ci/verify-signed.sh "$REPO" "$LIST" >"$WORK/verify-signed.log" 2>&1 || { cat "$WORK/verify-signed.log"; die "verify-signed.sh failed on the signed list"; }
-grep -c '^ok: signature on ' "$WORK/verify-signed.log" | grep -qx 5 || { cat "$WORK/verify-signed.log"; die "expected 5 verified signatures (the list and its 4 manifests)"; }
+grep -qx 5 < <(grep -c '^ok: signature on ' "$WORK/verify-signed.log") || { cat "$WORK/verify-signed.log"; die "expected 5 verified signatures (the list and its 4 manifests)"; }
 mkdir -p "$WORK/other-key"
 (cd "$WORK/other-key" && "$COSIGN" generate-key-pair >/dev/null 2>&1) || die "cosign generate-key-pair (other key)"
 if COSIGN_VERIFY_FLAGS="--key $WORK/other-key/cosign.pub --insecure-ignore-tlog" VERIFY_SIGNED_WAITS=0 \
@@ -315,7 +318,7 @@ pass "verify-signed.sh fails an unsigned list and another signer, passes the lis
 attest_log="$WORK/attest-list.log"
 ci/attest-image.sh list "$REPO" "$LIST" cli-builder "$WORK/results" >"$attest_log" 2>&1 || { cat "$attest_log"; die "attest-image.sh list failed"; }
 stage_tags "$LIST" cli-builder 8.2.30-cli-builder
-grep -c '^ok: .* attestation on ' "$attest_log" | grep -qx 2 || { cat "$attest_log"; die "expected 2 verified attestations on the list"; }
+grep -qx 2 < <(grep -c '^ok: .* attestation on ' "$attest_log") || { cat "$attest_log"; die "expected 2 verified attestations on the list"; }
 for ref in "$REPO:cli-builder" "$REPO@$LIST"; do
   attested "$ref" "$RESULT_TYPE" >/dev/null || die "no verifying test-result attestation on $ref"
   attested "$ref" openvex >/dev/null || die "no verifying openvex attestation on $ref"

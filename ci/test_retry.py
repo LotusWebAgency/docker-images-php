@@ -166,6 +166,12 @@ class RetryTest(unittest.TestCase):
             "dial tcp: lookup registry-1.docker.io: Temporary failure in name resolution",
             "unknown blob",
             "ERROR: failed to push ghcr.io/lotuswebagency/php/release:x: unknown blob",
+            # regctl: a status without its text, and a connection closed mid-request
+            "failed to request manifest head registry-1.docker.io/ns/php:x: request failed: too busy [http 429]",
+            "failed to request manifest head ghcr.io/ns/php:x: request failed [http 500]",
+            "failed to put manifest docker.io/ns/php:x: unexpected http status [http 502]",
+            "failed to copy blob: request failed: [http 503]",
+            'failed to request manifest head ghcr.io/ns/php:x: Head "https://ghcr.io/v2/ns/php/manifests/x": EOF',
         ]
         not_retried = [
             "unexpected status from HEAD request to https://registry-1.docker.io/v2/ns/php/manifests/sha256:"
@@ -177,6 +183,11 @@ class RetryTest(unittest.TestCase):
             "/src/ext/foo/foo.c:429:5: error: unknown type name 'bar'",
             "make: *** [Makefile:503: all] Error 2",
             "FAIL: expected exactly one linux/arm64 manifest",
+            "failed to request manifest head ghcr.io/ns/php:x: unauthorized [http 401]",
+            "failed to request manifest head ghcr.io/ns/php:x: request forbidden [http 403]",
+            "failed to request manifest head ghcr.io/ns/php:x: not found [http 404]",
+            "request failed: [http 4290]",
+            "parse error: EOF expected",
         ]
         for line in retried:
             with self.subTest(retried=line[:80]):
@@ -188,6 +199,22 @@ class RetryTest(unittest.TestCase):
                 self.reset()
                 proc, calls = self.run_retry(f"{line}|ok")
                 self.assertEqual((calls, proc.returncode), (1, 1))
+
+    def test_a_hard_failure_ahead_of_a_long_tail_is_still_final(self):
+        # More than a pipe holds after the deny phrase: grep -q leaves before all of it is written.
+        noisy = os.path.join(self.tmp.name, "noisy.sh")
+        with open(noisy, "w") as f:
+            f.write(
+                '#!/usr/bin/env bash\n'
+                'echo x >> "$STUB_COUNT"\n'
+                '{ echo "sha256 mismatch"; for _ in $(seq 1 15); do printf "%0100000d\\n" 0; done; echo "connection refused"; } >&2\n'
+                'exit 8\n'
+            )
+        os.chmod(noisy, 0o755)
+        env = dict(os.environ, STUB_COUNT=self.count, RETRY_DELAYS="0")
+        proc = subprocess.run([RETRY, noisy], env=env, capture_output=True, text=True, timeout=60)
+        with open(self.count) as f:
+            self.assertEqual((proc.returncode, len(f.readlines())), (8, 1))
 
     def test_kind_specific_patterns(self):
         positives = {

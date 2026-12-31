@@ -1,0 +1,16 @@
+Fixes: PHP 8.6 removed zval_dtor(), so parse.c does not compile
+Origin: https://github.com/php/pecl-file_formats-yaml/commit/a7a3b8680b
+Upstream: merged
+Drop-when: a release builds against PHP 8.6
+
+--- a/parse.c
++++ b/parse.c
+@@ -924,7 +924,7 @@
+ 		}
+ 
+ 	} else {
+-		zval_dtor(*zpp);
++		zval_ptr_dtor_nogc(*zpp);
+ 		ZVAL_STRINGL(*zpp, ts, ts_len);
+ 		return SUCCESS;
+ 	}

@@ -574,12 +574,6 @@ the same change with that version's line numbers; the version-independent fields
 |---|---|---|---|---|
 | `010-php86-build` | PHP 8.6 removed XtOffsetOf and zval_dtor() and changed the session save path type, so the extension does not compile | [php-memcached-dev/php-memcached/commit/3c73b4f0ab](https://github.com/php-memcached-dev/php-memcached/commit/3c73b4f0ab) | merged | a release builds against PHP 8.6 |
 
-### PHP 8.6: msgpack 3.0.1
-
-| Patch | Fixes | Origin | Upstream | Drop when |
-|---|---|---|---|---|
-| `010-unserialize-callback-zend-string` | PHP 8.6 made unserialize_callback_func a zend_string, so the extension does not compile | [msgpack/msgpack-php/commit/cf19b26b6b](https://github.com/msgpack/msgpack-php/commit/cf19b26b6b) | merged | a release builds against PHP 8.6 |
-
 ### PHP 8.6: pcov 1.0.12
 
 | Patch | Fixes | Origin | Upstream | Drop when |

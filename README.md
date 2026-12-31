@@ -170,7 +170,7 @@ except one noted below.
 - **Extensions.** `pcov` needs 7.1+, `sodium` and `snuffleupagus` 7.2+, `ffi` 7.4+, `mongodb`
   8.1+, `protobuf` 8.2+, `swoole` 8.2
   to 8.5 (no release builds against 8.6 yet). `mcrypt` and `xmlrpc` ship on 7.x only. 8.6 carries
-  `xdebug` 3.6.0alpha1, and patched builds of `igbinary`, `imagick`, `memcached`, `msgpack`, `pcov`,
+  `xdebug` 3.6.0alpha1, and patched builds of `igbinary`, `imagick`, `memcached`, `pcov`,
   `protobuf` and `yaml` (`deps/patches/php-8.6/`).
 - **JIT.** PHP 8.1+ has it on both architectures, 8.0 on amd64 only. On 8.0 and 8.1 it is off by
   default: their tracing JIT crashes workers under real applications and gets no upstream fixes;
